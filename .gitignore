@@ -1,0 +1,12 @@
+__pycache__/
+data/
+*.sqlite3*
+xcuserdata/
+*.xcuserstate
+.env
+.env.*
+!.env.example
+*.log
+mobile-token
+*.p12
+*.mobileprovision

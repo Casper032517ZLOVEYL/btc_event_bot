@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101316">
+  <title>BTC 信号台 · 5 / 10 分钟</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+  <script src="/gate.js" defer></script>
+  <script src="/gate-walk-forward.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div class="shell top-inner">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">₿</span><strong>BTC 信号台</strong></div>
+      <div class="top-status">
+        <span class="clock"><span id="clock">--:--:--</span> <span class="muted">UTC+8</span></span>
+      </div>
+    </div>
+  </header>
+  <main class="shell">
+    <div class="heading">
+      <div>
+        <h1 id="workspace-title">模拟账户</h1>
+        <p id="workspace-subtitle">Gate 盘中模拟 · 双钱包</p>
+      </div>
+    </div>
+
+    <nav class="workspace-nav" aria-label="信号台导航">
+      <a href="#simulation" data-view-link="simulation" aria-current="page">模拟账户</a>
+      <a href="#research" data-view-link="research">验证与复盘</a>
+    </nav>
+    <div id="simulation" class="workspace-view" data-view="simulation">
+    <section class="panel validation walk-forward workspace-card wallet-card" id="gate-paper-ten" aria-labelledby="walk-paper-title">
+      <div class="validation-head">
+        <div>
+          <h2 id="walk-paper-title">Gate 盘中模拟</h2>
+          <p id="walk-paper-progress" role="status">等待第一笔盘中模拟</p>
+          <p id="walk-paper-entry-status"></p>
+          <p id="walk-paper-checked-at"></p>
+        </div>
+      </div>
+      <div class="wallet-balances">
+        <div class="wallet-balance">
+          <h3>事件合约钱包</h3>
+          <strong id="walk-paper-equity">—</strong>
+          <p id="walk-paper-limits" class="muted">权益上限 25 USDT</p>
+        </div>
+        <div class="wallet-balance">
+          <h3>资金钱包</h3>
+          <strong id="walk-paper-funds">—</strong>
+          <p class="muted">累计转入 · 模拟盈利提现</p>
+        </div>
+      </div>
+      <dl class="walk-metrics wallet-secondary">
+        <div><dt>两钱包合计权益</dt><dd id="walk-paper-total">—</dd></div>
+        <div><dt>含费净盈亏</dt><dd id="walk-paper-net">—</dd></div>
+        <div><dt>最大回撤率</dt><dd id="walk-paper-rate">—</dd></div>
+      </dl>
+      <dl class="walk-metrics wallet-secondary">
+        <div><dt>初始本金</dt><dd id="walk-paper-stake">10 USDT</dd></div>
+        <div><dt>累计补入本金</dt><dd id="walk-paper-topups">—</dd></div>
+        <div><dt>盈利合计</dt><dd id="walk-paper-profit">—</dd></div>
+        <div><dt>亏损合计</dt><dd id="walk-paper-loss">—</dd></div>
+      </dl>
+      <p id="walk-paper-active" class="validation-foot"></p>
+      <details class="workspace-detail">
+        <summary>盈利划转记录</summary>
+        <p class="muted">结算后，含待结算仓位的事件合约权益超过上限时，只从可用余额划转超出额。资金钱包余额独立留存。</p>
+        <p id="walk-paper-no-transfers" class="validation-foot">暂无模拟划转</p>
+        <div id="walk-paper-transfer-table" class="validation-table" hidden>
+          <table aria-label="最近 12 笔模拟盈利划转">
+            <thead><tr><th scope="col">时间（北京时间）</th><th scope="col">原因</th><th scope="col">转入资金钱包</th></tr></thead>
+            <tbody id="walk-paper-transfer-rows"></tbody>
+          </table>
+        </div>
+      </details>
+      <details class="workspace-detail">
+        <summary>成交明细与记单规则</summary>
+      <div class="validation-table" id="walk-paper-table" hidden>
+        <table aria-label="最近 12 笔实时模拟">
+          <thead><tr><th scope="col">记单时间</th><th scope="col">方向</th><th scope="col">投入</th>
+            <th scope="col">补入本金</th><th scope="col">赢时兑付</th>
+            <th scope="col">结算盈亏</th></tr></thead>
+          <tbody id="walk-paper-rows"></tbody>
+        </table>
+      </div>
+      <p class="validation-foot">每轮盘中默认投入 5 USDT。余额至少 10 USDT、盘口深度足够、模型概率至少 65% 且高出含费保本线至少 5 个百分点时，行情有足够波动才加到 7 USDT。无待结算仓位且余额低于 5 USDT 时，下一笔记单前补至 10 USDT。</p>
+      </details>
+    </section>
+    </div>
+    <div id="research" class="workspace-view" data-view="research" hidden>
+    <section class="panel validation walk-forward workspace-card" id="gate-walk-forward" aria-labelledby="walk-heading">
+      <div class="validation-head">
+        <div>
+          <h2 id="walk-heading">Gate 盘中走步收益验证</h2>
+          <p id="walk-progress" role="status">正在读取有效报价与官方结算</p>
+          <p id="walk-fresh"></p>
+        </div>
+        <span class="muted">5 USDT · 含费模拟</span>
+      </div>
+      <div id="walk-active" class="walk-active" hidden>
+        <h3>当前窗口 · 实时暂计</h3>
+        <p id="walk-provisional" role="status"></p>
+      </div>
+      <dl class="walk-metrics">
+        <div><dt>已完成窗口净盈亏</dt><dd id="walk-net">—</dd></div>
+        <div><dt>模拟入场</dt><dd id="walk-trades">—</dd></div>
+        <div><dt>盈利窗口</dt><dd id="walk-profitable">—</dd></div>
+        <div><dt>最大回撤</dt><dd id="walk-drawdown">—</dd></div>
+        <div><dt>走步效率 WFE</dt><dd id="walk-wfe">—</dd></div>
+      </dl>
+      <p id="walk-wfe-reason" class="validation-foot"></p>
+      <p id="walk-check" class="validation-foot" hidden></p>
+      <details class="workspace-detail">
+        <summary>盘中多时点对照</summary>
+      <div id="walk-rechecks" class="validation-table" hidden>
+        <p id="walk-recheck-coverage"></p>
+        <table aria-label="盘中首条与多时点入场对照">
+          <thead><tr><th scope="col">已完成样本外窗口</th><th scope="col">命中 / 入场</th>
+            <th scope="col">含费净盈亏</th><th scope="col">最大回撤</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">首条预览</th><td id="walk-first-hits"></td><td id="walk-first-net"></td><td id="walk-first-drawdown"></td></tr>
+            <tr><th scope="row">多时点复查</th><td id="walk-repeat-hits"></td><td id="walk-repeat-net"></td><td id="walk-repeat-drawdown"></td></tr>
+          </tbody>
+        </table>
+        <p id="walk-recheck-active" class="validation-foot"></p>
+      </div>
+      </details>
+      <div id="walk-research" class="validation-table" hidden>
+        <details class="workspace-detail">
+          <summary>Gate 成交压力测试与自检</summary>
+        <p id="walk-execution-summary"></p>
+        <table aria-label="延迟成交场景对照">
+          <thead><tr><th scope="col">成交时点</th><th scope="col">命中 / 成交</th>
+            <th scope="col">含费净盈亏</th><th scope="col">最大回撤</th>
+            <th scope="col">同轮盈亏变化</th><th scope="col">未成交原因</th></tr></thead>
+          <tbody id="walk-execution-rows"></tbody>
+        </table>
+        <p id="walk-filter-summary" class="validation-foot"></p>
+        <p id="walk-stability" class="validation-foot"></p>
+        <p id="walk-causal-audit" class="validation-foot"></p>
+        </details>
+        <div class="blind-heading"><h3>Gate 盘中前瞻盲测</h3></div>
+        <p id="walk-blind-progress"></p>
+        <table id="walk-blind-table" aria-label="前瞻盲测收益对照" hidden>
+          <thead><tr><th scope="col">冻结规则 · 延迟约 10 秒</th><th scope="col">命中 / 成交</th>
+            <th scope="col">命中率</th><th scope="col">含费净盈亏</th><th scope="col">最大回撤</th></tr></thead>
+          <tbody id="walk-blind-rows"></tbody>
+        </table>
+      </div>
+      <details class="workspace-detail">
+        <summary>历史窗口明细</summary>
+      <div id="walk-table" class="validation-table" hidden>
+        <table aria-label="Gate 盘中最近走步窗口">
+          <thead><tr><th scope="col">样本外窗口（北京时间）</th><th scope="col">已配对 / 有报价</th>
+            <th scope="col">校准净盈亏</th><th scope="col">模拟入场</th><th scope="col">样本外净盈亏</th>
+            <th scope="col">原模型净盈亏</th><th scope="col">最大回撤</th><th scope="col">状态</th></tr></thead>
+          <tbody id="walk-rows"></tbody>
+        </table>
+      </div>
+      </details>
+      <p id="walk-method" class="validation-foot"></p>
+    </section>
+    <section class="panel validation workspace-card" id="gate-macro" aria-labelledby="walk-macro-heading" hidden>
+      <div class="validation-head">
+        <div>
+          <h2 id="walk-macro-heading">宏观事件 · 涨跌预测对照</h2>
+          <p id="walk-macro-status"></p>
+        </div>
+      </div>
+      <p id="walk-macro-progress" class="validation-foot"></p>
+      <div id="walk-macro-table" class="validation-table" hidden>
+        <table aria-label="宏观事件同轮预测比较">
+          <thead><tr><th scope="col">方法</th><th scope="col">方向命中 / 样本</th><th scope="col">Brier</th></tr></thead>
+          <tbody id="walk-macro-rows"></tbody>
+        </table>
+      </div>
+      <details class="workspace-detail">
+        <summary>最近官方公告</summary>
+        <ul id="walk-macro-news" class="macro-news"></ul>
+      </details>
+      <p class="validation-foot">公告发布后 30 分钟内，同轮检验原模型、盘口与向盘口收缩的模型。仅使用预测前已收到的公告，结果用于研究。</p>
+    </section>
+    <section class="panel validation" aria-labelledby="validation-heading">
+      <div class="validation-head">
+        <div>
+          <h2 id="validation-heading">Gate 事件合约逐样本命中率</h2>
+          <p id="gate-review-summary" aria-live="polite">等待载入 Gate 样本</p>
+        </div>
+        <label class="gate-stage-picker">采样阶段
+          <select id="gate-review-stage">
+            <option value="open">开盘首分钟</option>
+            <option value="middle" selected>盘中</option>
+          </select>
+        </label>
+      </div>
+      <div id="gate-opening-comparison" class="gate-collector" aria-label="开盘首分钟同轮对照" hidden>
+        <p id="gate-opening-history"></p>
+        <p id="gate-opening-trial" class="muted"></p>
+        <p class="muted">按同轮 Gate 官方结果核对方向。前瞻跟踪使用固定取样时段，用于研究。</p>
+      </div>
+      <div id="gate-regime-comparison" class="gate-collector" aria-label="盘中趋势与震荡验证" hidden>
+        <p id="gate-regime-recent"></p>
+        <p id="gate-regime-counts"></p>
+        <p id="gate-regime-trend" class="muted"></p>
+        <p id="gate-regime-method" class="muted"></p>
+      </div>
+      <div id="gate-congestion-review" class="gate-collector" aria-label="盘中粘连过滤验证" hidden>
+        <p id="gate-congestion-results"></p>
+        <p id="gate-congestion-method" class="muted"></p>
+      </div>
+      <div class="validation-table">
+        <table aria-label="Gate 每轮预测与官方结果">
+          <thead><tr><th scope="col">轮次</th><th scope="col">采样时间</th><th scope="col">预测方向</th><th scope="col">方法</th><th scope="col">官方结果</th><th scope="col">判定</th><th scope="col">累计命中率</th></tr></thead>
+          <tbody id="gate-review-rows"></tbody>
+        </table>
+      </div>
+      <div class="gate-review-pager">
+        <button type="button" class="outline-btn" id="gate-review-prev" disabled>上一页</button>
+        <span id="gate-review-page" class="muted">1 / 1 页</span>
+        <button type="button" class="outline-btn" id="gate-review-next" disabled>下一页</button>
+      </div>
+      <p class="validation-foot">每轮每阶段取首条可用报价，按当时已确认的 Gate 结果训练回放。训练样本不足时显示盘口基准。累计命中率按各方法的已结算预测计算，用于方向复核。</p>
+    </section>
+    <section class="panel validation workspace-card sample-tools" aria-labelledby="sample-tools-title">
+      <h2 id="sample-tools-title">Gate 样本管理</h2>
+      <p id="gate-coverage" class="gate-coverage">等待样本统计</p>
+      <details class="workspace-detail">
+        <summary>样本采集与数据来源</summary>
+      <div class="gate-form-actions gate-sources">
+        <a href="https://www.gate.com/zh/trade-events/btc-updown-5m" target="_blank" rel="noreferrer">Gate 事件盘与历史结算</a>
+        <a href="https://data.chain.link/streams/btc-usd-twap-60s-streams" target="_blank" rel="noreferrer">Chainlink BTC/USD 60 秒 TWAP</a>
+      </div>
+      <div class="gate-collector" aria-label="Gate 自动样本">
+        <p id="gate-collector-count">正在读取自动采样进度</p>
+        <p id="gate-collector-status" class="muted"></p>
+        <p id="gate-preview-count" class="gate-coverage"></p>
+        <p id="gate-final-price-count" class="muted"></p>
+        <p id="gate-collector-report" class="muted"></p>
+        <p class="muted">网页兑付预览按 5 USDT、卖一价和 Gate 手续费复算。通过深度与最小数量检查的方向可用于模拟收益验证。</p>
+        <p id="gate-replay-summary" class="gate-coverage"></p>
+        <p id="gate-replay-results" class="muted"></p>
+      </div>
+      </details>
+      <details class="workspace-detail">
+        <summary>样本管理与分阶段验证</summary>
+      <div class="gate-controls">
+        <details>
+          <summary>录入 Gate 报价</summary>
+          <form id="gate-quote-form" class="gate-form">
+            <label>开盘时间（北京时间）<input type="datetime-local" name="round_start" required></label>
+            <label>截图时剩余秒数<input type="number" name="remaining" min="1" max="300" placeholder="04:56 填 296" required></label>
+            <label>目标价 USD<input type="number" inputmode="decimal" name="target" min="0.01" step="any" required></label>
+            <label>当前 TWAP USD<input type="number" inputmode="decimal" name="twap" min="0.01" step="any" required></label>
+            <label>总成本 USDT<input type="number" inputmode="decimal" name="cost" min="5" step="any" value="5" required></label>
+            <label>看涨获胜到账 USDT<input type="number" inputmode="decimal" name="up_payout" min="0.01" step="any" required></label>
+            <label>看跌获胜到账 USDT<input type="number" inputmode="decimal" name="down_payout" min="0.01" step="any" required></label>
+            <button class="outline-btn" type="submit">保存报价</button>
+          </form>
+        </details>
+        <details>
+          <summary>补录 Gate 结算</summary>
+          <form id="gate-settle-form" class="gate-form">
+            <label>开盘时间（北京时间）<input type="datetime-local" name="round_start" required></label>
+            <label>历史轮次目标价 USD<input type="number" inputmode="decimal" name="target" min="0.01" step="any" required></label>
+            <label>Gate 最终结算价 USD<input type="number" inputmode="decimal" name="settlement_price" min="0.01" step="any" required></label>
+            <label>结算确认时间（可选）<input type="datetime-local" name="settled_at" step="1"></label>
+            <button class="outline-btn" type="submit">保存结算</button>
+          </form>
+        </details>
+        <details>
+          <summary>批量导入</summary>
+          <form id="gate-import-form" class="gate-form">
+            <label>Gate TWAP 报价和结算 CSV<input type="file" name="csv" accept=".csv,text/csv" required></label>
+            <div class="gate-form-actions"><a href="/gate-samples.csv" download="gate-twap-samples.csv">下载 CSV 模板</a><button class="outline-btn" type="submit">导入 CSV</button></div>
+          </form>
+        </details>
+      </div>
+      <button id="gate-research" class="outline-btn gate-research" type="button">独立验证 Gate 样本</button>
+      <p id="gate-message" class="gate-message" role="status"></p>
+      <div id="gate-report" class="validation-table" hidden>
+        <label class="gate-stage-picker">验证阶段<select id="gate-stage"></select></label>
+        <p id="gate-report-summary" class="muted"></p>
+        <p id="gate-report-rejected" class="muted"></p>
+        <table id="gate-report-table" aria-label="Gate 分阶段独立验证结果">
+          <thead><tr><th scope="col">方向</th><th scope="col">命中 / 样本</th><th scope="col">命中率</th><th scope="col">95% 下限</th><th scope="col">保本线上限</th><th scope="col">模拟净盈亏</th><th scope="col">状态</th></tr></thead>
+          <tbody id="gate-report-rows"></tbody>
+        </table>
+      </div>
+      </details>
+    </section>
+    </div>
+  </main>
+</body>
+</html>
