@@ -69,11 +69,12 @@
     </div>
     <div data-view="trial" id="trial" hidden>
       <section class="board-block">
-        <div class="board-head"><div><h2 id="trial-title">OKX · 72 小时自主模拟</h2><p id="trial-run">等待账本</p></div><span id="trial-status">模拟</span></div>
+        <div class="board-head"><div><h2 id="trial-title">OKX · 72 小时自主模拟</h2><p id="trial-run">等待账本</p></div><div class="trial-head-actions"><span id="trial-status">模拟</span><button id="trial-restart" class="outline-btn" type="button" hidden>归档并开启新一轮</button></div></div>
         <progress id="trial-progress" max="1" value="0"></progress>
         <div class="board-kpis" id="trial-values"></div>
         <div id="trial-chart"></div>
         <p class="muted" id="trial-info"></p>
+        <p class="muted" id="trial-notice" hidden>本轮已结束。可归档旧账本并开启新一轮 72 小时独立模拟；不会创建或提交任何真实订单。</p>
       </section>
       <section class="board-block" id="walk-hourly" hidden>
         <div class="board-head">
@@ -95,7 +96,7 @@
       <section class="board-block">
         <div class="board-head"><h2>按方向和合约统计</h2><span>仅计已平仓订单</span></div>
         <div class="board-scroll"><table><thead><tr><th>分组</th><th>杠杆</th><th>笔数</th><th>盈利 / 亏损 / 持平</th><th>盈利率</th><th>亏损率</th><th>净盈亏</th></tr></thead><tbody id="trial-groups"></tbody></table></div>
-        <p class="muted">币种使用 12 月 16 日核实的币安首档快照模拟杠杆，可能超过 OKX 实际上限。SOXL 50×，其他美股 5×。双边各收 0.05% 手续费及至少 0.01% 滑点，强平按逐仓近似。资金费结算前退出，跨期未核费用单独提示。</p>
+        <p class="muted">模拟杠杆与维持保证金率取 OKX 首档和原保守假设中更保守者，最高杠杆已被下调；股票仍保留 5× 上限。双边各收 0.05% 手续费及至少 0.01% 滑点，强平按逐仓近似。资金费结算前退出，跨期未核费用单独提示。历史回放和模拟盈亏不代表未来收益，也不会创建真实订单。</p>
       </section>
     </div>
     <div id="swaps" data-view="swaps" class="swap-layout">

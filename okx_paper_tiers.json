@@ -1,0 +1,184 @@
+{
+ "source": "OKX public API: /api/v5/public/instruments and /api/v5/public/position-tiers (?instType=SWAP&tdMode=cross&instFamily=<symbol>-USDT)",
+ "fetched_at": "2026-12-24T11:30:00+08:00",
+ "method": "Effective limits take the more conservative of live OKX first-tier leverage/MMR and the previous paper-trial assumption (explicit coins; other stocks 5x / 3% MMR). Leverage = min(prior, OKX). MMR = max(prior, OKX). This intentionally does not raise leverage for any symbol; it only removes over-optimistic limits.",
+ "note": "Tier 1 applies to the paper trial because every simulated position is capped at 50% of equity notional and 0.25% equity risk. The exchange can change tiers and fee schedules; verify before any future live use. This project never places orders.",
+ "tiers": {
+  "BTC": {
+   "effective_leverage": 100,
+   "effective_mmr": 0.004,
+   "okx_tier1_max_leverage": 100,
+   "okx_tier1_mmr": 0.004,
+   "prior_leverage": 150,
+   "prior_mmr": 0.004
+  },
+  "ETH": {
+   "effective_leverage": 100,
+   "effective_mmr": 0.004,
+   "okx_tier1_max_leverage": 100,
+   "okx_tier1_mmr": 0.004,
+   "prior_leverage": 150,
+   "prior_mmr": 0.004
+  },
+  "SOL": {
+   "effective_leverage": 100,
+   "effective_mmr": 0.005,
+   "okx_tier1_max_leverage": 100,
+   "okx_tier1_mmr": 0.004,
+   "prior_leverage": 100,
+   "prior_mmr": 0.005
+  },
+  "XRP": {
+   "effective_leverage": 100,
+   "effective_mmr": 0.005,
+   "okx_tier1_max_leverage": 100,
+   "okx_tier1_mmr": 0.004,
+   "prior_leverage": 100,
+   "prior_mmr": 0.005
+  },
+  "BNB": {
+   "effective_leverage": 50,
+   "effective_mmr": 0.0065,
+   "okx_tier1_max_leverage": 50,
+   "okx_tier1_mmr": 0.0065,
+   "prior_leverage": 75,
+   "prior_mmr": 0.005
+  },
+  "DOGE": {
+   "effective_leverage": 50,
+   "effective_mmr": 0.0065,
+   "okx_tier1_max_leverage": 50,
+   "okx_tier1_mmr": 0.0065,
+   "prior_leverage": 75,
+   "prior_mmr": 0.0065
+  },
+  "ADA": {
+   "effective_leverage": 50,
+   "effective_mmr": 0.0065,
+   "okx_tier1_max_leverage": 50,
+   "okx_tier1_mmr": 0.0065,
+   "prior_leverage": 75,
+   "prior_mmr": 0.005
+  },
+  "LINK": {
+   "effective_leverage": 50,
+   "effective_mmr": 0.0065,
+   "okx_tier1_max_leverage": 50,
+   "okx_tier1_mmr": 0.0065,
+   "prior_leverage": 75,
+   "prior_mmr": 0.005
+  },
+  "AVAX": {
+   "effective_leverage": 50,
+   "effective_mmr": 0.0065,
+   "okx_tier1_max_leverage": 50,
+   "okx_tier1_mmr": 0.0065,
+   "prior_leverage": 75,
+   "prior_mmr": 0.005
+  },
+  "SUI": {
+   "effective_leverage": 50,
+   "effective_mmr": 0.01,
+   "okx_tier1_max_leverage": 50,
+   "okx_tier1_mmr": 0.0065,
+   "prior_leverage": 75,
+   "prior_mmr": 0.01
+  },
+  "LTC": {
+   "effective_leverage": 50,
+   "effective_mmr": 0.0065,
+   "okx_tier1_max_leverage": 50,
+   "okx_tier1_mmr": 0.0065,
+   "prior_leverage": 75,
+   "prior_mmr": 0.005
+  },
+  "TRX": {
+   "effective_leverage": 50,
+   "effective_mmr": 0.0065,
+   "okx_tier1_max_leverage": 50,
+   "okx_tier1_mmr": 0.0065,
+   "prior_leverage": 75,
+   "prior_mmr": 0.0065
+  },
+  "SNDK": {
+   "effective_leverage": 5,
+   "effective_mmr": 0.03,
+   "okx_tier1_max_leverage": 75,
+   "okx_tier1_mmr": 0.004,
+   "prior_leverage": 5,
+   "prior_mmr": 0.03
+  },
+  "INTC": {
+   "effective_leverage": 5,
+   "effective_mmr": 0.03,
+   "okx_tier1_max_leverage": 20,
+   "okx_tier1_mmr": 0.0125,
+   "prior_leverage": 5,
+   "prior_mmr": 0.03
+  },
+  "GOOGL": {
+   "effective_leverage": 5,
+   "effective_mmr": 0.03,
+   "okx_tier1_max_leverage": 50,
+   "okx_tier1_mmr": 0.0065,
+   "prior_leverage": 5,
+   "prior_mmr": 0.03
+  },
+  "SOXL": {
+   "effective_leverage": 50,
+   "effective_mmr": 0.0065,
+   "okx_tier1_max_leverage": 50,
+   "okx_tier1_mmr": 0.0065,
+   "prior_leverage": 50,
+   "prior_mmr": 0.0065
+  },
+  "MU": {
+   "effective_leverage": 5,
+   "effective_mmr": 0.03,
+   "okx_tier1_max_leverage": 50,
+   "okx_tier1_mmr": 0.0065,
+   "prior_leverage": 5,
+   "prior_mmr": 0.03
+  },
+  "ORCL": {
+   "effective_leverage": 5,
+   "effective_mmr": 0.03,
+   "okx_tier1_max_leverage": 20,
+   "okx_tier1_mmr": 0.0125,
+   "prior_leverage": 5,
+   "prior_mmr": 0.03
+  },
+  "NVDA": {
+   "effective_leverage": 5,
+   "effective_mmr": 0.03,
+   "okx_tier1_max_leverage": 50,
+   "okx_tier1_mmr": 0.0065,
+   "prior_leverage": 5,
+   "prior_mmr": 0.03
+  },
+  "AMD": {
+   "effective_leverage": 5,
+   "effective_mmr": 0.03,
+   "okx_tier1_max_leverage": 20,
+   "okx_tier1_mmr": 0.0125,
+   "prior_leverage": 5,
+   "prior_mmr": 0.03
+  },
+  "TSLA": {
+   "effective_leverage": 5,
+   "effective_mmr": 0.03,
+   "okx_tier1_max_leverage": 50,
+   "okx_tier1_mmr": 0.0065,
+   "prior_leverage": 5,
+   "prior_mmr": 0.03
+  },
+  "AAPL": {
+   "effective_leverage": 5,
+   "effective_mmr": 0.03,
+   "okx_tier1_max_leverage": 20,
+   "okx_tier1_mmr": 0.0125,
+   "prior_leverage": 5,
+   "prior_mmr": 0.03
+  }
+ }
+}

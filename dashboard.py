@@ -181,6 +181,12 @@ def serve(path: Path, port: int):
         return {"hourly": hourly_review(), "trial": trial.state(), "swaps": quotes, "gate_twap": tape.state(), "binance": binance.state(), "macro": macro,
                 "refresh_seconds": 1, "updated_at": int(time.time())}
 
+    def restart_paper_trial(payload):
+        if payload.get("confirm") != "restart-paper-trial":
+            raise ValueError("缺少新一轮模拟的确认字段")
+        archive = trial.restart()
+        return {"ok": True, "archived": archive.name, "state": trial.state()}
+
     gate_review = GateReview(gate)
     gate_index = GatePublicIndex()
     charts = ChartFeed()
@@ -259,6 +265,7 @@ def serve(path: Path, port: int):
                 "/api/gate/settlement": gate.record_settlement,
                 "/api/gate/import": lambda payload: gate.import_csv(str(payload.get("csv", ""))),
                 "/api/gate/research": lambda _: gate.research(),
+                "/api/okx/trial/restart": restart_paper_trial,
             }
             route = urlsplit(self.path).path
             operation = operations.get(route)

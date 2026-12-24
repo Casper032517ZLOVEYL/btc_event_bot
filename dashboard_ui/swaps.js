@@ -126,6 +126,8 @@
 
   let trial, ledger, loading=false, loadedAt=0;
   const trEl=k=>document.getElementById("trial-"+k);
+  const restartBtn=document.getElementById("trial-restart"), trialNotice=document.getElementById("trial-notice");
+  let restarting=false;
   const n=x=>x==null?"—":x.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:6});
   const amt=x=>x==null?"—":signedMoney(x);
   const bj=t=>new Date(t*1000).toLocaleString("zh-CN",{timeZone:"Asia/Shanghai",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"});
@@ -140,8 +142,27 @@
       if(resp.ok){ledger=await resp.json();loadedAt=Date.now();}
     }catch{ledger=null;}finally{loading=false;}
   }
+  async function restartTrial(){
+    if(restarting || !trial?.can_restart) return;
+    if(!confirm("归档当前 72 小时账本并开启新一轮独立模拟？\n\n仅模拟，不会创建或提交真实订单。")) return;
+    restarting=true;
+    showTrial();
+    try{
+      const response=await fetch("/api/okx/trial/restart",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({confirm:"restart-paper-trial"})});
+      const result=await response.json().catch(()=>({}));
+      if(!response.ok) throw new Error(result.error||"无法开启新一轮");
+      trial=null; ledger=null; loadedAt=0;
+    }catch(error){ alert("开启新一轮失败："+error.message); }
+    finally{ restarting=false; showTrial(); }
+  }
+  restartBtn.addEventListener("click",restartTrial);
   function showTrial(){
     const t=trial;
+    const canRestart=Boolean(t && t.can_restart);
+    restartBtn.hidden=!canRestart;
+    restartBtn.disabled=restarting;
+    restartBtn.textContent=restarting?"正在归档…":"归档并开启新一轮";
+    trialNotice.hidden=!canRestart;
     const fresh=t && (t.status==="已结束" || Math.abs(Date.now()/1000-t.as_of)<8);
     trEl("status").textContent=fresh?t.status:"等待刷新";
     if(!fresh){
@@ -167,7 +188,7 @@
     html(trEl("values"),items.map(([a,b,c])=>'<div><span>'+a+'</span><strong>'+b+'</strong><small>'+c+'</small></div>').join(""));
     const curve=ledger?.curve?.map(r=>r[1])||[];
     html(trEl("chart"),curve.length>1?spark(curve,"trialFill"):"等待权益曲线");
-    trEl("info").textContent="保证金 "+t.margin.toFixed(2)+" U · 已平仓手续费 "+t.fees.toFixed(3)+" U · 采样中断 "+t.gaps+" 次 · 跨期费用待核 "+t.unverified+" 笔";
+    trEl("info").textContent="保证金 "+t.margin.toFixed(2)+" U · 已平仓手续费 "+t.fees.toFixed(3)+" U · 采样中断 "+t.gaps+" 次 · 跨期费用待核 "+t.unverified+" 笔"+(t.spec?" · 规则 "+t.spec:"");
     trEl("open-title").textContent="当前持仓 · "+t.positions.length+" / "+t.max_positions;
     table("open",t.positions.map(p=>[p.symbol,dir(p),p.leverage+"×",n(p.entry),n(p.current),n(p.take),n(p.stop),n(p.margin),pnl(p.floating)]));
     trEl("skips").textContent=Object.entries(t.reasons).map(([s,r])=>s+" · "+r).join(" ｜ ");

@@ -438,6 +438,11 @@ body[data-page=board] .workspace-nav { margin-bottom:12px; }
 }
 #trial-summary { display:flex; justify-content:space-between; align-items:center; gap:8px 16px; flex-wrap:wrap; background:#0d212d; border:1px solid #245646; color:var(--text); padding:13px 18px; border-radius:12px; text-decoration:none; font-variant-numeric:tabular-nums; }
 #trial-summary b { color:var(--green); }
+.trial-head-actions { display:flex; align-items:center; justify-content:flex-end; gap:10px; flex-wrap:wrap; }
+.trial-head-actions > span { color:var(--green); border:1px solid #245647; background:#0d282a; padding:6px 10px; border-radius:5px; font-size:12px; }
+#trial-restart { min-height:34px; padding:5px 10px; color:var(--green); border-color:#245647; background:#0d282a; font-size:12px; }
+#trial-restart:disabled { opacity:.55; cursor:wait; }
+#trial-notice { color:var(--gold); }
 #trial .board-block { margin-bottom:14px; }
 #trial .board-scroll { border:1px solid var(--line); border-radius:10px; }
 #trial .board-scroll td { color:var(--text); }
