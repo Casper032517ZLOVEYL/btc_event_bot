@@ -78,6 +78,7 @@
       const key = JSON.stringify(data);
       if (reviewKey === key) return;
       reviewKey = key;
+      const ready = data.ready !== false;
       reviewPage = data.page;
       reviewPrev.disabled = data.page === 1;
       reviewNext.disabled = data.page === data.pages;
@@ -88,10 +89,10 @@
         stats[0] = "盘中模型 " + hitRate({hits: model_hits, samples});
         stats.splice(1, 0, "同轮原模型 " + hitRate({hits: original_hits, samples}));
       }
-      display("gate-review-summary", data.error ? "账本更新暂不可用" : stats.join(" · "));
-      renderOpeningComparison(data.error ? null : data.opening);
-      renderRegimeComparison(data.error ? null : data.regimes);
-      renderCongestionReview(data.error ? null : data.congestion);
+      display("gate-review-summary", data.error ? "账本更新暂不可用" : !ready ? "后台复盘初始化中…" : stats.join(" · "));
+      renderOpeningComparison(ready && !data.error ? data.opening : null);
+      renderRegimeComparison(ready && !data.error ? data.regimes : null);
+      renderCongestionReview(ready && !data.error ? data.congestion : null);
       const rows = data.rows.map(sample => {
         const tr = document.createElement("tr");
         const prediction = sample.prediction ? sideName(sample.prediction) + " " + percent(Math.max(sample.up, 1 - sample.up)) : "均势";
@@ -111,7 +112,8 @@
         const row = document.createElement("tr");
         const cell = document.createElement("td");
         cell.colSpan = 7;
-        cell.textContent = "此阶段暂无 Gate 样本";
+        cell.textContent = data.error ? "复盘暂不可用：" + data.error : !ready
+          ? "后台正在重新计算历史复盘，首次约需数分钟，页面会自动刷新…" : "此阶段暂无 Gate 样本";
         row.append(cell);
         rows.push(row);
       }

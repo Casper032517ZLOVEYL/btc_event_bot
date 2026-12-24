@@ -120,6 +120,7 @@ class GateReview:
     def __init__(self, history):
         self.history = history
         self._rows = None
+        self.loaded = False
         self._fits = {}
         self._results = {stage.key: review_stage([]) for stage in MODEL_STAGES}
         self._opening = opening_comparison([], [])
@@ -155,7 +156,8 @@ class GateReview:
             pages = max(1, (len(rows) + PAGE_SIZE - 1) // PAGE_SIZE)
             page = min(page, pages)
             first = (page - 1) * PAGE_SIZE
-            return {"stage": stage, "page": page, "pages": pages, "rows": rows[first:first + PAGE_SIZE],
+            return {"stage": stage, "page": page, "pages": pages, "ready": self.loaded,
+                    "rows": rows[first:first + PAGE_SIZE],
                     "totals": review["totals"], "comparison": review["comparison"], "error": self.error,
                     "opening": self._opening if stage == "open" else None,
                     "regimes": self._regimes if stage == "middle" else None,
@@ -178,6 +180,7 @@ class GateReview:
                             self.error = error
                             if snapshot is not None:
                                 self._results, self._opening, self._regimes, self._congestion = snapshot
+                                self.loaded = True
             except (EOFError, OSError):
                 with self._lock:
                     self.error = "复盘进程正在重启"

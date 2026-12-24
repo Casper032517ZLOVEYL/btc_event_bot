@@ -1,12 +1,19 @@
 import unittest
 from unittest.mock import patch
 
-from .gate_review import opening_comparison, review_stage
+from .gate_review import GateReview, opening_comparison, review_stage
 from .gate_twap import Quote, Sample
 from .test_gate_twap import START, VALUES
 
 
 class ReviewStageTest(unittest.TestCase):
+    def test_state_is_explicitly_not_ready_before_first_snapshot(self):
+        review = GateReview(object())
+        state = review.state("middle", 1)
+        self.assertFalse(state["ready"])
+        self.assertIsNone(state["error"])
+        self.assertEqual(state["rows"], [])
+
     def test_opening_checkpoint_pairs_the_first_valid_quote_and_separates_future_rounds(self):
         def quote_row(start, elapsed, market_up, actual="up"):
             return {"start": start, "at": start + elapsed, "target": "50000", "twap": "50000", "cost": "5",
