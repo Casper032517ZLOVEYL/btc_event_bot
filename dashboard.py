@@ -14,6 +14,7 @@ from .swap_paper import Paper
 from .binance_events import BinanceEvents
 from .gate_api import GatePublicIndex
 from .gate_macro import GateMacro
+from . import gate_mt_shadow
 from .gate_paper import GatePaper
 from .gate_review import GateReview
 from .gate_samples import GateSamples
@@ -137,6 +138,7 @@ def serve(path: Path, port: int):
         raise ValueError("--port 必须在 0 至 65535 之间")
     monitor = Monitor(IndexHistory(path))
     gate = GateHistory(path.with_name(path.stem + ".gate.sqlite3"))
+    mt_shadow = gate_mt_shadow.shadow_path_for(gate.path)
     gate_paper = GatePaper(gate, shadow=Shadow(gate))
     gate_macro = GateMacro(gate)
     gate_paper.pause()
@@ -210,6 +212,9 @@ def serve(path: Path, port: int):
                 return
             if route == "/api/gate":
                 self.send_json({**gate.state(), "reference_index": gate_index.state(), "collector": gate_samples.state()})
+                return
+            if route == "/api/gate/mt-shadow":
+                self.send_json(gate_mt_shadow.report(mt_shadow))
                 return
             if route == "/api/gate/walk-forward":
                 self.send_json(walk_state())

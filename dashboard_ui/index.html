@@ -213,6 +213,28 @@
     </section>
     </div>
     <div id="research" class="workspace-view" data-view="research" hidden>
+    <section class="panel validation workspace-card" id="gate-shadow" aria-labelledby="gate-shadow-heading">
+      <div class="validation-head">
+        <div>
+          <h2 id="gate-shadow-heading">Gate market_twap · 影子前瞻进度</h2>
+          <p id="gate-shadow-status" aria-live="polite">等待载入冻结影子账本</p>
+        </div>
+        <span class="muted">仅研究 · 不进入钱包</span>
+      </div>
+      <div class="hourly-pair shadow-progress">
+        <div>
+          <div class="shadow-row"><strong>开盘首分钟</strong><span id="gate-shadow-open-count">— / 100</span></div>
+          <progress id="gate-shadow-open-progress" max="100" value="0" aria-label="开盘首分钟影子已结算进度"></progress>
+          <small id="gate-shadow-open-note">等待新轮次</small>
+        </div>
+        <div>
+          <div class="shadow-row"><strong>盘中</strong><span id="gate-shadow-middle-count">— / 100</span></div>
+          <progress id="gate-shadow-middle-progress" max="100" value="0" aria-label="盘中影子已结算进度"></progress>
+          <small id="gate-shadow-middle-note">等待新轮次</small>
+        </div>
+      </div>
+      <p class="validation-foot">进度只统计 2026-12-24 12:25（UTC+8）冻结之后、已经结算的新轮次；100 轮/阶段是初筛观察窗，不是放行门槛。即使进度满，也必须通过每方向 ≥40 笔含费成交、95% 置信下限 ≥60%、Brier/log-loss 优于盘口等现有验收条件；未通过前不改变 Gate 模型或模拟钱包。</p>
+    </section>
     <section class="panel validation" aria-labelledby="validation-heading">
       <div class="validation-head">
         <div>

@@ -132,7 +132,43 @@
   reviewStage.addEventListener("change", () => { reviewPage = 1; void refreshReview(); });
   reviewPrev.addEventListener("click", () => { reviewPage--; void refreshReview(); });
   reviewNext.addEventListener("click", () => { reviewPage++; void refreshReview(); });
+
+  let shadowRequest = 0;
+  async function refreshShadowProgress() {
+    const id = ++shadowRequest;
+    try {
+      const response = await fetch("/api/gate/mt-shadow", {cache: "no-store", signal: AbortSignal.timeout(5000)});
+      if (!response.ok) throw new Error("shadow status unavailable");
+      const data = await response.json();
+      if (id !== shadowRequest) return;
+      const target = data.review_target || 100;
+      let recorded = 0, resolved = 0, pending = 0;
+      for (const stage of ["open", "middle"]) {
+        const item = (data.stages || {})[stage] || {};
+        const done = item.resolved || 0;
+        recorded += item.recorded || 0;
+        resolved += done;
+        pending += item.pending || 0;
+        const bar = get(`gate-shadow-${stage}-progress`);
+        bar.max = target;
+        bar.value = Math.min(done, target);
+        display(`gate-shadow-${stage}-count`, `${done} / ${target}`);
+        let note = `已记录 ${item.recorded || 0} · 已结算 ${done} · 待结算 ${item.pending || 0}`;
+        note += done >= 20 && item.market_twap_brier != null
+          ? ` · Brier 盘口 ${item.market_brier.toFixed(4)} / market_twap ${item.market_twap_brier.toFixed(4)}`
+          : " · 结算满 20 条后显示 Brier";
+        display(`gate-shadow-${stage}-note`, note);
+      }
+      const frozen = data.freeze ? clock.format(new Date(data.freeze * 1000)) : "—";
+      display("gate-shadow-status", `冻结于 ${frozen} · 已记录 ${recorded} 条，已结算 ${resolved} 条，待结算 ${pending} 条 · 初筛目标 ${target} 轮/阶段`);
+    } catch {
+      if (id === shadowRequest) display("gate-shadow-status", "影子进度暂不可读取（本地服务或 Gate 采集可能正在重连）");
+    }
+  }
+
   void refreshReview();
+  void refreshShadowProgress();
   setInterval(refreshReview, 8000);
+  setInterval(refreshShadowProgress, 8000);
 
 })();

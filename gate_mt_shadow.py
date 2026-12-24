@@ -28,6 +28,9 @@ VERSION = "twap-market-shadow-v1"
 # The independent review snapshot; only rounds starting strictly after this are
 # eligible.  This value is frozen before any forward result is inspected.
 FREEZE_AT = 1798086300  # 2026-12-24 12:25:00 +08:00
+# First-look observation window per stage.  This is not a launch threshold; the
+# existing per-direction >=40 fills / 60% lower-bound gates still apply.
+REVIEW_ROUNDS = 100
 LOCAL = timezone(timedelta(hours=8))
 STAGES = ("open", "middle")
 
@@ -231,7 +234,8 @@ def report(shadow_db, gate_db=None, freeze=FREEZE_AT):
     """Read-only summary of the shadow records (probabilities are never changed here)."""
     shadow_db = Path(shadow_db).expanduser()
     if not shadow_db.is_file():
-        return {"version": VERSION, "freeze": int(freeze), "samples": 0, "stages": {}}
+        return {"version": VERSION, "freeze": int(freeze), "freeze_local": _dt(int(freeze)),
+                "review_target": REVIEW_ROUNDS, "samples": 0, "stages": {}}
     with closing(sqlite3.connect(f"file:{shadow_db.resolve()}?mode=ro", uri=True)) as db:
         db.row_factory = sqlite3.Row
         meta = db.execute("SELECT freeze, payload FROM meta WHERE id=1").fetchone()
@@ -265,6 +269,7 @@ def report(shadow_db, gate_db=None, freeze=FREEZE_AT):
         total = db.execute("SELECT count(*) FROM shadow WHERE version=?", (VERSION,)).fetchone()[0]
     return {
         "version": VERSION, "freeze": int(freeze), "freeze_local": _dt(int(freeze)),
+        "review_target": REVIEW_ROUNDS,
         "recorded_total": total, "samples": total,
         "trained_through": {k: v.get("training_last_settled") for k, v in (payload.get("stages") or {}).items()},
         "training_samples": {k: v.get("training_samples") for k, v in (payload.get("stages") or {}).items()},

@@ -456,6 +456,13 @@ body[data-page=board] .workspace-nav { margin-bottom:12px; }
 .hourly-pair > div, .model-readout:not([hidden]) { display: grid; gap: 6px; padding: 14px; background: var(--soft); border: 1px solid var(--line); border-radius: 10px; font-size: 13px; }
 .hourly-pair strong { font: 650 21px var(--mono); }
 .hourly-pair span, .model-readout { color: var(--muted); font-variant-numeric: tabular-nums; }
+.shadow-progress .shadow-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.shadow-progress .shadow-row strong { font: 650 14px var(--font); color: var(--text); }
+.shadow-progress progress { display: block; width: 100%; height: 8px; appearance: none; border: 0; border-radius: 5px; background: var(--line); overflow: hidden; }
+.shadow-progress progress::-webkit-progress-bar { background: var(--line); border-radius: 5px; }
+.shadow-progress progress::-webkit-progress-value { background: var(--green); border-radius: 5px; }
+.shadow-progress progress::-moz-progress-bar { background: var(--green); border-radius: 5px; }
+.shadow-progress small { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .model-readout:not([hidden]) { margin: 10px 0; grid-template-columns: 1fr auto; }
 .model-readout strong { color: var(--text); }
 .model-readout progress { grid-column: 1 / -1; margin: 2px 0; }

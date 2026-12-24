@@ -50,6 +50,7 @@ class ShadowTest(unittest.TestCase):
         self.assertEqual(out["inserted"], 4)
         report = shadow.report(self.shadow, self.gate, FREEZE)
         self.assertEqual(report["recorded_total"], 4)
+        self.assertEqual(report["review_target"], shadow.REVIEW_ROUNDS)
         self.assertEqual(report["training_samples"], {"open": 20, "middle": 20})
         self.assertEqual(report["trained_through"],
                          {"open": T0 + 19 * 300 + 305, "middle": T0 + 19 * 300 + 305})
