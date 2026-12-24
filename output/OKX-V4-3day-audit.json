@@ -1,0 +1,190 @@
+{
+  "audit": {
+    "BTC": {
+      "seconds": 259200,
+      "stale": 0,
+      "matched_bars": 864,
+      "setup": 111,
+      "confirmed": 23,
+      "eligible": 23
+    },
+    "ETH": {
+      "seconds": 259200,
+      "stale": 0,
+      "matched_bars": 864,
+      "setup": 97,
+      "confirmed": 10,
+      "eligible": 10
+    },
+    "SOL": {
+      "seconds": 259200,
+      "stale": 0,
+      "matched_bars": 864,
+      "setup": 106,
+      "confirmed": 24,
+      "eligible": 21
+    },
+    "XRP": {
+      "seconds": 259200,
+      "stale": 0,
+      "matched_bars": 864,
+      "setup": 118,
+      "confirmed": 21,
+      "eligible": 19
+    },
+    "BNB": {
+      "seconds": 259200,
+      "stale": 0,
+      "matched_bars": 864,
+      "setup": 126,
+      "confirmed": 12,
+      "eligible": 9
+    },
+    "DOGE": {
+      "seconds": 259200,
+      "stale": 0,
+      "matched_bars": 864,
+      "setup": 113,
+      "confirmed": 14,
+      "eligible": 10,
+      "funding_skip": 2
+    },
+    "ADA": {
+      "seconds": 259200,
+      "stale": 0,
+      "matched_bars": 864,
+      "setup": 46
+    },
+    "LINK": {
+      "seconds": 259200,
+      "stale": 0,
+      "matched_bars": 864,
+      "setup": 116,
+      "confirmed": 16,
+      "eligible": 12
+    },
+    "AVAX": {
+      "seconds": 259200,
+      "stale": 0,
+      "matched_bars": 864,
+      "setup": 109,
+      "confirmed": 14,
+      "eligible": 13,
+      "funding_skip": 1
+    },
+    "SUI": {
+      "seconds": 259200,
+      "stale": 0,
+      "matched_bars": 864,
+      "setup": 109,
+      "confirmed": 21,
+      "eligible": 21
+    },
+    "LTC": {
+      "seconds": 259200,
+      "stale": 0,
+      "matched_bars": 864,
+      "setup": 117,
+      "confirmed": 9,
+      "eligible": 9
+    },
+    "TRX": {
+      "seconds": 259200,
+      "stale": 0,
+      "matched_bars": 864,
+      "setup": 29,
+      "confirmed": 6,
+      "eligible": 5
+    },
+    "SNDK": {
+      "seconds": 259200,
+      "stale": 9584,
+      "matched_bars": 864,
+      "setup": 54,
+      "confirmed": 6,
+      "eligible": 5
+    },
+    "INTC": {
+      "seconds": 259200,
+      "stale": 0,
+      "matched_bars": 864,
+      "setup": 95,
+      "confirmed": 10,
+      "eligible": 9
+    },
+    "GOOGL": {
+      "seconds": 259200,
+      "stale": 0,
+      "matched_bars": 864,
+      "setup": 111,
+      "confirmed": 10,
+      "eligible": 10
+    },
+    "SOXL": {
+      "seconds": 259200,
+      "stale": 0,
+      "matched_bars": 864,
+      "setup": 77,
+      "confirmed": 15,
+      "eligible": 13,
+      "funding_skip": 1
+    },
+    "MU": {
+      "seconds": 259200,
+      "stale": 0,
+      "matched_bars": 864,
+      "setup": 102,
+      "confirmed": 12,
+      "eligible": 10
+    },
+    "ORCL": {
+      "seconds": 259200,
+      "stale": 5,
+      "matched_bars": 864,
+      "setup": 98,
+      "confirmed": 9,
+      "eligible": 6,
+      "funding_skip": 1
+    },
+    "NVDA": {
+      "seconds": 259200,
+      "stale": 0,
+      "matched_bars": 864,
+      "setup": 107,
+      "confirmed": 17,
+      "eligible": 13,
+      "funding_skip": 3
+    },
+    "AMD": {
+      "seconds": 259200,
+      "stale": 0,
+      "matched_bars": 864,
+      "setup": 107,
+      "confirmed": 14,
+      "eligible": 14
+    },
+    "TSLA": {
+      "seconds": 259200,
+      "stale": 0,
+      "matched_bars": 864,
+      "setup": 88,
+      "confirmed": 8,
+      "eligible": 6,
+      "funding_skip": 1
+    },
+    "AAPL": {
+      "seconds": 259200,
+      "stale": 0,
+      "matched_bars": 864,
+      "setup": 23,
+      "confirmed": 2,
+      "eligible": 2
+    }
+  },
+  "labels": {
+    "market/split": 121,
+    "market/runner": 121,
+    "limit/split": 57,
+    "limit/runner": 57
+  }
+}

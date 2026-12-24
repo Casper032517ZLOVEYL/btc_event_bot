@@ -1,0 +1,516 @@
+{
+  "validation": {
+    "trades": 0,
+    "wins": 0,
+    "fees": 0,
+    "net": 0,
+    "pf": null,
+    "drawdown": 0.0,
+    "skips": {},
+    "gaps": 0,
+    "candidates": 143,
+    "positive": 0,
+    "stress_net": 0,
+    "stress_trades": 0,
+    "stress_gaps": 0,
+    "version": 3,
+    "plan": "f1429d98e59176fc046a337a95f1a965a16e27339a28f6b64bc5803ef6410186",
+    "cutoff": 1797465600,
+    "choice": "regime-ridge",
+    "model_id": "c8d7b208e3d514a446ad403e91a7cb558f0d03fc6422c9a1cc83c26ba5fd4538",
+    "calibration": {
+      "breakout": {
+        "train": 93,
+        "calibration": 24,
+        "slope": 0.0,
+        "issue": "校准后预测无区分度"
+      },
+      "pullback": {
+        "train": 57,
+        "calibration": 9,
+        "slope": 0.15524946716041102,
+        "issue": "校准成交不足20笔"
+      },
+      "reclaim": {
+        "train": 20,
+        "calibration": 3,
+        "slope": 0.0,
+        "issue": "校准成交不足20笔"
+      }
+    },
+    "counts": {
+      "volume_conflicts": 0,
+      "bars": 32256,
+      "book_seconds": 9676800,
+      "setup": 3603,
+      "breakout": 1960,
+      "pullback": 1172,
+      "reclaim": 471,
+      "confirmed": 509,
+      "fresh_entry": 463,
+      "labels": 353
+    },
+    "by_symbol": {
+      "ADA": {
+        "bars": 8064,
+        "book_seconds": 2419200,
+        "setup": 230,
+        "breakout": 132,
+        "pullback": 91,
+        "reclaim": 7
+      },
+      "LINK": {
+        "bars": 8064,
+        "book_seconds": 2419200,
+        "setup": 1212,
+        "breakout": 624,
+        "pullback": 408,
+        "reclaim": 180,
+        "confirmed": 252,
+        "fresh_entry": 228,
+        "labels": 177
+      },
+      "ORCL": {
+        "bars": 8064,
+        "book_seconds": 2419200,
+        "setup": 1023,
+        "breakout": 573,
+        "pullback": 299,
+        "reclaim": 151,
+        "confirmed": 110,
+        "fresh_entry": 98,
+        "labels": 71
+      },
+      "INTC": {
+        "bars": 8064,
+        "book_seconds": 2419200,
+        "setup": 1138,
+        "breakout": 631,
+        "pullback": 374,
+        "reclaim": 133,
+        "confirmed": 147,
+        "fresh_entry": 137,
+        "labels": 105
+      }
+    },
+    "selection": {
+      "regime-ridge": {
+        "trades": 0,
+        "wins": 0,
+        "fees": 0,
+        "net": 0,
+        "pf": null,
+        "drawdown": 0.0,
+        "skips": {},
+        "gaps": 0,
+        "candidates": 46,
+        "positive": 0,
+        "stress_net": 0,
+        "stress_trades": 0,
+        "stress_gaps": 0
+      }
+    },
+    "windows": [
+      {
+        "start": 1796688000,
+        "end": 1796947200,
+        "trades": 0,
+        "wins": 0,
+        "fees": 0,
+        "net": 0,
+        "pf": null,
+        "drawdown": 0.0,
+        "skips": {},
+        "gaps": 0,
+        "candidates": 52,
+        "positive": 0,
+        "stress_net": 0,
+        "stress_trades": 0,
+        "stress_gaps": 0
+      },
+      {
+        "start": 1796947200,
+        "end": 1797206400,
+        "trades": 0,
+        "wins": 0,
+        "fees": 0,
+        "net": 0,
+        "pf": null,
+        "drawdown": 0.0,
+        "skips": {},
+        "gaps": 0,
+        "candidates": 37,
+        "positive": 0,
+        "stress_net": 0,
+        "stress_trades": 0,
+        "stress_gaps": 0
+      },
+      {
+        "start": 1797206400,
+        "end": 1797465600,
+        "trades": 0,
+        "wins": 0,
+        "fees": 0,
+        "net": 0,
+        "pf": null,
+        "drawdown": 0.0,
+        "skips": {},
+        "gaps": 0,
+        "candidates": 54,
+        "positive": 0,
+        "stress_net": 0,
+        "stress_trades": 0,
+        "stress_gaps": 0
+      }
+    ],
+    "historical_mark_and_predicted_rate": false,
+    "passed": false,
+    "avg_win": null,
+    "avg_loss": null,
+    "payoff_ratio": null,
+    "per_trade": null,
+    "reasons": {},
+    "diagnostic": {
+      "before": {
+        "trades": 100,
+        "wins": 37,
+        "fees": 13.079985500000001,
+        "net": -25.88478550000002,
+        "pf": 0.33506502997803095,
+        "drawdown": 0.025897723526436156,
+        "skips": {
+          "price_or_funding": 23,
+          "size": 1,
+          "risk": 19
+        },
+        "gaps": 0,
+        "candidates": 143,
+        "positive": null,
+        "stress_net": -41.20042020000005,
+        "stress_trades": 94,
+        "stress_gaps": 0,
+        "avg_win": 0.3525273175675656,
+        "avg_loss": 0.6179094642857147,
+        "payoff_ratio": 0.5705161321247554,
+        "per_trade": -0.25884785500000096,
+        "reasons": {
+          "止损": 47,
+          "持仓超时": 46,
+          "止盈": 7
+        },
+        "paired": {
+          "count": 117,
+          "mean_r": -0.3272450030438983,
+          "lost_profit": 37,
+          "gaps": 0,
+          "protected": 0,
+          "gap_stops": 26,
+          "avg_win": 0.3731188163043464,
+          "avg_loss": 0.6713624077464794,
+          "payoff_ratio": 0.5557636412154372,
+          "per_trade": -0.2607116700854709,
+          "reasons": {
+            "持仓超时": 50,
+            "止损": 55,
+            "止盈": 12
+          }
+        }
+      },
+      "after": {
+        "trades": 104,
+        "wins": 44,
+        "fees": 13.99498355,
+        "net": -29.434483549999754,
+        "pf": 0.2577033358132679,
+        "drawdown": 0.029447374429972584,
+        "skips": {
+          "price_or_funding": 24,
+          "size": 1,
+          "risk": 14
+        },
+        "gaps": 0,
+        "candidates": 143,
+        "positive": null,
+        "stress_net": -40.537694600000464,
+        "stress_trades": 94,
+        "stress_gaps": 0,
+        "avg_win": 0.23224494772727283,
+        "avg_loss": 0.6608876875000007,
+        "payoff_ratio": 0.3514136397453653,
+        "per_trade": -0.28302388028846187,
+        "reasons": {
+          "止损": 56,
+          "持仓超时": 12,
+          "移动保护": 35,
+          "动态止盈": 1
+        },
+        "paired": {
+          "count": 117,
+          "mean_r": -0.3669424255195565,
+          "lost_profit": 23,
+          "gaps": 0,
+          "protected": 46,
+          "gap_stops": 47,
+          "avg_win": 0.25509026346153824,
+          "avg_loss": 0.6598959784615395,
+          "payoff_ratio": 0.38656132449275954,
+          "per_trade": -0.25323542649572717,
+          "reasons": {
+            "持仓超时": 12,
+            "止损": 61,
+            "移动保护": 41,
+            "动态止盈": 3
+          }
+        }
+      },
+      "improved": 60,
+      "worse": 42
+    },
+    "additional": {
+      "counts": {
+        "volume_conflicts": 0,
+        "bars": 1152,
+        "book_seconds": 345600,
+        "setup": 143,
+        "breakout": 82,
+        "pullback": 40,
+        "confirmed": 21,
+        "fresh_entry": 19,
+        "labels": 17,
+        "reclaim": 21
+      },
+      "validation": {
+        "trades": 0,
+        "wins": 0,
+        "fees": 0,
+        "net": 0,
+        "pf": null,
+        "drawdown": 0.0,
+        "skips": {},
+        "gaps": 0,
+        "candidates": 19,
+        "positive": 0,
+        "stress_net": 0,
+        "stress_trades": 0,
+        "stress_gaps": 0
+      },
+      "diagnostic": {
+        "before": {
+          "trades": 16,
+          "wins": 11,
+          "fees": 2.1031310000000003,
+          "net": 0.35906900000009045,
+          "pf": 1.0927064823704318,
+          "drawdown": 0.004269633034175824,
+          "skips": {
+            "size": 2,
+            "risk": 1
+          },
+          "gaps": 0,
+          "candidates": 19,
+          "positive": null,
+          "stress_net": -5.147317500000099,
+          "stress_trades": 15,
+          "stress_gaps": 0,
+          "avg_win": 0.3847500136363638,
+          "avg_loss": 0.7746362300000069,
+          "payoff_ratio": 0.49668476471383266,
+          "per_trade": 0.022441812499997937,
+          "reasons": {
+            "止损": 6,
+            "持仓超时": 5,
+            "止盈": 5
+          },
+          "paired": {
+            "count": 17,
+            "mean_r": 0.0988222243176134,
+            "lost_profit": 1,
+            "gaps": 0,
+            "protected": 0,
+            "gap_stops": 4,
+            "avg_win": 0.37497418750000033,
+            "avg_loss": 0.7746362300000069,
+            "payoff_ratio": 0.4840648719722249,
+            "per_trade": 0.03685347647058645,
+            "reasons": {
+              "止损": 6,
+              "持仓超时": 6,
+              "止盈": 5
+            }
+          }
+        },
+        "after": {
+          "trades": 16,
+          "wins": 12,
+          "fees": 2.103063,
+          "net": 0.8089369999999008,
+          "pf": 1.2999049794406237,
+          "drawdown": 0.004067240531034022,
+          "skips": {
+            "size": 2,
+            "risk": 1
+          },
+          "gaps": 0,
+          "candidates": 19,
+          "positive": null,
+          "stress_net": -6.011749100000202,
+          "stress_trades": 15,
+          "stress_gaps": 0,
+          "avg_win": 0.29218733333333285,
+          "avg_loss": 0.674327750000005,
+          "payoff_ratio": 0.43330165981354124,
+          "per_trade": 0.050558562499998384,
+          "reasons": {
+            "止损": 4,
+            "持仓超时": 2,
+            "移动保护": 7,
+            "动态止盈": 3
+          },
+          "paired": {
+            "count": 17,
+            "mean_r": 0.1834827596787791,
+            "lost_profit": 0,
+            "gaps": 0,
+            "protected": 12,
+            "gap_stops": 5,
+            "avg_win": 0.28312627692307674,
+            "avg_loss": 0.674327750000005,
+            "payoff_ratio": 0.4198644901134124,
+            "per_trade": 0.05784297647058692,
+            "reasons": {
+              "止损": 4,
+              "持仓超时": 2,
+              "移动保护": 8,
+              "动态止盈": 3
+            }
+          }
+        },
+        "improved": 11,
+        "worse": 4
+      }
+    }
+  },
+  "attribution": {
+    "fixed_target": {
+      "trades": 104,
+      "wins": 44,
+      "fees": 13.995772850000002,
+      "net": -29.01527284999986,
+      "pf": 0.26827524558273236,
+      "drawdown": 0.029028169297855233,
+      "skips": {
+        "price_or_funding": 24,
+        "size": 1,
+        "risk": 14
+      },
+      "gaps": 0,
+      "candidates": 143,
+      "positive": null,
+      "stress_net": -40.1059439000004,
+      "stress_trades": 94,
+      "stress_gaps": 0,
+      "avg_win": 0.2417724636363638,
+      "avg_loss": 0.6608876875000007,
+      "payoff_ratio": 0.3658298803400896,
+      "per_trade": -0.27899300817307726,
+      "reasons": {
+        "止损": 56,
+        "持仓超时": 12,
+        "移动保护": 33,
+        "动态止盈": 3
+      }
+    },
+    "original_stop": {
+      "trades": 104,
+      "wins": 48,
+      "fees": 13.99254935,
+      "net": -30.551849349999543,
+      "pf": 0.2703685029903353,
+      "drawdown": 0.03056472538931687,
+      "skips": {
+        "price_or_funding": 24,
+        "size": 1,
+        "risk": 14
+      },
+      "gaps": 0,
+      "candidates": 143,
+      "positive": null,
+      "stress_net": -42.7949315000003,
+      "stress_trades": 94,
+      "stress_gaps": 0,
+      "avg_win": 0.23585701041666685,
+      "avg_loss": 0.7477318901785723,
+      "payoff_ratio": 0.31542992015539123,
+      "per_trade": -0.2937677822115389,
+      "reasons": {
+        "止损": 38,
+        "持仓超时": 28,
+        "移动保护": 37,
+        "动态止盈": 1
+      }
+    },
+    "original_trail": {
+      "trades": 99,
+      "wins": 34,
+      "fees": 12.78952525,
+      "net": -27.85402524999995,
+      "pf": 0.2928558483574267,
+      "drawdown": 0.02786693712134114,
+      "skips": {
+        "price_or_funding": 23,
+        "size": 1,
+        "risk": 20
+      },
+      "gaps": 0,
+      "candidates": 143,
+      "positive": null,
+      "stress_net": -40.289116600000284,
+      "stress_trades": 93,
+      "stress_gaps": 0,
+      "avg_win": 0.3392774499999983,
+      "avg_loss": 0.6059916699999999,
+      "payoff_ratio": 0.5598714748009629,
+      "per_trade": -0.2813537904040409,
+      "reasons": {
+        "止损": 69,
+        "持仓超时": 24,
+        "动态止盈": 6
+      }
+    },
+    "full": {
+      "trades": 104,
+      "wins": 44,
+      "fees": 13.99498355,
+      "net": -29.434483549999754,
+      "pf": 0.2577033358132679,
+      "drawdown": 0.029447374429972584,
+      "skips": {
+        "price_or_funding": 24,
+        "size": 1,
+        "risk": 14
+      },
+      "gaps": 0,
+      "candidates": 143,
+      "positive": null,
+      "stress_net": -40.537694600000464,
+      "stress_trades": 94,
+      "stress_gaps": 0,
+      "avg_win": 0.23224494772727283,
+      "avg_loss": 0.6608876875000007,
+      "payoff_ratio": 0.3514136397453653,
+      "per_trade": -0.28302388028846187,
+      "reasons": {
+        "止损": 56,
+        "持仓超时": 12,
+        "移动保护": 35,
+        "动态止盈": 1
+      }
+    }
+  },
+  "timezone": "UTC+8",
+  "notes": [
+    "正式验证保留校准和正收益筛选，对照跳过收益筛选，单独执行风险控制。",
+    "逐笔按相同入场价格和数量配对，不叠加跨交易的持仓限制和连亏冷却。",
+    "原测试期已用于开发，追加一天未参与训练。历史缺少秒内路径、标记价强平及当时预估资金费。"
+  ]
+}

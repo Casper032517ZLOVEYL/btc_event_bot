@@ -1,0 +1,139 @@
+{
+  "source": "https://www.binance.com/bapi/futures/v1/friendly/future/common/brackets",
+  "retrieved_utc": "2026-12-21T00:14:02.385449+00:00",
+  "sha256": "4ee5c9e99c7c3c5a60314302c23c2b8b6569ec6ae7c3c865434ab2ff92b9f107",
+  "tiers": {
+    "BTC": {
+      "symbol": "BTCUSDT",
+      "cap": 300000,
+      "maximum": 150,
+      "mmr": 0.004
+    },
+    "ETH": {
+      "symbol": "ETHUSDT",
+      "cap": 300000,
+      "maximum": 150,
+      "mmr": 0.004
+    },
+    "SOL": {
+      "symbol": "SOLUSDT",
+      "cap": 50000,
+      "maximum": 100,
+      "mmr": 0.005
+    },
+    "XRP": {
+      "symbol": "XRPUSDT",
+      "cap": 40000,
+      "maximum": 100,
+      "mmr": 0.005
+    },
+    "BNB": {
+      "symbol": "BNBUSDT",
+      "cap": 10000,
+      "maximum": 75,
+      "mmr": 0.005
+    },
+    "DOGE": {
+      "symbol": "DOGEUSDT",
+      "cap": 80000,
+      "maximum": 75,
+      "mmr": 0.0065
+    },
+    "ADA": {
+      "symbol": "ADAUSDT",
+      "cap": 10000,
+      "maximum": 75,
+      "mmr": 0.005
+    },
+    "LINK": {
+      "symbol": "LINKUSDT",
+      "cap": 10000,
+      "maximum": 75,
+      "mmr": 0.005
+    },
+    "AVAX": {
+      "symbol": "AVAXUSDT",
+      "cap": 25000,
+      "maximum": 75,
+      "mmr": 0.005
+    },
+    "SUI": {
+      "symbol": "SUIUSDT",
+      "cap": 20000,
+      "maximum": 75,
+      "mmr": 0.01
+    },
+    "LTC": {
+      "symbol": "LTCUSDT",
+      "cap": 10000,
+      "maximum": 75,
+      "mmr": 0.005
+    },
+    "TRX": {
+      "symbol": "TRXUSDT",
+      "cap": 10000,
+      "maximum": 75,
+      "mmr": 0.0065
+    },
+    "SNDK": {
+      "symbol": "SNDKUSDT",
+      "cap": 50000,
+      "maximum": 75,
+      "mmr": 0.0065
+    },
+    "INTC": {
+      "symbol": "INTCUSDT",
+      "cap": 250000,
+      "maximum": 25,
+      "mmr": 0.02
+    },
+    "GOOGL": {
+      "symbol": "GOOGLUSDT",
+      "cap": 50000,
+      "maximum": 50,
+      "mmr": 0.01
+    },
+    "SOXL": {
+      "symbol": "SOXLUSDT",
+      "cap": 50000,
+      "maximum": 50,
+      "mmr": 0.01
+    },
+    "MU": {
+      "symbol": "MUUSDT",
+      "cap": 50000,
+      "maximum": 50,
+      "mmr": 0.01
+    },
+    "ORCL": {
+      "symbol": "ORCLUSDT",
+      "cap": 100000,
+      "maximum": 20,
+      "mmr": 0.025
+    },
+    "NVDA": {
+      "symbol": "NVDAUSDT",
+      "cap": 50000,
+      "maximum": 50,
+      "mmr": 0.01
+    },
+    "AMD": {
+      "symbol": "AMDUSDT",
+      "cap": 150000,
+      "maximum": 25,
+      "mmr": 0.02
+    },
+    "TSLA": {
+      "symbol": "TSLAUSDT",
+      "cap": 150000,
+      "maximum": 25,
+      "mmr": 0.02
+    },
+    "AAPL": {
+      "symbol": "AAPLUSDT",
+      "cap": 100000,
+      "maximum": 25,
+      "mmr": 0.02
+    }
+  }
+}

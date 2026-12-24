@@ -9,14 +9,18 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
+from .okx_swaps import SwapMonitor
+from .swap_paper import Paper
+from .binance_events import BinanceEvents
 from .gate_api import GatePublicIndex
 from .gate_macro import GateMacro
 from .gate_paper import GatePaper
-from .gate_research import GateResearch
 from .gate_review import GateReview
 from .gate_samples import GateSamples
+from .gate_shadow import Shadow
+from .spot_flow import URLS as SPOT_VENUES
 from .gate_twap import COLUMNS, MODEL_STAGES, GateHistory
-from .gate_walk_forward import GateWalkForward
+from .gate_wallet import WalletTape
 from .indicators import CHART_PERIODS, ChartFeed
 from .index_history import IndexHistory, index_quote, latest_candles, minute_cutoff
 from .live_index import LiveIndex, Tick
@@ -107,6 +111,7 @@ class Monitor:
 FILES = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/styles.css": ("styles.css", "text/css; charset=utf-8"),
+    "/swaps.js": ("swaps.js", "text/javascript; charset=utf-8"),
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
     "/gate.js": ("gate.js", "text/javascript; charset=utf-8"),
     "/gate-walk-forward.js": ("gate-walk-forward.js", "text/javascript; charset=utf-8"),
@@ -115,31 +120,67 @@ FILES = {
 }
 
 
+def hourly_review():
+    for name in ("summary", "progress"):
+        try:
+            data = json.loads((SITE.parents[1] / "output" / f"OKX-V11-{name}.json").read_text())
+            if name == "progress" and time.time() - data["updated"] > 180:
+                data["status"] = "paused"
+            return data
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+    return None
+
+
 def serve(path: Path, port: int):
     if not 0 <= port <= 65535:
         raise ValueError("--port 必须在 0 至 65535 之间")
     monitor = Monitor(IndexHistory(path))
     gate = GateHistory(path.with_name(path.stem + ".gate.sqlite3"))
-    gate_paper = GatePaper(gate)
+    gate_paper = GatePaper(gate, shadow=Shadow(gate))
     gate_macro = GateMacro(gate)
-    gate_research = GateResearch(gate)
-    gate_walk_forward = GateWalkForward(gate, research=gate_research)
+    gate_paper.pause()
+    tape = WalletTape(gate_paper.shadow)
+    gate_paper.request_refresh()
+    binance = BinanceEvents(path)
+    approved = path.with_suffix(".v3-approved.json")
+    if approved.exists():
+        from .v3_live import approved_trial, monitor_for
+        trial = approved_trial(path, json.loads(approved.read_text()))
+        swaps = monitor_for(trial.model)
+    else:
+        swaps = SwapMonitor()
+        trial = Paper(path.with_suffix(".okx72.sqlite3"))
 
     def record_preview(db, event_id, quote, payload):
-        gate_paper.record(db, event_id, quote, payload)
-        gate_research.record(db, event_id, quote)
-        # An optional research write must not undo the market sample or paper entry.
+        # Keep observations for independent model evaluation, with no paper order path.
+        gate_paper.observe(db, event_id, quote, payload)
         try:
             gate_macro.record(db, event_id, quote)
         except (sqlite3.Error, ValueError, KeyError) as exc:
             print(f"Gate 宏观预测记录失败（{exc}）", flush=True)
+        return False
 
-    def walk_state(state):
-        return {**state, "paper_live": gate_paper.state(), "macro": gate_macro.state()}
+    gate_samples = GateSamples(gate, on_preview=record_preview, on_live_quote=tape.observe,
+                               on_settlement=gate_paper.request_refresh)
 
-    gate_samples = GateSamples(gate, on_preview=record_preview, on_settlement=gate_walk_forward.request_refresh,
-                               on_settlement_saved=gate_paper.sweep)
-    gate_paper.activate_wallets()
+    macro = gate_macro.state()
+
+    def refresh_macro():
+        nonlocal macro
+        while not monitor.stop.wait(5):
+            try:
+                macro = gate_macro.state()
+            except (sqlite3.Error, ValueError) as exc:
+                print(f"Gate 宏观数据稍后重试（{exc}）", flush=True)
+
+    def walk_state():
+        quotes = swaps.state()
+        for row in quotes:
+            row.pop("v3", None)  # strategy features are internal, not part of the mobile API
+        return {"hourly": hourly_review(), "trial": trial.state(), "swaps": quotes, "gate_twap": tape.state(), "binance": binance.state(), "macro": macro,
+                "refresh_seconds": 1, "updated_at": int(time.time())}
+
     gate_review = GateReview(gate)
     gate_index = GatePublicIndex()
     charts = ChartFeed()
@@ -158,16 +199,20 @@ def serve(path: Path, port: int):
             if route == "/api/quotes":
                 self.stream_events(monitor.index.wait_next)
                 return
+            if route == "/api/okx/trial":
+                self.send_json(trial.ledger())
+                return
             if route == "/api/gate":
                 self.send_json({**gate.state(), "reference_index": gate_index.state(), "collector": gate_samples.state()})
                 return
             if route == "/api/gate/walk-forward":
-                self.send_json(walk_state(gate_walk_forward.state()))
+                self.send_json(walk_state())
                 return
             if route == "/api/gate/walk-forward/stream":
                 def next_walk_report(version):
-                    current, state = gate_walk_forward.wait_next(version)
-                    return current, walk_state(state)
+                    if version >= 0:
+                        monitor.stop.wait(1)
+                    return version + 1, walk_state()
 
                 self.stream_events(next_walk_report)
                 return
@@ -232,7 +277,7 @@ def serve(path: Path, port: int):
                 if not isinstance(values, dict):
                     raise ValueError("请求必须为 JSON 对象")
                 result = operation(values)
-                if route != "/api/gate/research":
+                if route.startswith("/api/gate/") and route != "/api/gate/research":
                     gate_samples.request_research()
                 self.send_json(result)
             except (ValueError, TypeError, OSError, sqlite3.Error) as exc:
@@ -272,6 +317,14 @@ def serve(path: Path, port: int):
             pass
 
     with ThreadingHTTPServer(("127.0.0.1", port), Handler) as server:
+        threading.Thread(target=trial.run, args=(swaps, monitor.stop), name="okx-paper", daemon=True).start()
+        for worker in (swaps.run, swaps.refresh):
+            threading.Thread(target=worker, args=(monitor.stop,), name="okx-" + worker.__name__, daemon=True).start()
+        threading.Thread(target=binance.run, args=(monitor.stop,), name="binance-index", daemon=True).start()
+        threading.Thread(target=refresh_macro, name="gate-macro-cache", daemon=True).start()
+        for venue in SPOT_VENUES:
+            threading.Thread(target=gate_paper.shadow.spot.run, args=(venue, monitor.stop),
+                             name=f"btc-spot-{venue}", daemon=True).start()
         threading.Thread(target=gate_macro.run, args=(monitor.stop,), name="gate-macro-rss", daemon=True).start()
         gate_worker = threading.Thread(target=gate_index.run, args=(monitor.stop,), name="gate-index-monitor", daemon=True)
         gate_worker.start()
@@ -286,12 +339,12 @@ def serve(path: Path, port: int):
         settlement_worker.start()
         threading.Thread(target=gate_samples.run_research, args=(monitor.stop,), name="gate-twap-validation",
                          daemon=True).start()
+        threading.Thread(target=gate_paper.run, args=(monitor.stop,), name="gate-forecast-training", daemon=True).start()
+        threading.Thread(target=gate_paper.shadow.run_probe, args=(monitor.stop, gate_paper.forecast),
+                         name="gate-shadow-probe", daemon=True).start()
         review_worker = threading.Thread(target=gate_review.run, args=(monitor.stop,),
                                          name="gate-twap-review", daemon=True)
         review_worker.start()
-        walk_forward_worker = threading.Thread(target=gate_walk_forward.run, args=(monitor.stop,),
-                                               name="gate-walk-forward", daemon=True)
-        walk_forward_worker.start()
         feed = threading.Thread(target=monitor.index.run, args=(monitor.stop,), name="okx-index-websocket", daemon=True)
         feed.start()
         worker = threading.Thread(target=monitor.run, name="okx-index-monitor", daemon=True)
@@ -309,6 +362,7 @@ def serve(path: Path, port: int):
             print("\n面板已停止。")
         finally:
             monitor.stop.set()
+            review_worker.join(timeout=2)
             if keep_awake is not None:
                 keep_awake.terminate()
                 keep_awake.wait()

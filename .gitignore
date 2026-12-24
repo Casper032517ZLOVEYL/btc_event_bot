@@ -10,3 +10,15 @@ xcuserdata/
 mobile-token
 *.p12
 *.mobileprovision
+.DS_Store
+*.ipa
+*.cer
+*.pem
+*.key
+*.p8
+*.provisionprofile
+*.xcarchive/
+*.app/
+DerivedData/
+build/
+.venv/

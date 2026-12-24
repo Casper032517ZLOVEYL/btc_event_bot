@@ -1,0 +1,336 @@
+{
+  "validation": {
+    "trades": 0,
+    "wins": 0,
+    "fees": 0,
+    "net": 0,
+    "pf": null,
+    "drawdown": 0.0,
+    "skips": {},
+    "gaps": 0,
+    "candidates": 143,
+    "positive": 0,
+    "stress_net": 0,
+    "stress_trades": 0,
+    "stress_gaps": 0,
+    "version": 3,
+    "plan": "9b18c876582577dc5919b3e963efa66cb076b2fc4c9aa7ee024fc35b2a13b06a",
+    "cutoff": 1797465600,
+    "choice": "regime-ridge",
+    "model_id": "8ac63d28b0e0ee8b49154a559403958e1d152314894635cd45f49ab7c0c48309",
+    "calibration": {
+      "breakout": {
+        "train": 93,
+        "calibration": 24,
+        "slope": 0.0,
+        "issue": "校准后预测无区分度"
+      },
+      "pullback": {
+        "train": 57,
+        "calibration": 9,
+        "slope": 0.07660619554853586,
+        "issue": "校准成交不足20笔"
+      },
+      "reclaim": {
+        "train": 20,
+        "calibration": 3,
+        "slope": 0.0,
+        "issue": "校准成交不足20笔"
+      }
+    },
+    "counts": {
+      "volume_conflicts": 0,
+      "bars": 32256,
+      "book_seconds": 9676800,
+      "setup": 3603,
+      "breakout": 1960,
+      "pullback": 1172,
+      "reclaim": 471,
+      "confirmed": 509,
+      "fresh_entry": 463,
+      "labels": 353
+    },
+    "by_symbol": {
+      "ADA": {
+        "bars": 8064,
+        "book_seconds": 2419200,
+        "setup": 230,
+        "breakout": 132,
+        "pullback": 91,
+        "reclaim": 7
+      },
+      "LINK": {
+        "bars": 8064,
+        "book_seconds": 2419200,
+        "setup": 1212,
+        "breakout": 624,
+        "pullback": 408,
+        "reclaim": 180,
+        "confirmed": 252,
+        "fresh_entry": 228,
+        "labels": 177
+      },
+      "ORCL": {
+        "bars": 8064,
+        "book_seconds": 2419200,
+        "setup": 1023,
+        "breakout": 573,
+        "pullback": 299,
+        "reclaim": 151,
+        "confirmed": 110,
+        "fresh_entry": 98,
+        "labels": 71
+      },
+      "INTC": {
+        "bars": 8064,
+        "book_seconds": 2419200,
+        "setup": 1138,
+        "breakout": 631,
+        "pullback": 374,
+        "reclaim": 133,
+        "confirmed": 147,
+        "fresh_entry": 137,
+        "labels": 105
+      }
+    },
+    "selection": {
+      "regime-ridge": {
+        "trades": 0,
+        "wins": 0,
+        "fees": 0,
+        "net": 0,
+        "pf": null,
+        "drawdown": 0.0,
+        "skips": {},
+        "gaps": 0,
+        "candidates": 46,
+        "positive": 0,
+        "stress_net": 0,
+        "stress_trades": 0,
+        "stress_gaps": 0
+      }
+    },
+    "windows": [
+      {
+        "start": 1796688000,
+        "end": 1796947200,
+        "trades": 0,
+        "wins": 0,
+        "fees": 0,
+        "net": 0,
+        "pf": null,
+        "drawdown": 0.0,
+        "skips": {},
+        "gaps": 0,
+        "candidates": 52,
+        "positive": 0,
+        "stress_net": 0,
+        "stress_trades": 0,
+        "stress_gaps": 0
+      },
+      {
+        "start": 1796947200,
+        "end": 1797206400,
+        "trades": 0,
+        "wins": 0,
+        "fees": 0,
+        "net": 0,
+        "pf": null,
+        "drawdown": 0.0,
+        "skips": {},
+        "gaps": 0,
+        "candidates": 37,
+        "positive": 0,
+        "stress_net": 0,
+        "stress_trades": 0,
+        "stress_gaps": 0
+      },
+      {
+        "start": 1797206400,
+        "end": 1797465600,
+        "trades": 0,
+        "wins": 0,
+        "fees": 0,
+        "net": 0,
+        "pf": null,
+        "drawdown": 0.0,
+        "skips": {},
+        "gaps": 0,
+        "candidates": 54,
+        "positive": 0,
+        "stress_net": 0,
+        "stress_trades": 0,
+        "stress_gaps": 0
+      }
+    ],
+    "historical_mark_and_predicted_rate": false,
+    "diagnostic": {
+      "breakout": {
+        "trades": 60,
+        "wins": 23,
+        "fees": 9.4953613,
+        "net": -19.205161299999986,
+        "pf": 0.344185406875112,
+        "drawdown": 0.01920516129999994,
+        "skips": {
+          "price_or_funding": 12,
+          "risk": 10
+        },
+        "gaps": 0,
+        "candidates": 82,
+        "positive": null,
+        "stress_net": -29.57492650000006,
+        "stress_trades": 56,
+        "stress_gaps": 0
+      },
+      "pullback": {
+        "trades": 36,
+        "wins": 15,
+        "fees": 3.6553939000000004,
+        "net": -5.915393899999913,
+        "pf": 0.4167386631751509,
+        "drawdown": 0.00709501750278585,
+        "skips": {
+          "price_or_funding": 8,
+          "size": 1,
+          "risk": 1
+        },
+        "gaps": 0,
+        "candidates": 46,
+        "positive": null,
+        "stress_net": -10.171500799999876,
+        "stress_trades": 34,
+        "stress_gaps": 0
+      },
+      "reclaim": {
+        "trades": 12,
+        "wins": 2,
+        "fees": 1.0779506,
+        "net": -4.088550600000076,
+        "pf": 0.011214839763283937,
+        "drawdown": 0.004178804464086694,
+        "skips": {
+          "price_or_funding": 3
+        },
+        "gaps": 0,
+        "candidates": 15,
+        "positive": null,
+        "stress_net": -5.24238779999996,
+        "stress_trades": 9,
+        "stress_gaps": 0
+      },
+      "all": {
+        "trades": 100,
+        "wins": 37,
+        "fees": 13.079985500000001,
+        "net": -25.88478550000002,
+        "pf": 0.33506502997803095,
+        "drawdown": 0.025897723526436156,
+        "skips": {
+          "price_or_funding": 23,
+          "size": 1,
+          "risk": 19
+        },
+        "gaps": 0,
+        "candidates": 143,
+        "positive": null,
+        "stress_net": -41.20042020000005,
+        "stress_trades": 94,
+        "stress_gaps": 0
+      }
+    },
+    "passed": false
+  },
+  "ablation": {
+    "basic": {
+      "trades": 283,
+      "wins": 113,
+      "fees": 33.30351155,
+      "net": -60.59001155000021,
+      "pf": 0.3937413683049478,
+      "drawdown": 0.061567972650000136,
+      "skips": {
+        "risk": 138,
+        "price_or_funding": 61,
+        "size": 4
+      },
+      "gaps": 0,
+      "candidates": 486,
+      "stress_net": -100.14145619999977,
+      "stress_trades": 262,
+      "stress_gaps": 0,
+      "net_before_fees": -27.28650000000021
+    },
+    "book": {
+      "trades": 144,
+      "wins": 59,
+      "fees": 17.2793114,
+      "net": -26.14671139999996,
+      "pf": 0.4395003560949456,
+      "drawdown": 0.028918088809944398,
+      "skips": {
+        "price_or_funding": 34,
+        "risk": 47,
+        "size": 1
+      },
+      "gaps": 0,
+      "candidates": 226,
+      "stress_net": -48.3498464999999,
+      "stress_trades": 137,
+      "stress_gaps": 0,
+      "net_before_fees": -8.867399999999957
+    },
+    "flow": {
+      "trades": 194,
+      "wins": 75,
+      "fees": 24.739810350000003,
+      "net": -52.28631034999967,
+      "pf": 0.34576173636852464,
+      "drawdown": 0.05317486584999964,
+      "skips": {
+        "risk": 69,
+        "price_or_funding": 45,
+        "size": 4
+      },
+      "gaps": 0,
+      "candidates": 312,
+      "stress_net": -78.88046390000011,
+      "stress_trades": 181,
+      "stress_gaps": 0,
+      "net_before_fees": -27.546499999999664
+    },
+    "both": {
+      "trades": 100,
+      "wins": 37,
+      "fees": 13.079985500000001,
+      "net": -25.88478550000002,
+      "pf": 0.33506502997803095,
+      "drawdown": 0.025897723526436156,
+      "skips": {
+        "price_or_funding": 23,
+        "size": 1,
+        "risk": 19
+      },
+      "gaps": 0,
+      "candidates": 143,
+      "stress_net": -41.20042020000005,
+      "stress_trades": 94,
+      "stress_gaps": 0,
+      "net_before_fees": -12.80480000000002
+    }
+  },
+  "universe": [
+    "ADA",
+    "LINK",
+    "ORCL",
+    "INTC"
+  ],
+  "begin": "2026-11-19 08:00:00",
+  "end_exclusive": "2026-12-17 08:00:00",
+  "timezone": "UTC+8",
+  "notes": [
+    "诊断组跳过收益模型，保留交易风控，各行独立回放。",
+    "盘口按秒采样。历史未复原实时标记价、预估资金费或真实网络延时。",
+    "本段 K 线已用于开发，不能作为全新盲测。"
+  ]
+}

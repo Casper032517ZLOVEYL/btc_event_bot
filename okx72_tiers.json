@@ -1,0 +1,114 @@
+{
+  "source": "https://www.binance.com/bapi/futures/v1/friendly/future/common/brackets",
+  "verified": "2026-12-16T11:53:58+08:00",
+  "tiers": {
+    "BTC": {
+      "bracketSeq": 1,
+      "bracketNotionalFloor": 0,
+      "bracketNotionalCap": 300000,
+      "bracketMaintenanceMarginRate": 0.004,
+      "cumFastMaintenanceAmount": 0,
+      "minOpenPosLeverage": 101,
+      "maxOpenPosLeverage": 150
+    },
+    "ETH": {
+      "bracketSeq": 1,
+      "bracketNotionalFloor": 0,
+      "bracketNotionalCap": 300000,
+      "bracketMaintenanceMarginRate": 0.004,
+      "cumFastMaintenanceAmount": 0,
+      "minOpenPosLeverage": 101,
+      "maxOpenPosLeverage": 150
+    },
+    "SOL": {
+      "bracketSeq": 1,
+      "bracketNotionalFloor": 0,
+      "bracketNotionalCap": 50000,
+      "bracketMaintenanceMarginRate": 0.005,
+      "cumFastMaintenanceAmount": 0,
+      "minOpenPosLeverage": 76,
+      "maxOpenPosLeverage": 100
+    },
+    "XRP": {
+      "bracketSeq": 1,
+      "bracketNotionalFloor": 0,
+      "bracketNotionalCap": 40000,
+      "bracketMaintenanceMarginRate": 0.005,
+      "cumFastMaintenanceAmount": 0,
+      "minOpenPosLeverage": 76,
+      "maxOpenPosLeverage": 100
+    },
+    "BNB": {
+      "bracketSeq": 1,
+      "bracketNotionalFloor": 0,
+      "bracketNotionalCap": 10000,
+      "bracketMaintenanceMarginRate": 0.005,
+      "cumFastMaintenanceAmount": 0,
+      "minOpenPosLeverage": 51,
+      "maxOpenPosLeverage": 75
+    },
+    "DOGE": {
+      "bracketSeq": 1,
+      "bracketNotionalFloor": 0,
+      "bracketNotionalCap": 80000,
+      "bracketMaintenanceMarginRate": 0.0065,
+      "cumFastMaintenanceAmount": 0,
+      "minOpenPosLeverage": 51,
+      "maxOpenPosLeverage": 75
+    },
+    "ADA": {
+      "bracketSeq": 1,
+      "bracketNotionalFloor": 0,
+      "bracketNotionalCap": 10000,
+      "bracketMaintenanceMarginRate": 0.005,
+      "cumFastMaintenanceAmount": 0,
+      "minOpenPosLeverage": 51,
+      "maxOpenPosLeverage": 75
+    },
+    "LINK": {
+      "bracketSeq": 1,
+      "bracketNotionalFloor": 0,
+      "bracketNotionalCap": 10000,
+      "bracketMaintenanceMarginRate": 0.005,
+      "cumFastMaintenanceAmount": 0,
+      "minOpenPosLeverage": 51,
+      "maxOpenPosLeverage": 75
+    },
+    "AVAX": {
+      "bracketSeq": 1,
+      "bracketNotionalFloor": 0,
+      "bracketNotionalCap": 25000,
+      "bracketMaintenanceMarginRate": 0.005,
+      "cumFastMaintenanceAmount": 0,
+      "minOpenPosLeverage": 51,
+      "maxOpenPosLeverage": 75
+    },
+    "SUI": {
+      "bracketSeq": 1,
+      "bracketNotionalFloor": 0,
+      "bracketNotionalCap": 20000,
+      "bracketMaintenanceMarginRate": 0.01,
+      "cumFastMaintenanceAmount": 0,
+      "minOpenPosLeverage": 51,
+      "maxOpenPosLeverage": 75
+    },
+    "LTC": {
+      "bracketSeq": 1,
+      "bracketNotionalFloor": 0,
+      "bracketNotionalCap": 10000,
+      "bracketMaintenanceMarginRate": 0.005,
+      "cumFastMaintenanceAmount": 0,
+      "minOpenPosLeverage": 51,
+      "maxOpenPosLeverage": 75
+    },
+    "TRX": {
+      "bracketSeq": 1,
+      "bracketNotionalFloor": 0,
+      "bracketNotionalCap": 10000,
+      "bracketMaintenanceMarginRate": 0.0065,
+      "cumFastMaintenanceAmount": 0,
+      "minOpenPosLeverage": 51,
+      "maxOpenPosLeverage": 75
+    }
+  }
+}

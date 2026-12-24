@@ -1,4 +1,4 @@
-"""Read-only LAN access to the local BTC dashboard for the iPhone app."""
+"""LAN access to the BTC dashboard."""
 
 import argparse
 import hmac
@@ -7,6 +7,9 @@ import json
 import os
 import re
 import secrets
+import subprocess
+import sys
+import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.error import URLError
@@ -50,6 +53,26 @@ def read_token(path):
     if not re.fullmatch(r"[A-Za-z0-9_-]{32,128}", token):
         raise ValueError("手机访问令牌无效")
     return token
+
+
+def wifi_address():
+    if sys.platform != "darwin":
+        return None
+    try:
+        result = subprocess.run(["/usr/sbin/ipconfig", "getifaddr", "en0"], timeout=3,
+                                capture_output=True, text=True)
+        return result.stdout.strip() or None
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+
+
+def follow_wifi(server, initial, stopped):
+    # launchd resolves en0 again on exit. Never listen on all interfaces.
+    while not stopped.wait(10):
+        current = wifi_address()
+        if current and current != initial:
+            server.shutdown()
+            return
 
 
 def serve(bind, port, upstream_port, token):
@@ -112,7 +135,13 @@ def serve(bind, port, upstream_port, token):
 
     with ThreadingHTTPServer((bind, port), Handler) as server:
         print(f"BTC Signal iPhone · http://{bind}:{server.server_port}", flush=True)
-        server.serve_forever()
+        stopped = threading.Event()
+        if os.environ.get("XPC_SERVICE_NAME") == "local.btc-event-bot.iphone" and bind == wifi_address():
+            threading.Thread(target=follow_wifi, args=(server, bind, stopped), daemon=True).start()
+        try:
+            server.serve_forever()
+        finally:
+            stopped.set()
 
 
 def main():

@@ -1,3 +1,4 @@
+import json
 import tempfile
 import unittest
 from contextlib import closing
@@ -252,7 +253,13 @@ class GateSamplesTest(unittest.TestCase):
     def test_only_real_time_asks_pair_with_resolved_twap(self):
         with tempfile.TemporaryDirectory() as folder:
             history = GateHistory(Path(folder) / "gate.sqlite3")
-            archive = GateSamples(history)
+            committed = []
+
+            def notify_preview():
+                with closing(history.connect()) as db:
+                    committed.append(db.execute("SELECT at FROM gate_public_previews").fetchone()[0])
+
+            archive = GateSamples(history, on_preview=lambda *_: True, on_preview_committed=notify_preview)
             market = {"id": "456", "resolution_source": TWAP_SOURCE, "outcomes": ["Up", "Down"],
                       "closed": False, "accepting_orders": True, "price_to_beat": "47622.38",
                       "crypto_current_price": "47618.79", "best_ask": 0.34, "best_ask_token1": 0.67}
@@ -277,6 +284,11 @@ class GateSamplesTest(unittest.TestCase):
             preview = {"sides": {"up": {"price": "0.34", "payout": "14", "available": True},
                                  "down": {"price": "0.67", "payout": "7.20", "available": False}}}
             archive.ingest({"events": [event]}, now=START + 180, preview=preview)
+            archive.ingest({"events": [event]}, now=START + 180, preview=preview)
+            self.assertEqual(committed, [START + 180])
+            with closing(history.connect()) as db:
+                payload = db.execute("SELECT payload FROM gate_public_previews").fetchone()[0]
+                self.assertEqual(json.loads(payload)["observed_twap"], "47618.79")
             archive.ingest({"events": [{**event, "closed": True, "markets": [final]}]}, now=START + 360)
             self.assertEqual(archive.state()["stages"], {"middle": 1})
             self.assertEqual(archive.state()["matched"], 1)

@@ -1,0 +1,240 @@
+# GitHub 量化研究技能检索
+
+2026-12-16 使用 GitHub 仓库搜索，按 stars:>0 和下列关键词检索后合并去重。以下是原始候选，含同名、密码学等无关结果，不保证均含可安装的 SKILL.md，也不代表安全或已验证。搜索受 GitHub 索引与分页限制。
+
+已装入工作区 .agents/skills 的 12 项来自 [ml4t](https://github.com/ml4t/skills/tree/649077d417345d1cb4ce22f32c8e45b96eec131b) 与 [robinritter](https://github.com/robinritter/ai-agent-skills/tree/2c649ad3cb0e7e5bf6c91cbc2010080c799dd808)，仅为研究工作流，未接入下单。
+
+- [034714/trading-skills](https://github.com/034714/trading-skills) · crypto ai trading skills
+- [0xAxiom/openclaw-skills](https://github.com/0xAxiom/openclaw-skills) · crypto trading agent skills / crypto ai trading skills
+- [0xethanq/crypto-trading-skills](https://github.com/0xethanq/crypto-trading-skills) · crypto trading agent skills / okx skills / crypto ai trading skills
+- [0xsnackbaker/openclaw-skills](https://github.com/0xsnackbaker/openclaw-skills) · crypto trading agent skills / crypto ai trading skills
+- [410417122/ashare-ai](https://github.com/410417122/ashare-ai) · 量化交易 skill
+- [4player90/onchainos-skills](https://github.com/4player90/onchainos-skills) · okx skills
+- [530842268-beep/short-term-stock-picker](https://github.com/530842268-beep/short-term-stock-picker) · 量化交易 skill
+- [Ahmad-Darawsheh/migrating-to-post-quantum-crypto](https://github.com/Ahmad-Darawsheh/migrating-to-post-quantum-crypto) · crypto quant skills
+- [Alervery/Miniqmt-skill](https://github.com/Alervery/Miniqmt-skill) · 量化交易 skill
+- [AloneVaTioN/QMT_API_SKILL](https://github.com/AloneVaTioN/QMT_API_SKILL) · 量化交易 skill
+- [Asamoah4284/QuickX](https://github.com/Asamoah4284/QuickX) · cryptocurrency skill trading
+- [AydroidDev/onchainos-skills](https://github.com/AydroidDev/onchainos-skills) · okx skills
+- [Bitget-AI/agent_hub](https://github.com/Bitget-AI/agent_hub) · crypto trading agent skills / crypto ai trading skills / cryptocurrency skill trading
+- [Bitget-AI/bitget-signal](https://github.com/Bitget-AI/bitget-signal) · crypto technical analysis skill
+- [BlockRunAI/awesome-finance-mcp](https://github.com/BlockRunAI/awesome-finance-mcp) · crypto trading agent skills / crypto ai trading skills
+- [BlockchainLabs/MaxCoin](https://github.com/BlockchainLabs/MaxCoin) · cryptocurrency skill trading
+- [BryanXYF/bryan-trading-skills](https://github.com/BryanXYF/bryan-trading-skills) · crypto trading agent skills / okx skills / crypto ai trading skills
+- [BryanXYF/bryan_trading_skills](https://github.com/BryanXYF/bryan_trading_skills) · okx skills
+- [BryanXYF/trading-plan-generator](https://github.com/BryanXYF/trading-plan-generator) · okx skills
+- [CloudSecurityAlliance/Post-Quantum-Cryptography-Guidance](https://github.com/CloudSecurityAlliance/Post-Quantum-Cryptography-Guidance) · crypto quant skills
+- [CoinRithm/coinrithm-agent-trading](https://github.com/CoinRithm/coinrithm-agent-trading) · crypto trading agent skills / crypto ai trading skills
+- [Datwebguy/contest-pnl-guardian](https://github.com/Datwebguy/contest-pnl-guardian) · okx skills
+- [DavidZhao001/quant-trade](https://github.com/DavidZhao001/quant-trade) · 量化交易 skill
+- [DaviddTech/ai-trading-agent](https://github.com/DaviddTech/ai-trading-agent) · crypto trading agent skills / crypto ai trading skills / crypto backtest skill
+- [DexTradecreate/gate-for-ai](https://github.com/DexTradecreate/gate-for-ai) · crypto trading agent skills / crypto ai trading skills
+- [DrCintas/quantum-safe](https://github.com/DrCintas/quantum-safe) · crypto quant skills
+- [Eng-Osama-Sadek/quantum-safe](https://github.com/Eng-Osama-Sadek/quantum-safe) · crypto quant skills
+- [EskyLab/openclaw-skills-moltbot-raveculture-basefm](https://github.com/EskyLab/openclaw-skills-moltbot-raveculture-basefm) · crypto trading agent skills / crypto ai trading skills
+- [FXDavid-OffbeatForex/tlc-hermes-skills](https://github.com/FXDavid-OffbeatForex/tlc-hermes-skills) · cryptocurrency skill trading
+- [G202/ai-trading-agent](https://github.com/G202/ai-trading-agent) · crypto trading agent skills / crypto ai trading skills / crypto backtest skill
+- [GMGNAI/gmgn-skills](https://github.com/GMGNAI/gmgn-skills) · crypto trading agent skills / crypto ai trading skills
+- [GemachDAO/gdex-skill](https://github.com/GemachDAO/gdex-skill) · crypto trading agent skills / crypto ai trading skills
+- [Gruver87/dup-agent-skills](https://github.com/Gruver87/dup-agent-skills) · crypto trading agent skills
+- [HengsamuDU/agent-workflows](https://github.com/HengsamuDU/agent-workflows) · 量化交易 skill
+- [IamHarrie-Labs/okx-liquidity-intel](https://github.com/IamHarrie-Labs/okx-liquidity-intel) · okx skills
+- [IdiosyncraticDragon/jqdatasdk-skill](https://github.com/IdiosyncraticDragon/jqdatasdk-skill) · 量化交易 skill
+- [ImHere4crypto/honest-alpha](https://github.com/ImHere4crypto/honest-alpha) · crypto trading agent skills
+- [ImHere4crypto/senpi-skills](https://github.com/ImHere4crypto/senpi-skills) · crypto trading agent skills
+- [Isk4R1oT/claude-quant](https://github.com/Isk4R1oT/claude-quant) · crypto quant skills / crypto trading agent skills / agent skill perpetual trading
+- [JerryLiu369/awesome-quant-skills](https://github.com/JerryLiu369/awesome-quant-skills) · crypto quant skills
+- [Jesseliverse01/perpetual-arbitrage-skill](https://github.com/Jesseliverse01/perpetual-arbitrage-skill) · okx skills
+- [Julian-dev28/senpi-skills](https://github.com/Julian-dev28/senpi-skills) · crypto trading agent skills
+- [KarmaENT/openclaw-skills](https://github.com/KarmaENT/openclaw-skills) · crypto trading agent skills / crypto ai trading skills
+- [KingBodo/agent-skills](https://github.com/KingBodo/agent-skills) · okx skills
+- [Konyhamalac/agent_hub](https://github.com/Konyhamalac/agent_hub) · crypto trading agent skills / crypto ai trading skills
+- [Konyhamalac/gate-for-ai](https://github.com/Konyhamalac/gate-for-ai) · crypto trading agent skills / crypto ai trading skills
+- [Kuan-1113/kuan-trading-skills](https://github.com/Kuan-1113/kuan-trading-skills) · crypto trading agent skills
+- [Linux-lovers/openclaw-skills](https://github.com/Linux-lovers/openclaw-skills) · crypto trading agent skills / crypto ai trading skills
+- [LudwigSolutionsAI/openclaw-skills](https://github.com/LudwigSolutionsAI/openclaw-skills) · crypto trading agent skills / crypto ai trading skills
+- [Lumiwealth/lumibot-trading-skills](https://github.com/Lumiwealth/lumibot-trading-skills) · crypto ai trading skills / crypto backtest skill
+- [M2M-TRC8004-Registry/sunperp-skill](https://github.com/M2M-TRC8004-Registry/sunperp-skill) · agent skill perpetual trading
+- [Mark1199/exchange-valuation-skill](https://github.com/Mark1199/exchange-valuation-skill) · okx skills
+- [Mdshobu/Liberty-House-Club-Whitepaper](https://github.com/Mdshobu/Liberty-House-Club-Whitepaper) · machine learning trading skills
+- [MegaQuantumAIB/claude-skills](https://github.com/MegaQuantumAIB/claude-skills) · crypto ai trading skills
+- [Menacei/openclaw-skills](https://github.com/Menacei/openclaw-skills) · crypto trading agent skills / crypto ai trading skills
+- [Metaeden/onchainos-skills](https://github.com/Metaeden/onchainos-skills) · okx skills
+- [MichaelRochonnn/technical-analysis-chart-reading](https://github.com/MichaelRochonnn/technical-analysis-chart-reading) · crypto technical analysis skill
+- [MinhMarks/Quantitative_AI_Stock_Trading](https://github.com/MinhMarks/Quantitative_AI_Stock_Trading) · machine learning trading skills
+- [MiniBtMaster/minibt-strategy](https://github.com/MiniBtMaster/minibt-strategy) · 量化交易 skill
+- [MoltyCel/openclaw-skills](https://github.com/MoltyCel/openclaw-skills) · crypto trading agent skills / crypto ai trading skills
+- [MorrisonAnalytical/ML4T_skills](https://github.com/MorrisonAnalytical/ML4T_skills) · machine learning trading skills
+- [MrCerq/agentcanary-skill](https://github.com/MrCerq/agentcanary-skill) · crypto trading agent skills / crypto ai trading skills
+- [MuhammadTahaNasir/Object-Oriented-Programming-Specialization](https://github.com/MuhammadTahaNasir/Object-Oriented-Programming-Specialization) · cryptocurrency skill trading
+- [Mun-Min/ML_Trading_Bot](https://github.com/Mun-Min/ML_Trading_Bot) · machine learning trading skills
+- [Nikkiunitary185/autoimprove-cc](https://github.com/Nikkiunitary185/autoimprove-cc) · cryptocurrency skill trading
+- [Parsiffal1/market-sentinel-skill](https://github.com/Parsiffal1/market-sentinel-skill) · okx skills
+- [Photophile60/moss-trade-bot-skills](https://github.com/Photophile60/moss-trade-bot-skills) · agent skill perpetual trading
+- [Pupler/Crypto-Exchange-Website](https://github.com/Pupler/Crypto-Exchange-Website) · cryptocurrency skill trading
+- [Quartzraincrease/coinos-skills](https://github.com/Quartzraincrease/coinos-skills) · crypto trading agent skills / crypto ai trading skills
+- [RayKrause/Module_14_Algo_Trading](https://github.com/RayKrause/Module_14_Algo_Trading) · machine learning trading skills
+- [Razzshare102/crypto-web3-content-writer](https://github.com/Razzshare102/crypto-web3-content-writer) · crypto ai trading skills
+- [SHITIANYU-hue/virtual_exchange](https://github.com/SHITIANYU-hue/virtual_exchange) · crypto trading agent skills / crypto ai trading skills
+- [Senpi-ai/senpi-skills](https://github.com/Senpi-ai/senpi-skills) · crypto quant skills
+- [Sergey-Mr/CryptoDeal](https://github.com/Sergey-Mr/CryptoDeal) · cryptocurrency skill trading
+- [ShurikenTrade/shuriken-skills](https://github.com/ShurikenTrade/shuriken-skills) · crypto trading agent skills
+- [Sia12345678/trading-journal-skill](https://github.com/Sia12345678/trading-journal-skill) · crypto ai trading skills
+- [SimianX-AI/simianx-skills](https://github.com/SimianX-AI/simianx-skills) · crypto trading agent skills / crypto ai trading skills
+- [SimonSl07/investor-council-skill](https://github.com/SimonSl07/investor-council-skill) · crypto ai trading skills
+- [Sperax/sperax-crypto-mcp](https://github.com/Sperax/sperax-crypto-mcp) · crypto ai trading skills
+- [Sperax/sperax-skills](https://github.com/Sperax/sperax-skills) · crypto trading agent skills / crypto ai trading skills
+- [Stars1233/openclaw-skills](https://github.com/Stars1233/openclaw-skills) · crypto trading agent skills / crypto ai trading skills
+- [Subthedev/quantumx-openclaw-agents](https://github.com/Subthedev/quantumx-openclaw-agents) · crypto quant skills
+- [SwiftAdviser/openclaw-skills](https://github.com/SwiftAdviser/openclaw-skills) · crypto trading agent skills / crypto ai trading skills
+- [TachyonBeing/tachyonbeing-skills](https://github.com/TachyonBeing/tachyonbeing-skills) · crypto trading agent skills / crypto ai trading skills
+- [Tboy1989/onchainos-skills](https://github.com/Tboy1989/onchainos-skills) · okx skills
+- [Virtual0ps/finance-quant-skills](https://github.com/Virtual0ps/finance-quant-skills) · 量化交易 skill
+- [Windsor8388/ai-trading-agent](https://github.com/Windsor8388/ai-trading-agent) · crypto trading agent skills / crypto ai trading skills / crypto backtest skill
+- [Xxx00xxX33/quant-strategy-builder-skill](https://github.com/Xxx00xxX33/quant-strategy-builder-skill) · 量化交易 skill
+- [ZadAnthony/arbiscan-skill](https://github.com/ZadAnthony/arbiscan-skill) · okx skills
+- [ababove20-jpg/onchainos-skills](https://github.com/ababove20-jpg/onchainos-skills) · okx skills
+- [abdeloow/Triangular-Arbitrage](https://github.com/abdeloow/Triangular-Arbitrage) · cryptocurrency skill trading
+- [abhi15724/quantforge-ai](https://github.com/abhi15724/quantforge-ai) · crypto quant skills / crypto trading agent skills / crypto ai trading skills / crypto backtest skill
+- [afsana123147/zein-xiaomi-mimo-agent](https://github.com/afsana123147/zein-xiaomi-mimo-agent) · crypto trading agent skills / crypto ai trading skills
+- [aicoincom/coinos-skills](https://github.com/aicoincom/coinos-skills) · crypto trading agent skills / crypto ai trading skills
+- [alexdolbun/openclaw-skills](https://github.com/alexdolbun/openclaw-skills) · crypto trading agent skills / crypto ai trading skills
+- [aperiodic-io/quant-skills](https://github.com/aperiodic-io/quant-skills) · crypto quant skills / crypto backtest skill
+- [artem-fanat/okx-onchainos-skills](https://github.com/artem-fanat/okx-onchainos-skills) · okx skills
+- [aspiranteintus/crypto-agent-skills](https://github.com/aspiranteintus/crypto-agent-skills) · crypto trading agent skills / crypto ai trading skills
+- [ausduns/trading-skills](https://github.com/ausduns/trading-skills) · crypto trading agent skills / crypto ai trading skills
+- [bitamincokr/bitamin](https://github.com/bitamincokr/bitamin) · cryptocurrency skill trading
+- [bob020416/High-frequncy-trading-on-crypto-currencies-using-Hummingbot-and-Machine-learning](https://github.com/bob020416/High-frequncy-trading-on-crypto-currencies-using-Hummingbot-and-Machine-learning) · machine learning trading skills / crypto backtest skill
+- [byttrade-org/bytx-skills](https://github.com/byttrade-org/bytx-skills) · okx skills / crypto ai trading skills
+- [carreypro/kline-trading-plan](https://github.com/carreypro/kline-trading-plan) · crypto trading agent skills
+- [cgallic/moltbot-skills](https://github.com/cgallic/moltbot-skills) · crypto trading agent skills / crypto ai trading skills
+- [chainstream-io/skills](https://github.com/chainstream-io/skills) · crypto trading agent skills / crypto ai trading skills
+- [chanarchy/openclaw-skills](https://github.com/chanarchy/openclaw-skills) · crypto trading agent skills / crypto ai trading skills
+- [chemiclu/cffex_trader](https://github.com/chemiclu/cffex_trader) · 量化交易 skill
+- [clawbots/Bankr-Skills](https://github.com/clawbots/Bankr-Skills) · crypto trading agent skills / crypto ai trading skills
+- [clawshiai/openclaw-skills](https://github.com/clawshiai/openclaw-skills) · crypto trading agent skills / crypto ai trading skills
+- [clawsteragent/clawster-skill](https://github.com/clawsteragent/clawster-skill) · agent skill perpetual trading
+- [comandcode/skills](https://github.com/comandcode/skills) · crypto trading agent skills / crypto ai trading skills
+- [cruelbites13/agent-skills](https://github.com/cruelbites13/agent-skills) · okx skills
+- [crypto-com/crypto-agent-trading](https://github.com/crypto-com/crypto-agent-trading) · crypto trading agent skills
+- [didac-crst/mockexchange](https://github.com/didac-crst/mockexchange) · cryptocurrency skill trading
+- [disler/post-quantum-cryptography-migrator](https://github.com/disler/post-quantum-cryptography-migrator) · crypto quant skills
+- [djc00p/freqtrade-us-setup](https://github.com/djc00p/freqtrade-us-setup) · cryptocurrency skill trading
+- [doristawon/OKX-agent-skills](https://github.com/doristawon/OKX-agent-skills) · okx skills
+- [emberdragonc/moltbot-skills](https://github.com/emberdragonc/moltbot-skills) · crypto trading agent skills / crypto ai trading skills
+- [evgyur/crypto-price](https://github.com/evgyur/crypto-price) · cryptocurrency skill trading
+- [fangqiang331-gif/hermes-skills](https://github.com/fangqiang331-gif/hermes-skills) · okx skills
+- [fcfsprojects/senpi-skills](https://github.com/fcfsprojects/senpi-skills) · crypto trading agent skills
+- [ferrants/skill-post-quantum-cryptography](https://github.com/ferrants/skill-post-quantum-cryptography) · crypto quant skills
+- [firas9941/onchainos-skills](https://github.com/firas9941/onchainos-skills) · okx skills
+- [flyyi/agent-skills](https://github.com/flyyi/agent-skills) · okx skills
+- [fomolt-app/openclaw-skills](https://github.com/fomolt-app/openclaw-skills) · crypto trading agent skills / crypto ai trading skills
+- [foreztgump/alpaca-skill](https://github.com/foreztgump/alpaca-skill) · crypto trading agent skills
+- [fsxllg/binance-ai-agent](https://github.com/fsxllg/binance-ai-agent) · crypto trading agent skills / crypto ai trading skills
+- [fusionintel-labs/ai-trading-skills](https://github.com/fusionintel-labs/ai-trading-skills) · cryptocurrency skill trading
+- [gaaiyun/crypto-trading-agents-skill](https://github.com/gaaiyun/crypto-trading-agents-skill) · cryptocurrency skill trading
+- [galafis/Cryptocurrency-Trading-Dashboard](https://github.com/galafis/Cryptocurrency-Trading-Dashboard) · cryptocurrency skill trading
+- [gamelife1314/a-stock-quant-trading](https://github.com/gamelife1314/a-stock-quant-trading) · 量化交易 skill
+- [gate/gate-for-ai](https://github.com/gate/gate-for-ai) · crypto trading agent skills / crypto ai trading skills
+- [ghasemiarash813-svg/openclaw-skills](https://github.com/ghasemiarash813-svg/openclaw-skills) · crypto trading agent skills / crypto ai trading skills
+- [gmx-io/gmx-ai](https://github.com/gmx-io/gmx-ai) · agent skill perpetual trading
+- [haltakov/post-quantum-audit](https://github.com/haltakov/post-quantum-audit) · crypto quant skills
+- [hemant467/openclaw-skills](https://github.com/hemant467/openclaw-skills) · crypto trading agent skills / crypto ai trading skills
+- [hh-git/tradingagents-skill](https://github.com/hh-git/tradingagents-skill) · okx skills
+- [hinokamikagura/crypto-wallet-engine](https://github.com/hinokamikagura/crypto-wallet-engine) · cryptocurrency skill trading
+- [hoodlumsss/openclaw-skills](https://github.com/hoodlumsss/openclaw-skills) · crypto trading agent skills / crypto ai trading skills
+- [hypurrquant/perp-cli](https://github.com/hypurrquant/perp-cli) · crypto quant skills / crypto trading agent skills / crypto ai trading skills / agent skill perpetual trading
+- [hzjdhksjdh790-ux/chainguard](https://github.com/hzjdhksjdh790-ux/chainguard) · okx skills
+- [ibrahimshere/vectorbt-backtesting-skills](https://github.com/ibrahimshere/vectorbt-backtesting-skills) · crypto trading agent skills / crypto backtest skill
+- [itsadrianxv/quant-strategy-builder-skill](https://github.com/itsadrianxv/quant-strategy-builder-skill) · 量化交易 skill
+- [jansvis11-blip/trading-skills](https://github.com/jansvis11-blip/trading-skills) · crypto trading agent skills / crypto ai trading skills
+- [jcoulaud/shipmytoken-skill](https://github.com/jcoulaud/shipmytoken-skill) · crypto trading agent skills / crypto ai trading skills
+- [jekich0id/onchainos-skills](https://github.com/jekich0id/onchainos-skills) · okx skills
+- [jh941213/openclaw-upbit-skills](https://github.com/jh941213/openclaw-upbit-skills) · cryptocurrency skill trading
+- [jiancraft/vibe-trading-suite](https://github.com/jiancraft/vibe-trading-suite) · 量化交易 skill
+- [jjtiger/Crypto-Cluster](https://github.com/jjtiger/Crypto-Cluster) · cryptocurrency skill trading
+- [junagent/hermes-quant-plugin](https://github.com/junagent/hermes-quant-plugin) · 量化交易 skill
+- [junsier9/quant-alpha-research-skill](https://github.com/junsier9/quant-alpha-research-skill) · crypto quant skills
+- [kevin-liu-robot/EQtreader](https://github.com/kevin-liu-robot/EQtreader) · 量化交易 skill
+- [kevinzher/finance-quant-skills](https://github.com/kevinzher/finance-quant-skills) · 量化交易 skill
+- [kobenfang/bigA](https://github.com/kobenfang/bigA) · 量化交易 skill
+- [lambiengcode/flutter-binance-ui](https://github.com/lambiengcode/flutter-binance-ui) · cryptocurrency skill trading
+- [laplace0x/awesome-agent-trading](https://github.com/laplace0x/awesome-agent-trading) · crypto trading agent skills / crypto ai trading skills
+- [lnsongxf/systematic-trading-knowledge-collection](https://github.com/lnsongxf/systematic-trading-knowledge-collection) · 量化交易 skill
+- [lyt0407/blockchain-daily-news](https://github.com/lyt0407/blockchain-daily-news) · okx skills
+- [lzwme/finance-quant-skills](https://github.com/lzwme/finance-quant-skills) · 量化交易 skill
+- [magholmen91/agent-skills](https://github.com/magholmen91/agent-skills) · okx skills
+- [marcinmiklitz/narrata](https://github.com/marcinmiklitz/narrata) · crypto quant skills
+- [marketcalls/vectorbt-backtesting-skills](https://github.com/marketcalls/vectorbt-backtesting-skills) · crypto trading agent skills / crypto backtest skill
+- [markusknudtsen-droid/onchainos-skills](https://github.com/markusknudtsen-droid/onchainos-skills) · okx skills
+- [maxgfr/ultrastock](https://github.com/maxgfr/ultrastock) · crypto trading agent skills
+- [mehdi167/onchainos-skills](https://github.com/mehdi167/onchainos-skills) · okx skills
+- [miSu7Ultra/ptrade-knowledge-skill](https://github.com/miSu7Ultra/ptrade-knowledge-skill) · 量化交易 skill
+- [mickmix258-gif/gate-for-ai](https://github.com/mickmix258-gif/gate-for-ai) · crypto trading agent skills / crypto ai trading skills
+- [ml4t/skills](https://github.com/ml4t/skills) · machine learning trading skills
+- [mncrftfrcnm/mexc-agent-trading-skills](https://github.com/mncrftfrcnm/mexc-agent-trading-skills) · crypto trading agent skills / crypto ai trading skills
+- [mooncitydev/senpi-skills](https://github.com/mooncitydev/senpi-skills) · crypto trading agent skills
+- [moss-site/moss-trade-bot-skills](https://github.com/moss-site/moss-trade-bot-skills) · cryptocurrency skill trading / agent skill perpetual trading
+- [moyang11111/qtrade](https://github.com/moyang11111/qtrade) · 量化交易 skill
+- [mshehzadkhan93-web/trade-forensics-agent](https://github.com/mshehzadkhan93-web/trade-forensics-agent) · crypto trading agent skills / crypto ai trading skills
+- [mukminn/openclaw-skills](https://github.com/mukminn/openclaw-skills) · crypto trading agent skills / crypto ai trading skills
+- [mzioui/skills](https://github.com/mzioui/skills) · crypto trading agent skills / crypto ai trading skills
+- [nirholas/sperax-skills](https://github.com/nirholas/sperax-skills) · crypto trading agent skills / crypto ai trading skills
+- [nustalgic/Algorithmic-Trading-Bot](https://github.com/nustalgic/Algorithmic-Trading-Bot) · machine learning trading skills
+- [okbabybo/SpeedClaw-Bot20x-Skill](https://github.com/okbabybo/SpeedClaw-Bot20x-Skill) · 量化交易 skill
+- [okx/agent-skills](https://github.com/okx/agent-skills) · okx skills
+- [okx/onchainos-skills](https://github.com/okx/onchainos-skills) · okx skills
+- [online0001/short-term-stock-picker](https://github.com/online0001/short-term-stock-picker) · 量化交易 skill
+- [open-crab-ai/okx-plugin](https://github.com/open-crab-ai/okx-plugin) · okx skills
+- [openclawby/openclawby-skills](https://github.com/openclawby/openclawby-skills) · crypto trading agent skills / crypto ai trading skills
+- [orbitSkull/crypto-paper-trading-sem4](https://github.com/orbitSkull/crypto-paper-trading-sem4) · cryptocurrency skill trading
+- [orcamoney999666/ORCA-MONEY-BOT](https://github.com/orcamoney999666/ORCA-MONEY-BOT) · cryptocurrency skill trading
+- [orut34iop/finance-quant-skills](https://github.com/orut34iop/finance-quant-skills) · 量化交易 skill
+- [pbuitragoa33/NASDAQ-Change-Prediction](https://github.com/pbuitragoa33/NASDAQ-Change-Prediction) · machine learning trading skills
+- [pedrobraiti/market-research-mcp](https://github.com/pedrobraiti/market-research-mcp) · crypto trading agent skills / crypto ai trading skills
+- [pedrobraiti/vizier-trading-skill](https://github.com/pedrobraiti/vizier-trading-skill) · crypto trading agent skills
+- [pellera9/quantum-safe](https://github.com/pellera9/quantum-safe) · crypto quant skills
+- [pml9119/zettaranc-skill](https://github.com/pml9119/zettaranc-skill) · 量化交易 skill
+- [programwithus/Basic-Python-for-Data-Management-Finance-and-Marketing](https://github.com/programwithus/Basic-Python-for-Data-Management-Finance-and-Marketing) · machine learning trading skills
+- [q-qp-p/quantum-safe](https://github.com/q-qp-p/quantum-safe) · crypto quant skills
+- [qingshuiyixin2025/finance-quant-skills](https://github.com/qingshuiyixin2025/finance-quant-skills) · 量化交易 skill
+- [ranimth0707/PanicShield](https://github.com/ranimth0707/PanicShield) · okx skills
+- [re-bruce-wayne/openclaw-skills](https://github.com/re-bruce-wayne/openclaw-skills) · crypto trading agent skills / crypto ai trading skills
+- [reddygopalkrishna/trading-skills](https://github.com/reddygopalkrishna/trading-skills) · crypto trading agent skills / crypto ai trading skills / crypto backtest skill
+- [rgg81/crypto-trade-claude-code](https://github.com/rgg81/crypto-trade-claude-code) · crypto trading agent skills
+- [rishavmukherji/openclaw-skills](https://github.com/rishavmukherji/openclaw-skills) · crypto trading agent skills / crypto ai trading skills
+- [robinritter/ai-agent-skills](https://github.com/robinritter/ai-agent-skills) · crypto quant skills / crypto trading agent skills / crypto ai trading skills
+- [roman-rr/trading-skills](https://github.com/roman-rr/trading-skills) · crypto trading agent skills / crypto ai trading skills
+- [ryonzhang/calibrated-conviction](https://github.com/ryonzhang/calibrated-conviction) · crypto quant skills
+- [shakeebshaan/claude-code-quant-skills](https://github.com/shakeebshaan/claude-code-quant-skills) · crypto quant skills / crypto backtest skill
+- [shawnancy/shuo-renhua](https://github.com/shawnancy/shuo-renhua) · 量化交易 skill
+- [shouldnotappearcalm/stock-skill](https://github.com/shouldnotappearcalm/stock-skill) · 量化交易 skill
+- [sridhar2318/openclaw-skills](https://github.com/sridhar2318/openclaw-skills) · crypto trading agent skills / crypto ai trading skills
+- [sujayjayjay/awesome-agentfi-skills](https://github.com/sujayjayjay/awesome-agentfi-skills) · crypto trading agent skills / crypto ai trading skills
+- [surajtharu3344-svg/bytx-skills](https://github.com/surajtharu3344-svg/bytx-skills) · crypto ai trading skills
+- [susheelkumarv/ai-crypto-claude](https://github.com/susheelkumarv/ai-crypto-claude) · crypto technical analysis skill
+- [syedishaq7262-svg/crypto-trader-skill](https://github.com/syedishaq7262-svg/crypto-trader-skill) · cryptocurrency skill trading
+- [the-odyssey-t/mexc-agent-trading-skills](https://github.com/the-odyssey-t/mexc-agent-trading-skills) · crypto trading agent skills
+- [tickplusx/TickPlusSkill](https://github.com/tickplusx/TickPlusSkill) · 量化交易 skill
+- [tradingaihub/awesome-finance-ai-tools](https://github.com/tradingaihub/awesome-finance-ai-tools) · crypto quant skills / crypto trading agent skills / crypto ai trading skills
+- [tuantqse90/chordsi](https://github.com/tuantqse90/chordsi) · crypto trading agent skills / crypto ai trading skills
+- [twin3-team/twin3-human-skill](https://github.com/twin3-team/twin3-human-skill) · okx skills
+- [vanishcode/wallet-development-skills](https://github.com/vanishcode/wallet-development-skills) · okx skills
+- [vike-io/vike-data-cli](https://github.com/vike-io/vike-data-cli) · crypto trading agent skills / crypto ai trading skills
+- [vkovshov/ml4t-skills](https://github.com/vkovshov/ml4t-skills) · machine learning trading skills
+- [wahyujhoo17/crypto-scanner](https://github.com/wahyujhoo17/crypto-scanner) · crypto trading agent skills
+- [wangzhe3224/systematic-trading-knowledge-collection](https://github.com/wangzhe3224/systematic-trading-knowledge-collection) · 量化交易 skill
+- [worthmining/openclaw-skills](https://github.com/worthmining/openclaw-skills) · crypto trading agent skills / crypto ai trading skills
+- [xiaolongxia418-max/AI-Bybit-Trade](https://github.com/xiaolongxia418-max/AI-Bybit-Trade) · crypto trading agent skills / crypto ai trading skills
+- [xiaxiaoqian/miniqmt-skill](https://github.com/xiaxiaoqian/miniqmt-skill) · 量化交易 skill
+- [xiazhi88/desic-okx-agent](https://github.com/xiazhi88/desic-okx-agent) · okx skills / cryptocurrency skill trading / agent skill perpetual trading
+- [xinyuqinfeng/skills-fusionalpha-acrypto-desk](https://github.com/xinyuqinfeng/skills-fusionalpha-acrypto-desk) · crypto ai trading skills
+- [xsiqi-world/quant-trade](https://github.com/xsiqi-world/quant-trade) · 量化交易 skill
+- [yekaradeniz/thekeeper](https://github.com/yekaradeniz/thekeeper) · okx skills
+- [yiyan-yixing/quant-trading-skills](https://github.com/yiyan-yixing/quant-trading-skills) · 量化交易 skill
+- [ynzheng/clawdbot-skill](https://github.com/ynzheng/clawdbot-skill) · crypto trading agent skills / crypto ai trading skills
+- [yubit-exchange/exchange-skill](https://github.com/yubit-exchange/exchange-skill) · agent skill perpetual trading
+- [zelenevn/origami-claude-skills](https://github.com/zelenevn/origami-claude-skills) · cryptocurrency skill trading
+- [zhiosi/PanicShield](https://github.com/zhiosi/PanicShield) · okx skills
+- [zng8418/finance-quant-skills](https://github.com/zng8418/finance-quant-skills) · 量化交易 skill
+- [zubair-trabzada/ai-crypto-claude](https://github.com/zubair-trabzada/ai-crypto-claude) · crypto technical analysis skill

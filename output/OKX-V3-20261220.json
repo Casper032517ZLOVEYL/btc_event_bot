@@ -1,0 +1,462 @@
+[
+  {
+    "trades": 0,
+    "wins": 0,
+    "net": 0,
+    "pf": null,
+    "drawdown": 0.0,
+    "candidates": 6410,
+    "max_probability": 0.4101500449291604,
+    "breakeven_range": [
+      0.4864422444777222,
+      0.5316197508196111
+    ],
+    "positive_ev": 0,
+    "actual_fraction": 0.30187207488299533,
+    "mean_probability": 0.25651038755677674,
+    "brier": 0.21160663962929036,
+    "stress_net": 0,
+    "without_ev_filter": {
+      "trades": 366,
+      "wins": 121,
+      "net": -200.82494726999926,
+      "pf": 0.45010029914690663,
+      "drawdown": 0.20130350786999918,
+      "stress_net": -198.9417576500009
+    },
+    "selection_count": 2421,
+    "execution": "5m OHLC, 1 tick each side, no historical depth, order flow or mark data",
+    "windows": [
+      {
+        "start": 1794441600,
+        "end": 1794700800,
+        "trades": 0,
+        "wins": 0,
+        "net": 0,
+        "pf": null,
+        "drawdown": 0.0,
+        "candidates": 2155,
+        "max_probability": 0.3590176433360335,
+        "breakeven_range": [
+          0.4864422444777222,
+          0.5316197508196111
+        ],
+        "positive_ev": 0,
+        "actual_fraction": 0.34849187935034803,
+        "mean_probability": 0.2565978950395709,
+        "brier": 0.23441892241821613,
+        "stress_net": 0
+      },
+      {
+        "start": 1794700800,
+        "end": 1794960000,
+        "trades": 0,
+        "wins": 0,
+        "net": 0,
+        "pf": null,
+        "drawdown": 0.0,
+        "candidates": 2044,
+        "max_probability": 0.351775859815812,
+        "breakeven_range": [
+          0.4864422444777222,
+          0.5316197508196111
+        ],
+        "positive_ev": 0,
+        "actual_fraction": 0.2656555772994129,
+        "mean_probability": 0.2538552719036201,
+        "brier": 0.1946193632886494,
+        "stress_net": 0
+      },
+      {
+        "start": 1794960000,
+        "end": 1795219200,
+        "trades": 0,
+        "wins": 0,
+        "net": 0,
+        "pf": null,
+        "drawdown": 0.0,
+        "candidates": 2211,
+        "max_probability": 0.4101500449291604,
+        "breakeven_range": [
+          0.4864422444777222,
+          0.5316197508196111
+        ],
+        "positive_ev": 0,
+        "actual_fraction": 0.28991406603346903,
+        "mean_probability": 0.25887966741640156,
+        "brier": 0.20507634719606327,
+        "stress_net": 0
+      }
+    ],
+    "choice": "logistic-fixed",
+    "selection": {
+      "logistic-fixed": {
+        "trades": 0,
+        "wins": 0,
+        "net": 0,
+        "pf": null,
+        "drawdown": 0.0,
+        "candidates": 2421,
+        "max_probability": 0.37878865653761334,
+        "breakeven_range": [
+          0.4864422444777222,
+          0.5316197508196111
+        ],
+        "positive_ev": 0,
+        "actual_fraction": 0.30689797604295743,
+        "mean_probability": 0.25652695628485656,
+        "brier": 0.2141666007916555,
+        "stress_net": 0
+      },
+      "lightgbm-fixed": {
+        "trades": 0,
+        "wins": 0,
+        "net": 0,
+        "pf": null,
+        "drawdown": 0.0,
+        "candidates": 2421,
+        "max_probability": 0.3106791807621616,
+        "breakeven_range": [
+          0.4864422444777222,
+          0.5316197508196111
+        ],
+        "positive_ev": 0,
+        "actual_fraction": 0.30689797604295743,
+        "mean_probability": 0.2583877841836664,
+        "brier": 0.2141153637749498,
+        "stress_net": 0
+      },
+      "logistic-trailing": {
+        "trades": 0,
+        "wins": 0,
+        "net": 0,
+        "pf": null,
+        "drawdown": 0.0,
+        "candidates": 2421,
+        "max_probability": 0.49533367875850065,
+        "breakeven_range": [
+          0.5100618201187157,
+          0.5377034402962284
+        ],
+        "positive_ev": 0,
+        "actual_fraction": 0.3044196612969847,
+        "mean_probability": 0.25292225825707415,
+        "brier": 0.21242415667384132,
+        "stress_net": 0
+      },
+      "lightgbm-trailing": {
+        "trades": 0,
+        "wins": 0,
+        "net": 0,
+        "pf": null,
+        "drawdown": 0.0,
+        "candidates": 2421,
+        "max_probability": 0.35143672492157235,
+        "breakeven_range": [
+          0.5100618201187157,
+          0.5377034402962284
+        ],
+        "positive_ev": 0,
+        "actual_fraction": 0.3044196612969847,
+        "mean_probability": 0.2578265417848509,
+        "brier": 0.21148425999064063,
+        "stress_net": 0
+      },
+      "logistic-split": {
+        "trades": 0,
+        "wins": 0,
+        "net": 0,
+        "pf": null,
+        "drawdown": 0.0,
+        "candidates": 2421,
+        "max_probability": 0.4911528206562585,
+        "breakeven_range": [
+          0.5863534197686834,
+          0.6779118585352855
+        ],
+        "positive_ev": 0,
+        "actual_fraction": 0.37629078893019413,
+        "mean_probability": 0.3199268752721914,
+        "brier": 0.23657022783420797,
+        "stress_net": 0
+      },
+      "lightgbm-split": {
+        "trades": 0,
+        "wins": 0,
+        "net": 0,
+        "pf": null,
+        "drawdown": 0.0,
+        "candidates": 2421,
+        "max_probability": 0.37988932353807137,
+        "breakeven_range": [
+          0.5863534197686834,
+          0.6779118585352855
+        ],
+        "positive_ev": 0,
+        "actual_fraction": 0.37629078893019413,
+        "mean_probability": 0.3238853317006746,
+        "brier": 0.23644545693482316,
+        "stress_net": 0
+      }
+    },
+    "train": 9239,
+    "calibration": 1615,
+    "bars": {
+      "BTC": 8064,
+      "ETH": 8064,
+      "SOL": 8064,
+      "XRP": 8064,
+      "BNB": 8064,
+      "DOGE": 8064,
+      "ADA": 8064,
+      "LINK": 8064,
+      "AVAX": 8064,
+      "SUI": 8064,
+      "LTC": 8064,
+      "TRX": 8064,
+      "SNDK": 8064,
+      "INTC": 8064,
+      "GOOGL": 8064,
+      "SOXL": 8064,
+      "MU": 8064,
+      "ORCL": 8064,
+      "NVDA": 8064,
+      "AMD": 8064,
+      "TSLA": 8064,
+      "AAPL": 8064
+    },
+    "cutoff": 1795219200,
+    "version": 3,
+    "passed": false
+  },
+  {
+    "trades": 0,
+    "wins": 0,
+    "net": 0,
+    "pf": null,
+    "drawdown": 0.0,
+    "candidates": 6626,
+    "max_probability": 0.4496619251146418,
+    "breakeven_range": [
+      0.47182820322930275,
+      0.5308076965590253
+    ],
+    "positive_ev": 0,
+    "actual_fraction": 0.314518563235738,
+    "mean_probability": 0.3342885625722249,
+    "brier": 0.21555015106817849,
+    "stress_net": 0,
+    "without_ev_filter": {
+      "trades": 321,
+      "wins": 92,
+      "net": -199.80812985500108,
+      "pf": 0.41406570588591834,
+      "drawdown": 0.21483467797630695,
+      "stress_net": -202.07338451000044
+    },
+    "selection_count": 2077,
+    "execution": "5m OHLC, 1 tick each side, no historical depth, order flow or mark data",
+    "windows": [
+      {
+        "start": 1796860800,
+        "end": 1797120000,
+        "trades": 0,
+        "wins": 0,
+        "net": 0,
+        "pf": null,
+        "drawdown": 0.0,
+        "candidates": 2135,
+        "max_probability": 0.4275820819205394,
+        "breakeven_range": [
+          0.47182820322930275,
+          0.5308076965590253
+        ],
+        "positive_ev": 0,
+        "actual_fraction": 0.30679156908665106,
+        "mean_probability": 0.33401720328034495,
+        "brier": 0.21273876935344252,
+        "stress_net": 0
+      },
+      {
+        "start": 1797120000,
+        "end": 1797379200,
+        "trades": 0,
+        "wins": 0,
+        "net": 0,
+        "pf": null,
+        "drawdown": 0.0,
+        "candidates": 1916,
+        "max_probability": 0.4496619251146418,
+        "breakeven_range": [
+          0.47182820322930275,
+          0.5308076965590253
+        ],
+        "positive_ev": 0,
+        "actual_fraction": 0.27139874739039666,
+        "mean_probability": 0.33496306615028465,
+        "brier": 0.20090286401478175,
+        "stress_net": 0
+      },
+      {
+        "start": 1797379200,
+        "end": 1797638400,
+        "trades": 0,
+        "wins": 0,
+        "net": 0,
+        "pf": null,
+        "drawdown": 0.0,
+        "candidates": 2575,
+        "max_probability": 0.44136877585269035,
+        "breakeven_range": [
+          0.47182820322930275,
+          0.5308076965590253
+        ],
+        "positive_ev": 0,
+        "actual_fraction": 0.3530097087378641,
+        "mean_probability": 0.33401167062372045,
+        "brier": 0.2287798605653706,
+        "stress_net": 0
+      }
+    ],
+    "choice": "logistic-fixed",
+    "selection": {
+      "logistic-fixed": {
+        "trades": 1,
+        "wins": 1,
+        "net": 0.6147152500000175,
+        "pf": null,
+        "drawdown": 0.0005310595585783506,
+        "candidates": 2077,
+        "max_probability": 0.4735753396454676,
+        "breakeven_range": [
+          0.47182820322930275,
+          0.5308076965590253
+        ],
+        "positive_ev": 1,
+        "actual_fraction": 0.29850746268656714,
+        "mean_probability": 0.3383263304084939,
+        "brier": 0.21064912122771925,
+        "stress_net": 0.5095304999999826
+      },
+      "lightgbm-fixed": {
+        "trades": 0,
+        "wins": 0,
+        "net": 0,
+        "pf": null,
+        "drawdown": 0.0,
+        "candidates": 2077,
+        "max_probability": 0.34405755782492575,
+        "breakeven_range": [
+          0.47182820322930275,
+          0.5308076965590253
+        ],
+        "positive_ev": 0,
+        "actual_fraction": 0.29850746268656714,
+        "mean_probability": 0.33814906763793706,
+        "brier": 0.21088448820873845,
+        "stress_net": 0
+      },
+      "logistic-trailing": {
+        "trades": 2,
+        "wins": 1,
+        "net": 0.610584700000004,
+        "pf": 148.82164602765945,
+        "drawdown": 0.000809144952645724,
+        "candidates": 2077,
+        "max_probability": 0.507636339185305,
+        "breakeven_range": [
+          0.49759223622738136,
+          0.5354522619423576
+        ],
+        "positive_ev": 2,
+        "actual_fraction": 0.3009147809340395,
+        "mean_probability": 0.354976189669397,
+        "brier": 0.2128915231056949,
+        "stress_net": 0.40076939999994465
+      },
+      "lightgbm-trailing": {
+        "trades": 0,
+        "wins": 0,
+        "net": 0,
+        "pf": null,
+        "drawdown": 0.0,
+        "candidates": 2077,
+        "max_probability": 0.37538724843866084,
+        "breakeven_range": [
+          0.49759223622738136,
+          0.5354522619423576
+        ],
+        "positive_ev": 0,
+        "actual_fraction": 0.3009147809340395,
+        "mean_probability": 0.3547042209795182,
+        "brier": 0.21292319432676415,
+        "stress_net": 0
+      },
+      "logistic-split": {
+        "trades": 0,
+        "wins": 0,
+        "net": 0,
+        "pf": null,
+        "drawdown": 0.0,
+        "candidates": 2077,
+        "max_probability": 0.5280298726163227,
+        "breakeven_range": [
+          0.5493605016383172,
+          0.6478107255569828
+        ],
+        "positive_ev": 0,
+        "actual_fraction": 0.3697640828117477,
+        "mean_probability": 0.3988456823851507,
+        "brier": 0.2338588094735557,
+        "stress_net": 0
+      },
+      "lightgbm-split": {
+        "trades": 0,
+        "wins": 0,
+        "net": 0,
+        "pf": null,
+        "drawdown": 0.0,
+        "candidates": 2077,
+        "max_probability": 0.4055877393998698,
+        "breakeven_range": [
+          0.5493605016383172,
+          0.6478107255569828
+        ],
+        "positive_ev": 0,
+        "actual_fraction": 0.3697640828117477,
+        "mean_probability": 0.39949974445351444,
+        "brier": 0.23399925221777565,
+        "stress_net": 0
+      }
+    },
+    "train": 9578,
+    "calibration": 1860,
+    "bars": {
+      "BTC": 8064,
+      "ETH": 8064,
+      "SOL": 8064,
+      "XRP": 8064,
+      "BNB": 8064,
+      "DOGE": 8064,
+      "ADA": 8064,
+      "LINK": 8064,
+      "AVAX": 8064,
+      "SUI": 8064,
+      "LTC": 8064,
+      "TRX": 8064,
+      "SNDK": 8064,
+      "INTC": 8064,
+      "GOOGL": 8064,
+      "SOXL": 8064,
+      "MU": 8064,
+      "ORCL": 8064,
+      "NVDA": 8064,
+      "AMD": 8064,
+      "TSLA": 8064,
+      "AAPL": 8064
+    },
+    "cutoff": 1797638400,
+    "version": 3,
+    "passed": false
+  }
+]

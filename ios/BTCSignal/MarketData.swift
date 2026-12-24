@@ -65,31 +65,6 @@ enum PairingToken {
     }
 }
 
-struct GateState: Decodable {
-    struct Report: Decodable {
-        struct Stage: Decodable {
-            struct Direction: Decodable {
-                struct Calibration: Decodable { let samples: Int }
-                let hits: Int
-                let samples: Int
-                let netUsdt: Double
-                let qualified: Bool
-                let calibration: Calibration
-            }
-            let ready: Bool
-            let rounds: Int
-            let hits: Int?
-            let validationRounds: Int?
-            let directions: [String: Direction]?
-        }
-        let minDirectionSamples: Int
-        let stages: [String: Stage]
-    }
-
-    let settled: Int
-    let report: Report?
-}
-
 struct WalkState: Decodable {
     struct Macro: Decodable {
         struct Source: Decodable, Identifiable {
@@ -118,48 +93,65 @@ struct WalkState: Decodable {
         let stats: [String: Score]
     }
 
-    struct Paper: Decodable {
-        struct Stats: Decodable {
-            let trades: Int
-            let hits: Int
-            let net: Double
-            let profit: Double
-            let loss: Double
-            let drawdownRate: Double
+    struct Hourly: Decodable {
+        struct Run: Decodable {
+            let net, stressNet, drawdown: Double
+            let pf: Double?
+            let wins, trades: Int
         }
-        struct Entry: Decodable, Identifiable {
-            let start: Double
-            let at: Double
-            let side: String
-            let net: Double?
-            let cost: String
-            let topup: String
-            var id: Double { start }
+        let status: String
+        let symbols, bookDays: Int
+        let start, end: Double
+        let short, long: Run?
+        let marks, pages, total: Int?
+        let issues: [String]
+    }
+    struct Forecast: Decodable {
+        let side: String
+        let confidence, validUntil, end: Double
+    }
+    struct Twap: Decodable {
+        let forecast: Forecast?
+        let start, end: Double
+        let at, expiresAt, price, target, gap, change15, change30, since: Double?
+        let reason: String
+        let eventId, direction: String?
+    }
+
+    struct Binance: Decodable {
+        let forecast: Forecast?
+        struct Score: Decodable {
+            let samples, hits: Int
+            let accuracy, lower: Double?
         }
-        struct Transfer: Decodable, Identifiable {
-            let id: Int
-            let at: Double
-            let amount: Double
-            let reason: String
+        struct Report: Decodable {
+            let overall, up, down, forward: Score
+            let testStart, testEnd: Double
+            let target: Double
+            let minimum: Int
+            let quantile: Double?
+            var threshold: String { target.formatted(.percent.precision(.fractionLength(0))) }
         }
-        let stake: Int
-        let minStake: Int?
-        let maxStake: Int?
-        let entries: Int
-        let pending: Int
-        let missed: Int
-        let equity: Double
-        let cash: Double
-        let walletCap: Int?
-        let funds: Double?
-        let totalEquity: Double?
-        let transfers: [Transfer]?
-        let entryStatus: String?
-        let checkedAt: Double?
-        let topups: Double
-        let topupCount: Int
-        let stats: Stats
-        let recent: [Entry]
+        struct Daily: Decodable {
+            struct Entry: Decodable {
+                let referenceAt: Double
+                let side: String
+            }
+            let limit: Int
+            let entries: [Entry]
+        }
+        let report: Report?
+        let daily: Daily?
+        let at, expiresAt, price, change1, change5, referenceAt: Double?
+        let direction: String?
+        let reason: String
+
+        var trend: String {
+            guard let change1, let change5 else { return "—" }
+            if change1 > 0 && change5 > 0 { return "走高" }
+            if change1 < 0 && change5 < 0 { return "走低" }
+            return "分化或持平"
+        }
     }
 
     struct TradeStats: Decodable {
@@ -167,22 +159,6 @@ struct WalkState: Decodable {
         let hits: Int
         let net: Double
         let drawdown: Double
-    }
-    struct Settled: Decodable {
-        let trades: Int
-        let hits: Int
-        let net: Double
-        let drawdown: Double
-        let rechecks: TradeStats?
-        var first: TradeStats { TradeStats(trades: trades, hits: hits, net: net, drawdown: drawdown) }
-    }
-    struct Active: Decodable {
-        let end: Double
-        let paired: Int
-        let quoted: Int
-        let provisional: TradeStats?
-        let rechecks: TradeStats?
-        let status: String?
     }
     struct Research: Decodable {
         struct Execution: Decodable {
@@ -210,17 +186,6 @@ struct WalkState: Decodable {
             let modelBrier: Double?
             let marketBrier: Double?
         }
-        struct Blind: Decodable {
-            let status: String
-            let start: Double?
-            let targetRounds: Int
-            let elapsed: Int?
-            let paired: Int?
-            let pending: Int?
-            let missing: Int?
-            let selection: String?
-            let comparisons: [String: Execution]?
-        }
         let windows: Int
         let stake: Int
         let execution: [String: Execution]
@@ -228,72 +193,85 @@ struct WalkState: Decodable {
         let probability: Probability
         let stability: Stability
         let audit: Audit
-        let blind: Blind
     }
-    let paired: Int
-    let windows: Int
-    let wfe: Double?
-    let wfeReason: String?
-    let result: Settled?
-    let active: Active?
-    let roundsWithRechecks: Int?
-    let paperLive: Paper?
+    struct Swap: Decodable, Identifiable {
+        let symbol, inst, group, status: String
+        var id: String { symbol }
+        let at, expiresAt, until, last, change, tick, bid, ask, atr, ratio: Double?
+        let side, short, long: Int?
+        let series, entry, stop, take: [Double]?
+    }
+    struct Trial: Decodable {
+        struct Trade: Decodable, Identifiable {
+            let id, side, leverage: Int
+            let symbol: String
+            let opened, qty, margin, entry, stop, take: Double
+            let closed, exit, net, fees, floating, current: Double?
+            let reason: String?
+        }
+        struct Group: Decodable, Identifiable {
+            var id: String { symbol }
+            let symbol: String
+            let leverage: Int?
+            let count, wins, losses: Int
+            let winRate: Double?
+            let net: Double
+        }
+        let start, end, asOf, principal, balance, margin, net, fees, drawdown: Double
+        let equity, winRate, lossRate: Double?
+        let wins, losses, count, gaps, unverified: Int
+        let maxPositions: Int?
+        let positions, history: [Trade]
+        let groups, directions: [Group]
+        let reasons: [String:String]
+        let status: String
+    }
+    let hourly: Hourly?
+    let trial: Trial?
+    let swaps: [Swap]?
+    let gateTwap: Twap?
+    let binance: Binance?
     let updatedAt: Double?
     let research: Research?
     let macro: Macro?
 
     init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
-        paired = try values.decode(Int.self, forKey: .paired)
-        windows = try values.decode(Int.self, forKey: .windows)
-        wfe = try values.decodeIfPresent(Double.self, forKey: .wfe)
-        wfeReason = try values.decodeIfPresent(String.self, forKey: .wfeReason)
-        result = try values.decodeIfPresent(Settled.self, forKey: .result)
-        active = try values.decodeIfPresent(Active.self, forKey: .active)
-        roundsWithRechecks = try values.decodeIfPresent(Int.self, forKey: .roundsWithRechecks)
-        paperLive = try values.decodeIfPresent(Paper.self, forKey: .paperLive)
+        hourly = try? values.decode(Hourly.self, forKey: .hourly)
+        trial = try? values.decode(Trial.self, forKey: .trial)
+        swaps = try? values.decode([Swap].self, forKey: .swaps)
+        gateTwap = try? values.decode(Twap.self, forKey: .gateTwap)
+        binance = try? values.decode(Binance.self, forKey: .binance)
         updatedAt = try values.decodeIfPresent(Double.self, forKey: .updatedAt)
-        research = try values.decodeIfPresent(Research.self, forKey: .research)
+        research = try? values.decode(Research.self, forKey: .research)
         // An optional news panel must not prevent the account from loading.
         macro = try? values.decode(Macro.self, forKey: .macro)
     }
 
     private enum CodingKeys: String, CodingKey {
-        case paired, windows, wfe, wfeReason, result, active, roundsWithRechecks, paperLive, updatedAt, research, macro
+        case hourly, trial, swaps, gateTwap, binance, updatedAt, research, macro
     }
 }
 
 @MainActor
 final class MarketData: ObservableObject {
-    @Published private(set) var gate: GateState?
     @Published private(set) var walk: WalkState?
     @Published private(set) var error: String?
 
     func watch(_ server: Server) async {
-        gate = nil
         walk = nil
         error = nil
         while !Task.isCancelled {
-            async let gateResult = Self.get(GateState.self, route: "gate", server: server)
-            async let walkResult = Self.get(WalkState.self, route: "walk", server: server)
-            var problems: [String] = []
             do {
-                let state = try await gateResult
-                guard !Task.isCancelled else { return }
-                gate = state
-            } catch {
-                problems.append("Gate 刷新失败（\(error.localizedDescription)）")
-            }
-            do {
-                let state = try await walkResult
+                let state = try await Self.get(WalkState.self, route: "walk", server: server)
                 guard !Task.isCancelled else { return }
                 walk = state
+                error = nil
             } catch {
-                problems.append("验证账本刷新失败（\(error.localizedDescription)）")
+                guard !Task.isCancelled else { return }
+                self.error = "信号台刷新失败（\(error.localizedDescription)）"
             }
-            guard !Task.isCancelled else { return }
-            error = problems.isEmpty ? nil : problems.joined(separator: "\n")
-            try? await Task.sleep(for: .seconds(2))
+            try? await Task.sleep(for: .seconds(1))
         }
     }
 

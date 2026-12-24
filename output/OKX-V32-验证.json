@@ -1,0 +1,589 @@
+[
+  {
+    "cutoff": 1790380800,
+    "missing": 0,
+    "conflicts": 0,
+    "plan": "80895fc2cbc05c9e0f708478a8ff47a5180fabc94dacd8f1f7ab986ef94c722f",
+    "passed": false,
+    "comparison": {
+      "immediate": {
+        "trades": 58,
+        "wins": 28,
+        "net": 2.6689476850000347,
+        "fees": 15.601622315000002,
+        "drawdown": 0.009363487104065316,
+        "pf": 1.0750211840231376,
+        "skips": {
+          "risk": 8
+        },
+        "candidates": 66,
+        "positive_ev": 66,
+        "max_score": null,
+        "stress_net": -14.312041760000398,
+        "stress_trades": 57,
+        "triple_net": -33.628694979999864
+      },
+      "limit": {
+        "trades": 21,
+        "wins": 11,
+        "net": 1.1604494299999715,
+        "fees": 5.70889057,
+        "drawdown": 0.00775506332274889,
+        "pf": 1.0940805065089065,
+        "skips": {
+          "unreached": 29,
+          "touch": 12,
+          "risk": 4
+        },
+        "candidates": 66,
+        "positive_ev": 66,
+        "max_score": null,
+        "stress_net": -7.047817860000009,
+        "stress_trades": 17,
+        "triple_net": -11.035990954999988
+      },
+      "paired": 23,
+      "delta_r": 0.08784387799531156,
+      "missed": 43,
+      "missed_r": -0.04995877087168921
+    }
+  },
+  {
+    "cutoff": 1792800000,
+    "missing": 0,
+    "conflicts": 0,
+    "plan": "80895fc2cbc05c9e0f708478a8ff47a5180fabc94dacd8f1f7ab986ef94c722f",
+    "passed": false,
+    "train": 43,
+    "calibration": 4,
+    "selection": {
+      "ridge-split": {
+        "trades": 15,
+        "wins": 8,
+        "net": 5.462643394999759,
+        "fees": 4.176266605,
+        "drawdown": 0.004709383338531659,
+        "pf": 1.7574256452682702,
+        "skips": {
+          "touch": 3,
+          "unreached": 12,
+          "risk": 2
+        },
+        "candidates": 32,
+        "positive_ev": 32,
+        "max_score": 0.5874253889594194,
+        "stress_net": -0.030805239999949663,
+        "stress_trades": 14,
+        "triple_net": -3.580310865000115
+      },
+      "lightgbm-split": {
+        "trades": 15,
+        "wins": 8,
+        "net": 5.462643394999759,
+        "fees": 4.176266605,
+        "drawdown": 0.004709383338531659,
+        "pf": 1.7574256452682702,
+        "skips": {
+          "touch": 3,
+          "unreached": 12,
+          "risk": 2
+        },
+        "candidates": 32,
+        "positive_ev": 32,
+        "max_score": 0.5874253889594194,
+        "stress_net": -0.030805239999949663,
+        "stress_trades": 14,
+        "triple_net": -3.580310865000115,
+        "splitting_trees": 90
+      }
+    },
+    "choice": "ridge-split",
+    "model_id": "d12b10b65b83418a6c577714ccaf0867fffc2ef2906648b03b414b4687eed24c",
+    "windows": [
+      {
+        "start": 1792022400,
+        "end": 1792281600,
+        "trades": 13,
+        "wins": 8,
+        "net": 0.6621306600000025,
+        "fees": 3.01764934,
+        "drawdown": 0.006918276383535149,
+        "pf": 1.0716042905129544,
+        "skips": {
+          "unreached": 11,
+          "touch": 1,
+          "risk": 1
+        },
+        "candidates": 26,
+        "positive_ev": 26,
+        "max_score": 0.5874253889594194,
+        "stress_net": -2.556857980000018,
+        "stress_trades": 12,
+        "triple_net": -5.81884183000011
+      },
+      {
+        "start": 1792281600,
+        "end": 1792540800,
+        "trades": 12,
+        "wins": 4,
+        "net": -9.800234670000123,
+        "fees": 3.2854946700000003,
+        "drawdown": 0.011908163128226179,
+        "pf": 0.18628882354922494,
+        "skips": {
+          "touch": 4,
+          "unreached": 11,
+          "risk": 4
+        },
+        "candidates": 31,
+        "positive_ev": 31,
+        "max_score": 0.5874253889594194,
+        "stress_net": -12.540636469999754,
+        "stress_trades": 11,
+        "triple_net": -8.937874169999986
+      },
+      {
+        "start": 1792540800,
+        "end": 1792800000,
+        "trades": 21,
+        "wins": 9,
+        "net": -17.52339866500006,
+        "fees": 5.1288486650000005,
+        "drawdown": 0.0177446595384817,
+        "pf": 0.26960160796929883,
+        "skips": {
+          "unreached": 12,
+          "risk": 4,
+          "touch": 2
+        },
+        "candidates": 39,
+        "positive_ev": 39,
+        "max_score": 0.5874253889594194,
+        "stress_net": -24.36006999999995,
+        "stress_trades": 19,
+        "triple_net": -31.647015235000254
+      }
+    ],
+    "trades": 46,
+    "wins": 21,
+    "net": -26.495691360000137,
+    "fees": 11.40001136,
+    "drawdown": 0.0316879288373213,
+    "pf": 0.4122968252510192,
+    "skips": {
+      "unreached": 34,
+      "touch": 7,
+      "risk": 9
+    },
+    "candidates": 96,
+    "positive_ev": 96,
+    "max_score": 0.5874253889594194,
+    "stress_net": -39.03671093999981,
+    "stress_trades": 42,
+    "triple_net": -45.915583470000115,
+    "calibration_issue": "校准成交不足20笔",
+    "comparison": {
+      "immediate": {
+        "trades": 83,
+        "wins": 33,
+        "net": -60.66852383000071,
+        "fees": 20.891003830000002,
+        "drawdown": 0.0623748983761947,
+        "pf": 0.2849679846731601,
+        "skips": {
+          "risk": 13
+        },
+        "candidates": 96,
+        "positive_ev": 96,
+        "max_score": null,
+        "stress_net": -77.60661235999987,
+        "stress_trades": 80,
+        "triple_net": -98.34140174000015
+      },
+      "limit": {
+        "trades": 46,
+        "wins": 21,
+        "net": -26.495691360000137,
+        "fees": 11.40001136,
+        "drawdown": 0.0316879288373213,
+        "pf": 0.4122968252510192,
+        "skips": {
+          "unreached": 34,
+          "touch": 7,
+          "risk": 9
+        },
+        "candidates": 96,
+        "positive_ev": 96,
+        "max_score": null,
+        "stress_net": -39.03671093999981,
+        "stress_trades": 42,
+        "triple_net": -45.915583470000115
+      },
+      "paired": 53,
+      "delta_r": 0.0552171943074664,
+      "missed": 43,
+      "missed_r": -0.24601190091398148
+    }
+  },
+  {
+    "cutoff": 1795219200,
+    "missing": 0,
+    "conflicts": 0,
+    "plan": "80895fc2cbc05c9e0f708478a8ff47a5180fabc94dacd8f1f7ab986ef94c722f",
+    "passed": false,
+    "train": 91,
+    "calibration": 27,
+    "selection": {
+      "ridge-split": {
+        "trades": 0,
+        "wins": 0,
+        "net": 0,
+        "fees": 0,
+        "drawdown": 0.0,
+        "pf": null,
+        "skips": {},
+        "candidates": 76,
+        "positive_ev": 0,
+        "max_score": -0.3878651407243184,
+        "stress_net": 0,
+        "stress_trades": 0,
+        "triple_net": 0
+      },
+      "lightgbm-split": {
+        "trades": 0,
+        "wins": 0,
+        "net": 0,
+        "fees": 0,
+        "drawdown": 0.0,
+        "pf": null,
+        "skips": {},
+        "candidates": 76,
+        "positive_ev": 0,
+        "max_score": -0.3878651407243184,
+        "stress_net": 0,
+        "stress_trades": 0,
+        "triple_net": 0,
+        "splitting_trees": 90
+      }
+    },
+    "choice": "ridge-split",
+    "model_id": "3cceed13550802cd9ba6363c166a40e4343fef136e4ffc35b9e3516216a30bd8",
+    "windows": [
+      {
+        "start": 1794441600,
+        "end": 1794700800,
+        "trades": 0,
+        "wins": 0,
+        "net": 0,
+        "fees": 0,
+        "drawdown": 0.0,
+        "pf": null,
+        "skips": {},
+        "candidates": 49,
+        "positive_ev": 0,
+        "max_score": -0.3878651407243184,
+        "stress_net": 0,
+        "stress_trades": 0,
+        "triple_net": 0
+      },
+      {
+        "start": 1794700800,
+        "end": 1794960000,
+        "trades": 0,
+        "wins": 0,
+        "net": 0,
+        "fees": 0,
+        "drawdown": 0.0,
+        "pf": null,
+        "skips": {},
+        "candidates": 55,
+        "positive_ev": 0,
+        "max_score": -0.3878651407243184,
+        "stress_net": 0,
+        "stress_trades": 0,
+        "triple_net": 0
+      },
+      {
+        "start": 1794960000,
+        "end": 1795219200,
+        "trades": 0,
+        "wins": 0,
+        "net": 0,
+        "fees": 0,
+        "drawdown": 0.0,
+        "pf": null,
+        "skips": {},
+        "candidates": 71,
+        "positive_ev": 0,
+        "max_score": -0.3878651407243184,
+        "stress_net": 0,
+        "stress_trades": 0,
+        "triple_net": 0
+      }
+    ],
+    "trades": 0,
+    "wins": 0,
+    "net": 0,
+    "fees": 0,
+    "drawdown": 0.0,
+    "pf": null,
+    "skips": {},
+    "candidates": 175,
+    "positive_ev": 0,
+    "max_score": -0.3878651407243184,
+    "stress_net": 0,
+    "stress_trades": 0,
+    "triple_net": 0,
+    "calibration_issue": "校准后预测无区分度",
+    "comparison": {
+      "immediate": {
+        "trades": 133,
+        "wins": 64,
+        "net": -45.199434034999854,
+        "fees": 31.763984035000004,
+        "drawdown": 0.05469771193499984,
+        "pf": 0.5978734227583928,
+        "skips": {
+          "risk": 42
+        },
+        "candidates": 175,
+        "positive_ev": 175,
+        "max_score": null,
+        "stress_net": -87.89996417999964,
+        "stress_trades": 131,
+        "triple_net": -124.98862720499949
+      },
+      "limit": {
+        "trades": 77,
+        "wins": 31,
+        "net": -35.627844470000355,
+        "fees": 18.050244470000003,
+        "drawdown": 0.042621720082289705,
+        "pf": 0.4756706746476612,
+        "skips": {
+          "unreached": 63,
+          "risk": 21,
+          "touch": 14
+        },
+        "candidates": 175,
+        "positive_ev": 175,
+        "max_score": null,
+        "stress_net": -55.86556825999992,
+        "stress_trades": 72,
+        "triple_net": -71.56899786499991
+      },
+      "paired": 93,
+      "delta_r": 0.10810341288702202,
+      "missed": 82,
+      "missed_r": -0.01969302097694717
+    }
+  },
+  {
+    "cutoff": 1797638400,
+    "missing": 0,
+    "conflicts": 0,
+    "plan": "80895fc2cbc05c9e0f708478a8ff47a5180fabc94dacd8f1f7ab986ef94c722f",
+    "passed": false,
+    "train": 87,
+    "calibration": 25,
+    "selection": {
+      "ridge-split": {
+        "trades": 0,
+        "wins": 0,
+        "net": 0,
+        "fees": 0,
+        "drawdown": 0.0,
+        "pf": null,
+        "skips": {},
+        "candidates": 61,
+        "positive_ev": 0,
+        "max_score": -0.055160749360570915,
+        "stress_net": 0,
+        "stress_trades": 0,
+        "triple_net": 0
+      },
+      "lightgbm-split": {
+        "trades": 0,
+        "wins": 0,
+        "net": 0,
+        "fees": 0,
+        "drawdown": 0.0,
+        "pf": null,
+        "skips": {},
+        "candidates": 61,
+        "positive_ev": 0,
+        "max_score": -0.22639558178697933,
+        "stress_net": 0,
+        "stress_trades": 0,
+        "triple_net": 0,
+        "splitting_trees": 90
+      }
+    },
+    "choice": "ridge-split",
+    "model_id": "00889bf7a4466cfc8cfb991f076c21c0e01e2417eace25df2477d086e1309d73",
+    "windows": [
+      {
+        "start": 1796860800,
+        "end": 1797120000,
+        "trades": 1,
+        "wins": 1,
+        "net": 0.0544879999999921,
+        "fees": 0.289512,
+        "drawdown": 0.0015487100000000087,
+        "pf": null,
+        "skips": {},
+        "candidates": 41,
+        "positive_ev": 1,
+        "max_score": 0.006088253915107783,
+        "stress_net": -0.26299600000004375,
+        "stress_trades": 1,
+        "triple_net": -0.5804520000000366
+      },
+      {
+        "start": 1797120000,
+        "end": 1797379200,
+        "trades": 0,
+        "wins": 0,
+        "net": 0,
+        "fees": 0,
+        "drawdown": 0.0,
+        "pf": null,
+        "skips": {},
+        "candidates": 28,
+        "positive_ev": 0,
+        "max_score": -0.0595694233121572,
+        "stress_net": 0,
+        "stress_trades": 0,
+        "triple_net": 0
+      },
+      {
+        "start": 1797379200,
+        "end": 1797638400,
+        "trades": 0,
+        "wins": 0,
+        "net": 0,
+        "fees": 0,
+        "drawdown": 0.0,
+        "pf": null,
+        "skips": {},
+        "candidates": 41,
+        "positive_ev": 0,
+        "max_score": -0.04391125209628263,
+        "stress_net": 0,
+        "stress_trades": 0,
+        "triple_net": 0
+      }
+    ],
+    "trades": 1,
+    "wins": 1,
+    "net": 0.0544879999999921,
+    "fees": 0.289512,
+    "drawdown": 0.0015487100000000087,
+    "pf": null,
+    "skips": {},
+    "candidates": 110,
+    "positive_ev": 1,
+    "max_score": 0.006088253915107783,
+    "stress_net": -0.26299600000004375,
+    "stress_trades": 1,
+    "triple_net": -0.5804520000000366,
+    "calibration_issue": null,
+    "additional": {
+      "model": {
+        "trades": 0,
+        "wins": 0,
+        "net": 0,
+        "fees": 0,
+        "drawdown": 0.0,
+        "pf": null,
+        "skips": {},
+        "candidates": 2,
+        "positive_ev": 0,
+        "max_score": -0.14700086756419484,
+        "stress_net": 0,
+        "stress_trades": 0,
+        "triple_net": 0
+      },
+      "comparison": {
+        "immediate": {
+          "trades": 2,
+          "wins": 0,
+          "net": -3.9312601000000313,
+          "fees": 0.5150601,
+          "drawdown": 0.0039312601,
+          "pf": 0.0,
+          "skips": {},
+          "candidates": 2,
+          "positive_ev": 2,
+          "max_score": null,
+          "stress_net": -4.471145000000092,
+          "stress_trades": 2,
+          "triple_net": -5.080350600000088
+        },
+        "limit": {
+          "trades": 1,
+          "wins": 1,
+          "net": 2.323095599999988,
+          "fees": 0.31410440000000006,
+          "drawdown": 0.0019818557999999875,
+          "pf": null,
+          "skips": {
+            "touch": 1
+          },
+          "candidates": 2,
+          "positive_ev": 2,
+          "max_score": null,
+          "stress_net": 2.0089911999999686,
+          "stress_trades": 1,
+          "triple_net": 1.6253827000000456
+        },
+        "paired": 1,
+        "delta_r": 2.3009833333333374,
+        "missed": 1,
+        "missed_r": -1.1804099999999853
+      }
+    },
+    "comparison": {
+      "immediate": {
+        "trades": 86,
+        "wins": 27,
+        "net": -51.86560741500023,
+        "fees": 21.033237415000002,
+        "drawdown": 0.05278828172745087,
+        "pf": 0.38014269569976106,
+        "skips": {
+          "risk": 24
+        },
+        "candidates": 110,
+        "positive_ev": 110,
+        "max_score": null,
+        "stress_net": -75.2026561199998,
+        "stress_trades": 86,
+        "triple_net": -93.04873658500014
+      },
+      "limit": {
+        "trades": 41,
+        "wins": 16,
+        "net": -24.93833456499965,
+        "fees": 9.534064565000001,
+        "drawdown": 0.02583968366499967,
+        "pf": 0.3514953392722343,
+        "skips": {
+          "touch": 12,
+          "unreached": 48,
+          "risk": 9
+        },
+        "candidates": 110,
+        "positive_ev": 110,
+        "max_score": null,
+        "stress_net": -33.67030594999983,
+        "stress_trades": 38,
+        "triple_net": -42.25000105999982
+      },
+      "paired": 46,
+      "delta_r": 0.10213399928828769,
+      "missed": 64,
+      "missed_r": -0.3601953493581628
+    }
+  }
+]

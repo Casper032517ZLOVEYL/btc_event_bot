@@ -8,7 +8,8 @@ from threading import Lock
 from .market import INDEX, FeedError, number, okx_rows, parse_index_candles
 from .signals import HORIZON
 
-DEFAULT_INDEX_DB = Path("btc_event_bot/data/btc-index.sqlite3")
+from .storage import DEFAULT_INDEX_DB
+
 PAGE = 300
 MAX_HISTORY_DAYS = 90
 SCHEMA = """

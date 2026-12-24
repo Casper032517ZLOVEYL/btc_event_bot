@@ -5,13 +5,16 @@ const workspaceLinks = [...document.querySelectorAll("[data-view-link]")];
 const workspaceTitle = document.getElementById("workspace-title");
 const workspaceSubtitle = document.getElementById("workspace-subtitle");
 const workspaceSubtitles = {
-  simulation: "Gate 盘中模拟 · 双钱包",
-  research: "Gate 官方结算、走步收益和逐轮预测",
+  trial: "OKX 实时行情 · 逐笔盈亏与风险 · 北京时间",
+  board: "OKX 永续行情 · 永续模拟钱包",
+  swaps: "OKX · USDT 本位永续合约",
+  signals: "币安 BTCUSDT 10 分钟 · Gate BTC 5 分钟",
+  research: "Gate 逐轮预测与宏观事件对照",
 };
 
 function showWorkspace() {
   const anchor = document.getElementById(location.hash.slice(1));
-  const active = anchor?.closest("[data-view]")?.dataset.view ?? "simulation";
+  const active = anchor?.closest("[data-view]")?.dataset.view ?? "board";
   workspaceViews.forEach(view => { view.hidden = view.dataset.view !== active; });
   workspaceLinks.forEach(link => {
     if (link.dataset.viewLink === active) {
@@ -21,6 +24,7 @@ function showWorkspace() {
       link.removeAttribute("aria-current");
     }
   });
+  document.body.dataset.page = active;
   workspaceSubtitle.textContent = workspaceSubtitles[active];
   if (anchor && !anchor.matches("[data-view]")) {
     requestAnimationFrame(() => anchor.scrollIntoView({block: "start"}));

@@ -1,30 +1,76 @@
 import SwiftUI
+import UIKit
 
 @main
 struct BTCSignalApp: App {
+    @AppStorage("displayMode") private var displayMode = "dark"
+    @AppStorage("appLanguage") private var appLanguage = "zh-Hans"
+
     var body: some Scene {
-        WindowGroup { DashboardView().preferredColorScheme(.dark) }
+        WindowGroup {
+            DashboardView()
+                .preferredColorScheme(displayMode == "dark" ? .dark : displayMode == "light" ? .light : nil)
+                .environment(\.locale, Locale(identifier: appLanguage))
+                .environment(\.appStrings, AppStrings(language: appLanguage))
+        }
+    }
+}
+
+struct AppStrings {
+    private let catalog: Bundle?
+
+    init(language: String) {
+        catalog = Bundle.main.url(forResource: language, withExtension: "lproj").flatMap(Bundle.init(url:))
+    }
+
+    func callAsFunction(_ key: String, _ arguments: Any...) -> String {
+        let template = catalog?.localizedString(forKey: key, value: key, table: nil) ?? key
+        let parts = template.components(separatedBy: "{}")
+        guard parts.count == arguments.count + 1 else { return template }
+        return zip(parts.dropLast(), arguments).map { $0 + String(describing: $1) }.joined() + (parts.last ?? "")
+    }
+}
+
+private struct AppStringsKey: EnvironmentKey {
+    static let defaultValue = AppStrings(language: "zh-Hans")
+}
+
+extension EnvironmentValues {
+    var appStrings: AppStrings {
+        get { self[AppStringsKey.self] }
+        set { self[AppStringsKey.self] = newValue }
     }
 }
 
 enum Palette {
-    static let background = Color(red: 0.055, green: 0.074, blue: 0.098)
-    static let panel = Color(red: 0.086, green: 0.113, blue: 0.149)
-    static let detail = Color(red: 0.63, green: 0.70, blue: 0.78)
-    static let amber = Color(red: 1.0, green: 0.74, blue: 0.33)
-    static let mint = Color(red: 0.39, green: 0.87, blue: 0.72)
-    static let rose = Color(red: 1.0, green: 0.51, blue: 0.51)
+    static let background = adaptive(light: (0.93,0.95,0.98), dark:(0.031,0.055,0.11))
+    static let panel = adaptive(light: (1,1,1), dark:(0.063,0.098,0.173))
+    static let blue = adaptive(light:(0,0.35,0.62), dark:(0.337,0.784,1))
+    static let detail = Color(uiColor: .secondaryLabel)
+    static let border = adaptive(light:(0.78,0.83,0.91),dark:(0.13,0.19,0.29))
+    static let amber = adaptive(light: (0.57, 0.32, 0.02), dark: (1, 0.74, 0.33))
+    static let mint = adaptive(light: (0.04, 0.44, 0.29), dark: (0.39, 0.87, 0.72))
+    static let rose = adaptive(light: (0.72, 0.12, 0.19), dark: (1, 0.51, 0.51))
+
+    private static func adaptive(light: (CGFloat, CGFloat, CGFloat), dark: (CGFloat, CGFloat, CGFloat)) -> Color {
+        Color(uiColor: UIColor { traits in
+            let (red, green, blue) = traits.userInterfaceStyle == .dark ? dark : light
+            return UIColor(red: red, green: green, blue: blue, alpha: 1)
+        })
+    }
 }
 
 struct DashboardView: View {
-    private enum Tab { case simulation, validation }
+    @Environment(\.appStrings) private var l
+    private enum Tab { case overview, swaps, trial, events }
+    private enum EventTab { case signals, gate, validation }
+    @State private var eventTab = EventTab.signals
 
     @Environment(\.scenePhase) private var phase
     @AppStorage("dashboardAddress") private var address = ""
     @State private var token = PairingToken.load()
     @State private var settings = false
-    @State private var selectedTab = Tab.simulation
-    @State private var showReview = false
+    @State private var selectedTab = Tab.overview
     @StateObject private var market = MarketData()
 
     private var server: Server? { Server(address: address, token: token) }
@@ -35,59 +81,87 @@ struct DashboardView: View {
                 content {
                     if server == nil {
                         card {
-                            Text("连接 Mac 信号台").font(.title2.bold())
-                            Text("连接同一个 Wi-Fi 后，填写手机接口地址和配对码。").foregroundStyle(Palette.detail)
-                            Button("设置连接", systemImage: "link") { settings = true }
-                                .buttonStyle(.borderedProminent).tint(Palette.amber).foregroundStyle(.black)
+                            Text(l("连接 Mac 信号台")).font(.headline)
+                            Text(l("连接同一个 Wi-Fi 后，填写手机接口地址和配对码。"))
+                            Button(l("设置连接"), systemImage: "link") { settings = true }
+                                .buttonStyle(.bordered)
                         }
-                    } else if let paper = market.walk?.paperLive {
-                        paperCard(paper)
                     } else {
-                        card {
-                            Text("Gate 盘中模拟").font(.headline)
-                            Text("等待后台返回模拟账户。")
-                                .font(.footnote).foregroundStyle(Palette.detail)
-                        }
+                        SwapView(rows: market.walk?.swaps ?? [], connected: market.error == nil && phase == .active,
+                                 trial: market.walk?.trial, onSelect: { wallet in
+                                selectedTab = wallet ? .trial : .swaps
+                            })
                     }
                 }
-                .navigationTitle("模拟账户")
+                .navigationTitle(l("监控看板"))
+                .navigationBarTitleDisplayMode(.inline)
                 .toolbar { settingsButton }
             }
-            .tabItem { Label("模拟账户", systemImage: "wallet.bifold") }
-            .tag(Tab.simulation)
+            .tabItem { Label(l("监控看板"), systemImage: "square.grid.2x2.fill") }
+            .tag(Tab.overview)
 
             NavigationStack {
                 content {
-                    Button { showReview = true } label: {
+                    if server == nil {
                         card {
-                            HStack {
-                                Image(systemName: "list.bullet.clipboard").foregroundStyle(Palette.amber)
-                                Text("Gate 逐样本命中率").font(.headline)
-                                Spacer()
-                                Image(systemName: "chevron.right").font(.caption.weight(.semibold))
-                                    .foregroundStyle(Palette.detail)
+                            Text(l("连接 Mac 信号台")).font(.headline)
+                            Text(l("连接同一个 Wi-Fi 后，填写手机接口地址和配对码。"))
+                            Button(l("设置连接"), systemImage: "link") { settings = true }
+                                .buttonStyle(.bordered)
+                        }
+                    } else {
+                        SwapView(rows: market.walk?.swaps ?? [], connected: market.error == nil && phase == .active)
+                    }
+                }
+                .navigationTitle(l("OKX 永续"))
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar { settingsButton }
+            }
+            .tabItem { Label(l("OKX 永续"), systemImage: "chart.xyaxis.line") }
+            .tag(Tab.swaps)
+
+            NavigationStack {
+                content {
+                    if let t = market.walk?.trial {
+                        TrialWallet(t: t, hourly: market.walk?.hourly)
+                    } else {
+                        Text(l("等待信号台更新"))
+                    }
+                }
+                .navigationTitle(l("OKX 模拟钱包"))
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar { settingsButton }
+            }
+            .tabItem { Label(l("OKX 模拟钱包"), systemImage: "wallet.bifold") }
+            .tag(Tab.trial)
+
+            NavigationStack {
+                VStack(spacing: 0) {
+                    Picker(l("事件合约"), selection: $eventTab) {
+                        Text(l("信号")).tag(EventTab.signals)
+                        Text(l("Gate 命中率")).tag(EventTab.gate)
+                        Text(l("复盘")).tag(EventTab.validation)
+                    }.pickerStyle(.segmented).padding(.horizontal, 16).padding(.vertical, 8)
+                    if server == nil {
+                        content {
+                            card {
+                                Text(l("连接 Mac 信号台")).font(.headline)
+                                Button(l("设置连接"), systemImage: "link") { settings = true }
                             }
                         }
+                    } else {
+                        eventPage
                     }
-                    .buttonStyle(.plain)
-                    validationCard
-                    walkCard
-                    if let research = market.walk?.research {
-                        card { blindRows(research.blind) }
-                        card {
-                            disclosure("Gate 成交压力测试与自检") { researchRows(research) }
-                        }
-                    }
-                    if let macro = market.walk?.macro { macroCard(macro) }
                 }
-                .navigationTitle("验证与复盘")
+                .background(Palette.background)
+                .navigationTitle(l("事件合约"))
+                .navigationBarTitleDisplayMode(.inline)
                 .toolbar { settingsButton }
-                .navigationDestination(isPresented: $showReview) { GateReviewView(server: server) }
             }
-            .tabItem { Label("验证与复盘", systemImage: "chart.bar.xaxis") }
-            .tag(Tab.validation)
+            .tabItem { Label(l("事件合约"), systemImage: "waveform.path.ecg") }
+            .tag(Tab.events)
         }
-        .tint(Palette.amber)
+        .tint(Palette.mint)
         .sheet(isPresented: $settings) {
             ConnectionSettings(address: address, token: token, connect: save)
         }
@@ -99,15 +173,38 @@ struct DashboardView: View {
                 save(config)
             }
             #if DEBUG
+            if env["BTC_DASHBOARD_INITIAL_PAGE"] == "trial" { selectedTab = .trial }
+            if env["BTC_DASHBOARD_INITIAL_PAGE"] == "signals" { selectedTab = .events }
             if env["BTC_DASHBOARD_INITIAL_PAGE"] == "review" {
-                selectedTab = .validation
-                showReview = true
+                selectedTab = .events
+                eventTab = .gate
             }
             #endif
         }
         .task(id: phase == .active ? server : nil) {
             guard phase == .active, let server else { return }
             await market.watch(server)
+        }
+    }
+
+    @ViewBuilder
+    private var eventPage: some View {
+        switch eventTab {
+        case .signals:
+            content {
+                binanceCard(market.walk?.binance)
+                tapeCard(market.walk?.gateTwap)
+            }
+        case .gate:
+            GateReviewView(server: server)
+        case .validation:
+            content {
+                if let research = market.walk?.research {
+                    card { disclosure(l("Gate 成交压力测试与自检")) { researchRows(research) } }
+                }
+                if let macro = market.walk?.macro { macroCard(macro) }
+                else { Text(l("等待信号台更新")).foregroundStyle(Palette.detail) }
+            }
         }
     }
 
@@ -120,7 +217,7 @@ struct DashboardView: View {
 
     private var settingsButton: some ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {
-            Button("连接设置", systemImage: "gearshape") { settings = true }
+            Button(l("设置"), systemImage: "gearshape") { settings = true }
                 .labelStyle(.iconOnly)
         }
     }
@@ -129,7 +226,7 @@ struct DashboardView: View {
         ScrollView {
             VStack(spacing: 14) {
                 if let error = market.error, server != nil {
-                    Label(error, systemImage: "wifi.exclamationmark")
+                    Label(l(error), systemImage: "wifi.exclamationmark")
                         .font(.footnote)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(13)
@@ -146,84 +243,21 @@ struct DashboardView: View {
         .background(Palette.background.ignoresSafeArea())
     }
 
-    private var validationCard: some View {
-        let gate = market.gate
-        let stage = gate?.report?.stages["middle"]
-        return card {
-            Text("Gate 盘中独立验证").font(.headline)
-            HStack(alignment: .top) {
-                metric("正式结算配对", value: gate.map { "\($0.settled) 轮" } ?? "—")
-                metric("盘中方向命中率", value: stage.flatMap { stage in
-                    guard let hits = stage.hits, let count = stage.validationRounds, count > 0 else { return nil }
-                    return percent(Double(hits) / Double(count))
-                } ?? "—")
-            }
-            if let directions = stage?.directions, let limit = gate?.report?.minDirectionSamples {
-                ForEach(["up", "down"], id: \.self) { side in
-                    if let direction = directions[side] {
-                        Divider().overlay(Palette.detail.opacity(0.15))
-                        HStack {
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(side == "up" ? "看涨" : "看跌").font(.subheadline.bold())
-                                Text("校准 \(direction.calibration.samples)/\(limit) · 样本外 \(direction.samples)/\(limit)")
-                                    .font(.caption.monospacedDigit()).foregroundStyle(Palette.detail)
-                            }
-                            Spacer()
-                            status(direction.qualified ? "已通过" : "待达标", active: direction.qualified)
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    private var walkCard: some View {
-        let walk = market.walk
-        return card {
-            HStack {
-                Text("盘中走步收益").font(.headline)
-                Spacer()
-                if let walk { Text("\(walk.windows) 个完成窗口").font(.caption).foregroundStyle(Palette.detail) }
-            }
-            HStack(alignment: .top) {
-                metric("走步效率 WFE", value: walk?.wfe.map(percent) ?? "待验证")
-                metric("多时点覆盖", value: walk.map { "\($0.roundsWithRechecks ?? 0)/\($0.paired) 轮" } ?? "—")
-            }
-            if let result = walk?.result {
-                Divider().overlay(Palette.detail.opacity(0.15))
-                results("只看首条", result.first)
-                if let rechecks = result.rechecks { results("多时点复查", rechecks) }
-            }
-            if let reason = walk?.wfeReason {
-                Text(reason).font(.caption).foregroundStyle(Palette.detail)
-            }
-            if let active = walk?.active {
-                Divider().overlay(Palette.detail.opacity(0.15))
-                Text("当前窗口 · 实时暂计").font(.subheadline.bold())
-                Text("\(active.paired)/\(active.quoted) 轮已配对 · \(clock(active.end)) 结束")
-                    .font(.caption.monospacedDigit()).foregroundStyle(Palette.detail)
-                if let provisional = active.provisional { results("首条报价暂计", provisional) }
-                if let rechecks = active.rechecks { results("多时点暂计", rechecks) }
-                if let status = active.status { Text(status).font(.caption).foregroundStyle(Palette.detail) }
-            }
-        }
-    }
-
     private func macroCard(_ macro: WalkState.Macro) -> some View {
         card {
-            Text("宏观事件 · 涨跌预测对照").font(.headline)
-            Text("官方结算已配对 \(macro.paired) 轮 · 涉及 \(macro.eventCount) 条公告 · 待结算 \(macro.pending) 轮")
+            Text(l("宏观事件 · 涨跌预测对照")).font(.headline)
+            Text(l("官方结算已配对 {} 轮 · 涉及 {} 条公告 · 待结算 {} 轮", macro.paired, macro.eventCount, macro.pending))
                 .font(.footnote).foregroundStyle(Palette.detail)
             ForEach(macro.sources) { source in
                 let connected = source.error == nil && source.checkedAt != nil
                 HStack {
                     Text(source.name).font(.subheadline)
                     Spacer()
-                    status(source.error != nil ? "源暂不可用" : connected ? "已检查" : "等待连接", active: connected)
+                    status(source.error != nil ? l("源暂不可用") : connected ? l("已检查") : l("等待连接"), active: connected)
                 }
             }
             if macro.paired > 0 {
-                let methods = [("original", "原模型"), ("adjusted", "宏观窗口调整"), ("market", "仅 Gate 盘口")]
+                let methods = [("original", l("原模型")), ("adjusted", l("宏观窗口调整")), ("market", l("仅 Gate 盘口"))]
                 ForEach(methods.indices, id: \.self) { index in
                     let (key, title) = methods[index]
                     if let score = macro.stats[key], let brier = score.brier {
@@ -233,32 +267,32 @@ struct DashboardView: View {
                     }
                 }
             }
-            disclosure("最近官方公告") {
+            disclosure(l("最近官方公告")) {
                 ForEach(macro.events) { event in
                     VStack(alignment: .leading, spacing: 3) {
                         Text(event.source + " · " + dateAndTime(event.publishedAt)
-                             + (event.eligible ? " · 纳入事件筛选" : ""))
+                             + (event.eligible ? l(" · 纳入事件筛选") : ""))
                             .font(.caption2).foregroundStyle(Palette.detail)
                         Link(event.title, destination: event.url).font(.footnote)
                     }
                 }
             }
-            Text("只使用预测前已收到的公告。发布后 30 分钟内，同轮检验宏观窗口调整。")
+            Text(l("只使用预测前已收到的公告。发布后 30 分钟内，同轮检验宏观窗口调整。"))
                 .font(.caption).foregroundStyle(Palette.detail)
         }
     }
 
     @ViewBuilder
     private func researchRows(_ research: WalkState.Research) -> some View {
-        Text("\(research.windows) 个完成窗口 · \(research.stake) USDT/笔")
+        Text(l("{} 个完成窗口 · {} USDT/笔", research.windows, research.stake))
             .font(.caption).foregroundStyle(Palette.detail)
         if let model = research.probability.modelBrier, let market = research.probability.marketBrier {
-            Text("Brier · 模型 " + model.formatted(.number.precision(.fractionLength(4)))
-                 + " / 盘口 " + market.formatted(.number.precision(.fractionLength(4))))
+            Text(l("Brier · 模型 ") + model.formatted(.number.precision(.fractionLength(4)))
+                 + l(" / 盘口 ") + market.formatted(.number.precision(.fractionLength(4))))
                 .font(.caption).foregroundStyle(Palette.detail)
         }
-        let cases = [("at_signal", "触发报价"), ("next", "下一份盘口"), ("after_ten", "第 10–20 秒首份盘口")]
-        let skipLabels = [("missing", "缺快照"), ("depth", "深度不足"), ("price", "报价超限"), ("expired", "超时")]
+        let cases = [("at_signal", l("触发报价")), ("next", l("下一份盘口")), ("after_ten", l("第 10–20 秒首份盘口"))]
+        let skipLabels = [("missing", l("缺快照")), ("depth", l("深度不足")), ("price", l("报价超限")), ("expired", l("超时"))]
         ForEach(cases.indices, id: \.self) { index in
             let (key, label) = cases[index]
             if let execution = research.execution[key] {
@@ -268,170 +302,224 @@ struct DashboardView: View {
                     Text(skipped.joined(separator: " · ")).font(.caption).foregroundStyle(Palette.detail)
                 }
                 if key != "at_signal", let change = execution.matchedChange {
-                    Text("同轮盈亏变化 " + money(change) + " USDT").font(.caption).foregroundStyle(Palette.detail)
+                    Text(l("同轮盈亏变化 ") + money(change) + " USDT").font(.caption).foregroundStyle(Palette.detail)
                 }
             }
         }
         let audit = research.audit
-        let rules = audit.frozenRulesMatch.map { $0 ? "一致" : "发现异常" } ?? "待样本"
-        Text("未来数据自检 · \(audit.checked) 个时点，差异 \(audit.mismatches) · 校准结果\(rules)")
+        let rules = audit.frozenRulesMatch.map { $0 ? l("一致") : l("发现异常") } ?? l("待样本")
+        Text(l("未来数据自检 · {} 个时点，差异 {} · 校准结果{}", audit.checked, audit.mismatches, rules))
             .font(.caption).foregroundStyle(Palette.detail)
         let stability = research.stability
-        Text("延迟约 10 秒 · 盈利窗口 \(stability.profitable)/\(stability.windows) · 去掉最佳窗口后 "
+        Text(l("延迟约 10 秒 · 盈利窗口 {}/{} · 去掉最佳窗口后 ", stability.profitable, stability.windows)
              + (stability.withoutBest.map { money($0) + " USDT" } ?? "—"))
             .font(.caption).foregroundStyle(Palette.detail)
         if let interval = stability.interval {
-            Text("窗口重采样 95% 区间 " + interval.map { money($0) + " USDT" }.joined(separator: " 至 "))
+            Text(l("窗口重采样 95% 区间 ") + interval.map { money($0) + " USDT" }.joined(separator: l(" 至 ")))
                 .font(.caption).foregroundStyle(Palette.detail)
         } else {
-            Text("窗口重采样待满 \(stability.minWindows) 个完成窗口").font(.caption).foregroundStyle(Palette.detail)
+            Text(l("窗口重采样待满 {} 个完成窗口", stability.minWindows)).font(.caption).foregroundStyle(Palette.detail)
         }
-        Text("历史规则对照 · 延迟约 10 秒").font(.subheadline.bold())
+        Text(l("历史规则对照 · 延迟约 10 秒")).font(.subheadline.bold())
         ForEach(rulesToCompare.indices, id: \.self) { index in
             let (key, label) = rulesToCompare[index]
             if let execution = research.filters[key] { results(label, execution.stats) }
         }
     }
 
-    @ViewBuilder
-    private func blindRows(_ blind: WalkState.Research.Blind) -> some View {
-        let states = ["scheduled": "待开跑", "running": "进行中", "settling": "等官方结算", "completed": "已结束"]
-        Text("Gate 盘中前瞻盲测").font(.headline)
-        if let start = blind.start {
-            Text(states[blind.status, default: "待验证"] + " · 开始 " + clock(start)
-                 + " · 已过 \(blind.elapsed ?? 0)/\(blind.targetRounds) 轮")
-                .font(.caption).foregroundStyle(Palette.detail)
-            Text("已配对 \(blind.paired ?? 0) · 待结算或进行中 \(blind.pending ?? 0) · 缺预测 \(blind.missing ?? 0)")
-                .font(.caption).foregroundStyle(Palette.detail)
-            ProgressView(value: Double(blind.elapsed ?? 0), total: Double(blind.targetRounds))
-            if (blind.paired ?? 0) > 0, let comparisons = blind.comparisons {
-                disclosure("规则对照 · 延迟约 10 秒") {
-                    ForEach(rulesToCompare.indices, id: \.self) { index in
-                        let (key, label) = rulesToCompare[index]
-                        if let comparison = comparisons[key] {
-                            results(label + (blind.selection == key ? " · 冻结主方案" : ""), comparison.stats)
-                        }
+    private var rulesToCompare: [(String, String)] { [("current", l("当前规则")), ("skip_congestion", l("跳过粘连")),
+                                  ("avoid_countertrend", l("单边时跳过逆势"))] }
+
+    private func binanceCard(_ event: WalkState.Binance?) -> some View {
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            card {
+                HStack {
+                    Text(l("币安 · BTCUSDT")).font(.headline)
+                    Spacer()
+                    let filter = event?.report?.quantile.map { l(" · 最强 {}%", String(Int(((1 - $0) * 100).rounded()))) } ?? ""
+                    Text(l("10 分钟") + filter).font(.subheadline.bold()).foregroundStyle(Palette.amber)
+                }
+                if let event {
+                    binanceContent(event, now: context.date.timeIntervalSince1970)
+                    if let daily = event.daily, market.error == nil {
+                        binanceDaily(daily)
                     }
-                }
-            }
-        } else {
-            Text("等待足够的训练及校准样本").font(.caption).foregroundStyle(Palette.detail)
-        }
-    }
-
-    private let rulesToCompare = [("current", "当前规则"), ("skip_congestion", "跳过粘连"),
-                                  ("avoid_countertrend", "单边时跳过逆势")]
-
-    private func paperCard(_ paper: WalkState.Paper) -> some View {
-        let stats = paper.stats
-        let settled = stats.trades > 0
-        return card {
-            Text("Gate 盘中模拟").font(.headline)
-            let available = "可用 " + money(paper.cash) + " USDT"
-            let limit = paper.walletCap.map { "上限 \($0) USDT · " } ?? ""
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .top, spacing: 8) {
-                    walletBalance("事件合约钱包", value: paper.equity, detail: limit + available, color: Palette.amber)
-                    walletBalance("资金钱包", value: paper.funds, detail: "累计转入 · 模拟盈利提现", color: Palette.mint)
-                }
-                VStack(spacing: 8) {
-                    walletBalance("事件合约钱包", value: paper.equity, detail: limit + available, color: Palette.amber)
-                    walletBalance("资金钱包", value: paper.funds, detail: "累计转入 · 模拟盈利提现", color: Palette.mint)
-                }
-            }
-            metric("两钱包合计权益", value: money(paper.totalEquity ?? paper.equity) + " USDT")
-            HStack(alignment: .top) {
-                metric("含费净盈亏", value: settled ? money(stats.net) + " USDT" : "—",
-                       color: stats.net < 0 ? Palette.rose : Palette.mint)
-                metric("最大回撤率", value: settled ? percent(stats.drawdownRate) : "—")
-            }
-            Text("已记单 \(paper.entries) · 待结算 \(paper.pending) · 未入场 \(paper.missed) 轮")
-                .font(.caption.monospacedDigit()).foregroundStyle(Palette.detail)
-            if settled {
-                Text("已结算命中 \(stats.hits)/\(stats.trades)")
-                    .font(.caption.monospacedDigit()).foregroundStyle(Palette.detail)
-            }
-            if let entryStatus = paper.entryStatus {
-                Text(entryStatus).font(.footnote.weight(.medium)).foregroundStyle(Palette.amber)
-            }
-            if let updatedAt = paper.checkedAt ?? market.walk?.updatedAt {
-                Text("后台更新 " + clock(updatedAt)).font(.caption.monospacedDigit()).foregroundStyle(Palette.detail)
-            }
-            Divider().overlay(Palette.detail.opacity(0.15))
-            disclosure("资金明细") {
-                HStack(alignment: .top) {
-                    metric("初始本金", value: "\(paper.stake) USDT")
-                    metric("待结算占用", value: money(paper.equity - paper.cash) + " USDT")
-                }
-                metric("补入本金 · \(paper.topupCount) 次", value: money(paper.topups) + " USDT")
-                HStack(alignment: .top) {
-                    metric("盈利合计", value: settled ? money(stats.profit) + " USDT" : "—")
-                    metric("亏损合计", value: settled ? money(-stats.loss) + " USDT" : "—")
-                }
-            }
-            Divider().overlay(Palette.detail.opacity(0.15))
-            disclosure("盈利划转记录") {
-                Text("结算后把超出上限的可用余额划入资金钱包。资金钱包余额独立留存。")
-                    .font(.caption).foregroundStyle(Palette.detail)
-                if let transfers = paper.transfers, !transfers.isEmpty {
-                    ForEach(transfers) { transfer in
+                    if let report = event.report {
+                        Divider()
                         HStack {
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(transfer.reason == "opening" ? "已有余额归集" : "结算后划转")
-                                Text(dateAndTime(transfer.at)).foregroundStyle(Palette.detail)
-                            }
-                            Spacer()
-                            Text("+" + money(transfer.amount) + " USDT").foregroundStyle(Palette.mint)
+                            metric(l("历史回放命中率"), value: scoreLine(report.overall))
+                            metric(l("95% 下限"), value: rate(report.overall.lower))
                         }
-                        .font(.caption.monospacedDigit())
+                        disclosure(l("方向验证与入场条件")) {
+                            Text(l("看涨 ") + scoreLine(report.up) + l(" · 下限 ") + rate(report.up.lower))
+                            Text(l("看跌 ") + scoreLine(report.down) + l(" · 下限 ") + rate(report.down.lower))
+                            Text(l("实时验证 ") + scoreLine(report.forward))
+                            Text(l("样本外时段 ") + dateAndTime(report.testStart) + l(" 至 ") + dateAndTime(report.testEnd) + l("（北京时间）"))
+                            Text(l("校准、历史验证和实时验证的同方向样本各至少 {} 次，且三段命中率的 95% 置信下限均须高于 {}。", report.minimum, report.threshold))
+                        }.font(.caption.monospacedDigit()).foregroundStyle(Palette.detail)
                     }
                 } else {
-                    Text("暂无模拟划转").font(.caption).foregroundStyle(Palette.detail)
+                    Text(l("观望 · 等待币安指数")).foregroundStyle(Palette.detail)
                 }
-            }
-            Divider().overlay(Palette.detail.opacity(0.15))
-            disclosure("成交明细与记单规则") {
-                ForEach(paper.recent) { entry in
-                    let raised = paper.maxStake.map { Decimal($0) } == Decimal(string: entry.cost)
-                    HStack {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(clock(entry.at) + (entry.side == "up" ? " · 看涨" : " · 看跌"))
-                            Text("投入 " + dollars(entry.cost) + " USDT" + (raised ? " · 加码" : ""))
-                            if let topup = Double(entry.topup), topup > 0 {
-                                Text("补入本金 +" + money(topup) + " USDT").foregroundStyle(Palette.amber)
-                            }
-                        }
-                        Spacer()
-                        Text(entry.net.map { money($0) + " USDT" } ?? "待官方结算")
-                    }
-                    .font(.caption.monospacedDigit()).foregroundStyle(Palette.detail)
-                }
-                if let base = paper.minStake, let raised = paper.maxStake {
-                    Text("默认 \(base) USDT，行情有足够波动且报价有优势时加到 \(raised) USDT。无待结算仓位且余额低于 \(base) USDT 时，下一笔记单前补至 10 USDT。")
-                        .font(.caption).foregroundStyle(Palette.detail)
-                }
+                Text(l("短线走势反映过去 1 与 5 分钟的价格变化。指数验证不含实际成交、支付率或收益。"))
+                    .font(.caption).foregroundStyle(Palette.detail)
             }
         }
     }
 
-    private func walletBalance(_ title: String, value: Double?, detail: String, color: Color) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text(title).font(.subheadline.weight(.semibold))
-            Text(value.map { money($0) + " USDT" } ?? "—")
-                .font(.system(.title3, design: .monospaced).weight(.semibold))
-                .foregroundStyle(color)
-            Text(detail).font(.caption2).foregroundStyle(Palette.detail)
+    private func binanceDaily(_ daily: WalkState.Binance.Daily) -> some View {
+        VStack(alignment: .leading, spacing: 7) {
+            HStack {
+                Text(l("今日已发布 · 北京时间"))
+                Spacer()
+                Text(l("{} / {} 次", daily.entries.count, daily.limit))
+                    .foregroundStyle(Palette.amber)
+            }.font(.subheadline.bold().monospacedDigit())
+            ProgressView(value: Double(daily.entries.count), total: Double(daily.limit))
+                .tint(Palette.amber).accessibilityLabel(l("今日入场提示"))
+            ForEach(daily.entries, id: \.referenceAt) { entry in
+                Text(beijingClock(entry.referenceAt) + (entry.side == "up" ? l(" · 看涨") : l(" · 看跌")))
+                    .font(.caption.monospacedDigit()).foregroundStyle(Palette.detail)
+            }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(10)
-        .background(Palette.background, in: RoundedRectangle(cornerRadius: 10))
+    }
+
+    @ViewBuilder
+    private func forecast(_ f: WalkState.Forecast?, now: Double, title: String) -> some View {
+        if let f, now < f.validUntil, f.confidence > 0.5, f.confidence <= 1, ["up","down"].contains(f.side) {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Text(l(title)).foregroundStyle(Palette.detail)
+                    Spacer()
+                    Text(l(f.side == "up" ? "偏涨" : "偏跌") + " " + rate(f.confidence)).bold()
+                }
+                ProgressView(value: f.confidence).tint(Palette.mint)
+                Text(l("仅观察 · 预计到期 {} 北京时间", beijingClock(f.end))).foregroundStyle(Palette.detail)
+            }.font(.caption.monospacedDigit()).padding(12)
+             .background(Palette.detail.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
+        }
+    }
+
+    @ViewBuilder
+    private func binanceContent(_ event: WalkState.Binance, now: Double) -> some View {
+        let fresh = phase == .active && market.error == nil && event.price != nil
+            && (event.at ?? .infinity) <= now + 1 && now < (event.expiresAt ?? 0)
+        let side = fresh && now < (event.referenceAt ?? 0) ? event.direction : nil
+        let idle = event.daily?.entries.isEmpty == false ? l("暂无新入场提示") : l("今日暂无达标机会")
+        HStack {
+            metric(l("指数价格 · USDT"), value: fresh ? event.price.map(quotePrice) ?? "—" : "—", color: Palette.amber)
+            metric(l("短线走势"), value: fresh ? l(event.trend) : "—")
+        }
+        HStack {
+            metric(l("近 1 分钟 · USDT"), value: fresh ? delta(event.change1) : "—")
+            metric(l("近 5 分钟 · USDT"), value: fresh ? delta(event.change5) : "—")
+        }
+        HStack {
+            Text(side == "up" ? l("看涨入场提示") : side == "down" ? l("看跌入场提示") : idle)
+                .font(.title2.bold()).foregroundStyle(side == "up" ? Palette.mint : side == "down" ? Palette.rose : Color.primary)
+            Spacer()
+            if let report = event.report {
+                Text(l("胜率下限 > ") + report.threshold).font(.caption.bold()).foregroundStyle(Palette.amber)
+            }
+        }
+        forecast(fresh ? event.forecast : nil, now: now, title: "同方向历史校准")
+        if let t = event.referenceAt, side != nil {
+            Text(l("参考入场 ") + beijingClock(t) + l(" · 北京时间")).font(.subheadline.monospacedDigit())
+        } else {
+            Text(!fresh && event.at != nil ? l("报价失效，等待新行情") : event.direction == nil ? l(event.reason) : l("参考入场时间已过"))
+                .font(.subheadline)
+        }
+        if fresh, let at = event.at {
+            Text(l("指数更新 ") + clock(at) + l(" · {} 秒前", max(0, Int(now - at))))
+                .font(.caption.monospacedDigit()).foregroundStyle(Palette.detail)
+        }
+    }
+
+    private func rate(_ value: Double?) -> String {
+        guard let value else { return "—" }
+        return value.formatted(.percent.precision(.fractionLength(2)))
+    }
+
+    private func scoreLine(_ score: WalkState.Binance.Score) -> String {
+        score.samples > 0 ? rate(score.accuracy) + " (\(score.hits)/\(score.samples))" : l("暂无样本")
+    }
+
+    private func tapeCard(_ tape: WalkState.Twap?) -> some View {
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            card {
+                Text(l("Gate · BTC 5 分钟 TWAP")).font(.headline)
+                if let tape, tape.start <= context.date.timeIntervalSince1970,
+                   context.date.timeIntervalSince1970 < tape.end {
+                    tapeContent(tape, now: context.date.timeIntervalSince1970)
+                } else {
+                    Text(l("观望 · 等待本轮行情")).foregroundStyle(Palette.detail)
+                }
+                Text(l("盘中两段 15 秒走势、最近两次报价相对目标价的位置与模型方向一致，且校准概率至少 55% 才提示。仅供观察，未验证收益。"))
+                    .font(.caption).foregroundStyle(Palette.detail)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func tapeContent(_ tape: WalkState.Twap, now: Double) -> some View {
+        let fresh = phase == .active && market.error == nil && (tape.at ?? .infinity) <= now
+            && now < (tape.expiresAt ?? 0) && tape.price != nil && tape.target != nil
+        let closing = now >= tape.end - 60
+        let bias = fresh && !closing && (tape.at ?? 0) >= tape.start + 60 ? tape.direction : nil
+        let left = max(0, Int(ceil(tape.end - now)))
+        HStack {
+            Text(clock(tape.start) + " – " + clock(tape.end)).foregroundStyle(Palette.detail)
+            Spacer()
+            Text(String(format: l("剩余 %d:%02d"), left / 60, left % 60)).foregroundStyle(Palette.amber)
+        }.font(.subheadline.monospacedDigit())
+        ProgressView(value: 300 - Double(left), total: 300).tint(Palette.amber)
+        HStack {
+            metric(l("当前 TWAP · USD"), value: fresh ? tape.price.map(quotePrice) ?? "—" : "—", color: Palette.amber)
+            metric(l("目标价 · USD"), value: fresh ? tape.target.map(quotePrice) ?? "—" : "—")
+        }
+        HStack {
+            metric(l("距目标"), value: fresh ? delta(tape.gap) : "—")
+            metric(l("近 15 秒"), value: fresh ? delta(tape.change15) : "—")
+            metric(l("近 30 秒"), value: fresh ? delta(tape.change30) : "—")
+        }
+        Divider()
+        HStack {
+            Text(bias == "up" ? l("偏涨") : bias == "down" ? l("偏跌") : l("观望"))
+                .font(.title2.bold())
+                .foregroundStyle(bias == "up" ? Palette.mint : bias == "down" ? Palette.rose : Color.primary)
+            if bias != nil, let since = tape.since {
+                Text(l("自 ") + clock(since) + l(" 起")).font(.caption.monospacedDigit()).foregroundStyle(Palette.detail)
+            }
+        }
+        forecast(fresh && !closing ? tape.forecast : nil, now: now, title: "TWAP 模型")
+        Text(!fresh && tape.at != nil ? l("报价失效，等待新行情") : closing && fresh ? l("最后 60 秒，仅显示行情") : l(tape.reason))
+            .font(.subheadline)
+        if fresh, let at = tape.at {
+            HStack {
+                Text(l("采集 ") + clock(at) + l(" · {} 秒前", String(Int(now - at)))).foregroundStyle(Palette.detail)
+                Spacer()
+                if let id = tape.eventId, id.range(of: "^[0-9]{1,24}$", options: .regularExpression) != nil,
+                   let url = URL(string: "https://www.gate.com/zh/trade-events/btc-updown-5m?eventId=" + id) {
+                    Link(l("查看本轮 ↗"), destination: url)
+                }
+            }.font(.footnote.monospacedDigit())
+        }
+    }
+
+    private func quotePrice(_ value: Double) -> String {
+        value.formatted(.number.locale(Locale(identifier: "en_US")).precision(.fractionLength(2...4)))
+    }
+
+    private func delta(_ value: Double?) -> String {
+        guard let value else { return "—" }
+        return (value > 0 ? "+" : "") + quotePrice(value)
     }
 
     private func results(_ name: String, _ stats: WalkState.TradeStats) -> some View {
         HStack {
             VStack(alignment: .leading, spacing: 3) {
                 Text(name).font(.subheadline.bold())
-                Text("命中 \(stats.hits)/\(stats.trades) · 回撤 " + money(stats.drawdown))
+                Text(l("命中 {}/{} · 回撤 ", stats.hits, stats.trades) + money(stats.drawdown))
                     .font(.caption.monospacedDigit()).foregroundStyle(Palette.detail)
             }
             Spacer()
@@ -474,17 +562,22 @@ struct DashboardView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(16)
             .background(Palette.panel, in: RoundedRectangle(cornerRadius: 18))
-            .overlay { RoundedRectangle(cornerRadius: 18).strokeBorder(.white.opacity(0.065)) }
+            .overlay { RoundedRectangle(cornerRadius: 18).strokeBorder(Palette.border.opacity(0.35)) }
     }
 
     private func money(_ value: Double) -> String {
         value.formatted(.number.locale(Locale(identifier: "en_US")).precision(.fractionLength(2)))
     }
 
-    private func dollars(_ text: String) -> String { Double(text).map(money) ?? text }
     private func percent(_ value: Double) -> String { value.formatted(.percent.precision(.fractionLength(1))) }
     private func clock(_ time: Double) -> String {
         Date(timeIntervalSince1970: time).formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits).second(.twoDigits))
+    }
+
+    private func beijingClock(_ time: Double) -> String {
+        let style = Date.FormatStyle(timeZone: TimeZone(secondsFromGMT: 8 * 3600) ?? .gmt)
+            .hour(.twoDigits(amPM: .omitted)).minute(.twoDigits).second(.twoDigits)
+        return Date(timeIntervalSince1970: time).formatted(style)
     }
 
     private func dateAndTime(_ time: Double) -> String {
@@ -495,7 +588,10 @@ struct DashboardView: View {
 }
 
 private struct ConnectionSettings: View {
+    @Environment(\.appStrings) private var l
     @Environment(\.dismiss) private var dismiss
+    @AppStorage("displayMode") private var displayMode = "dark"
+    @AppStorage("appLanguage") private var appLanguage = "zh-Hans"
     @State var address: String
     @State var token: String
     let connect: (Server) -> Void
@@ -503,25 +599,38 @@ private struct ConnectionSettings: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Mac 信号台") {
-                    TextField("http://Mac 的内网地址:18766", text: $address)
+                Section(l("外观与语言")) {
+                    Picker(l("显示模式"), selection: $displayMode) {
+                        Text(l("跟随系统")).tag("system")
+                        Text(l("浅色")).tag("light")
+                        Text(l("深色")).tag("dark")
+                    }
+                    Picker(l("语言"), selection: $appLanguage) {
+                        Text(verbatim: "简体中文").tag("zh-Hans")
+                        Text(verbatim: "English").tag("en")
+                        Text(verbatim: "日本語").tag("ja")
+                        Text(verbatim: "한국어").tag("ko")
+                    }
+                }
+                Section(l("Mac 信号台")) {
+                    TextField(l("http://Mac 的内网地址:18766"), text: $address)
                         .autocorrectionDisabled().textInputAutocapitalization(.never).keyboardType(.URL)
-                    SecureField("配对码", text: $token)
+                    SecureField(l("配对码"), text: $token)
                         .autocorrectionDisabled().textInputAutocapitalization(.never)
                 }
                 Section {
-                    Button("连接") {
+                    Button(l("连接")) {
                         if let server = Server(address: address, token: token) { connect(server) }
                     }
                     .disabled(Server(address: address, token: token) == nil)
                 }
                 Section {
-                    Text("同一 Wi-Fi 下使用 Mac 的内网地址。首次连接时，请允许访问本地网络。")
+                    Text(l("同一 Wi-Fi 下使用 Mac 的内网地址。首次连接时，请允许访问本地网络。"))
                 }
             }
-            .navigationTitle("连接设置")
+            .navigationTitle(l("设置"))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("关闭") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(l("关闭")) { dismiss() } } }
         }
     }
 }

@@ -9,6 +9,7 @@ from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
 
+from .storage import DEFAULT_GATE_DB
 from .gate_samples import GateSamples, fetch_data, identifier
 from .gate_twap import LOCAL_ZONE, PERIOD, GateHistory, decimal, stored
 from .market import FeedError
@@ -106,7 +107,7 @@ def replay(rows, official):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--hours", type=int, default=48)
-    parser.add_argument("--db", type=Path, default=Path(__file__).parent / "data/btc-index.gate.sqlite3")
+    parser.add_argument("--db", type=Path, default=DEFAULT_GATE_DB)
     args = parser.parse_args()
     if not 12 <= args.hours <= 168:
         parser.error("--hours 须在 12 至 168 之间")

@@ -1,0 +1,431 @@
+{
+  "start": 1795046400,
+  "train_end": 1796169600,
+  "calibration_end": 1796428800,
+  "development_end": 1796688000,
+  "universe": [
+    "ADA",
+    "LINK",
+    "ORCL",
+    "INTC"
+  ],
+  "counts": {
+    "volume_conflicts": 0,
+    "bars": 21888,
+    "book_seconds": 6566400,
+    "setup": 2505,
+    "breakout": 1382,
+    "pullback": 812,
+    "reclaim": 311,
+    "confirmed": 349,
+    "fresh_entry": 319,
+    "labels": 236
+  },
+  "selection_candidates": 46,
+  "results": [
+    {
+      "mode": "split",
+      "family": "ridge",
+      "expanding": false,
+      "calibration": {
+        "breakout": {
+          "train": 93,
+          "calibration": 24,
+          "slope": 0.0,
+          "issue": "校准后预测无区分度"
+        },
+        "pullback": {
+          "train": 57,
+          "calibration": 9,
+          "issue": "校准成交不足20笔"
+        },
+        "reclaim": {
+          "train": 20,
+          "calibration": 3,
+          "issue": "校准成交不足20笔"
+        }
+      },
+      "status": "校准未通过"
+    },
+    {
+      "mode": "split",
+      "family": "lightgbm",
+      "expanding": false,
+      "calibration": {
+        "breakout": {
+          "train": 93,
+          "calibration": 24,
+          "slope": 0.0,
+          "issue": "校准后预测无区分度"
+        },
+        "pullback": {
+          "train": 57,
+          "calibration": 9,
+          "issue": "校准成交不足20笔"
+        },
+        "reclaim": {
+          "train": 20,
+          "calibration": 3,
+          "issue": "校准成交不足20笔"
+        }
+      },
+      "status": "校准未通过"
+    },
+    {
+      "mode": "fixed",
+      "family": "ridge",
+      "expanding": false,
+      "calibration": {
+        "breakout": {
+          "train": 93,
+          "calibration": 24,
+          "slope": 0.0,
+          "issue": "校准后预测无区分度"
+        },
+        "pullback": {
+          "train": 57,
+          "calibration": 9,
+          "issue": "校准成交不足20笔"
+        },
+        "reclaim": {
+          "train": 20,
+          "calibration": 3,
+          "issue": "校准成交不足20笔"
+        }
+      },
+      "status": "校准未通过"
+    },
+    {
+      "mode": "fixed",
+      "family": "lightgbm",
+      "expanding": false,
+      "calibration": {
+        "breakout": {
+          "train": 93,
+          "calibration": 24,
+          "slope": 0.18994091961834622,
+          "issue": null
+        },
+        "pullback": {
+          "train": 57,
+          "calibration": 9,
+          "issue": "校准成交不足20笔"
+        },
+        "reclaim": {
+          "train": 20,
+          "calibration": 3,
+          "issue": "校准成交不足20笔"
+        }
+      },
+      "selection": {
+        "trades": 0,
+        "wins": 0,
+        "fees": 0,
+        "net": 0,
+        "pf": null,
+        "drawdown": 0.0,
+        "skips": {},
+        "gaps": 0,
+        "candidates": 46,
+        "positive": 0,
+        "stress_net": 0,
+        "stress_trades": 0,
+        "stress_gaps": 0
+      },
+      "status": "选型无成交"
+    },
+    {
+      "mode": "adaptive",
+      "family": "ridge",
+      "expanding": false,
+      "calibration": {
+        "breakout": {
+          "train": 93,
+          "calibration": 24,
+          "slope": 0.0,
+          "issue": "校准后预测无区分度"
+        },
+        "pullback": {
+          "train": 57,
+          "calibration": 9,
+          "issue": "校准成交不足20笔"
+        },
+        "reclaim": {
+          "train": 20,
+          "calibration": 3,
+          "issue": "校准成交不足20笔"
+        }
+      },
+      "status": "校准未通过"
+    },
+    {
+      "mode": "adaptive",
+      "family": "lightgbm",
+      "expanding": false,
+      "calibration": {
+        "breakout": {
+          "train": 93,
+          "calibration": 24,
+          "slope": 0.0,
+          "issue": "校准后预测无区分度"
+        },
+        "pullback": {
+          "train": 57,
+          "calibration": 9,
+          "issue": "校准成交不足20笔"
+        },
+        "reclaim": {
+          "train": 20,
+          "calibration": 3,
+          "issue": "校准成交不足20笔"
+        }
+      },
+      "status": "校准未通过"
+    },
+    {
+      "mode": "split",
+      "family": "ridge",
+      "expanding": true,
+      "calibration": {
+        "breakout": {
+          "train": 93,
+          "calibration": 67,
+          "slope": 0.32151959888916276,
+          "issue": null
+        },
+        "pullback": {
+          "train": 57,
+          "calibration": 38,
+          "slope": 0.14263786525707817,
+          "issue": null
+        },
+        "reclaim": {
+          "train": 20,
+          "calibration": 10,
+          "issue": "校准成交不足20笔"
+        }
+      },
+      "selection": {
+        "trades": 0,
+        "wins": 0,
+        "fees": 0,
+        "net": 0,
+        "pf": null,
+        "drawdown": 0.0,
+        "skips": {},
+        "gaps": 0,
+        "candidates": 46,
+        "positive": 0,
+        "stress_net": 0,
+        "stress_trades": 0,
+        "stress_gaps": 0
+      },
+      "status": "选型无成交"
+    },
+    {
+      "mode": "split",
+      "family": "lightgbm",
+      "expanding": true,
+      "calibration": {
+        "breakout": {
+          "train": 93,
+          "calibration": 67,
+          "slope": 0.2646320591274952,
+          "issue": null
+        },
+        "pullback": {
+          "train": 57,
+          "calibration": 38,
+          "slope": 0.5065465377928907,
+          "issue": null
+        },
+        "reclaim": {
+          "train": 20,
+          "calibration": 10,
+          "issue": "校准成交不足20笔"
+        }
+      },
+      "selection": {
+        "trades": 1,
+        "wins": 0,
+        "fees": 0.12255295,
+        "net": -1.0076529499999651,
+        "pf": 0.0,
+        "drawdown": 0.0010848733846223757,
+        "skips": {},
+        "gaps": 0,
+        "candidates": 46,
+        "positive": 1,
+        "stress_net": -1.1135560000000169,
+        "stress_trades": 1,
+        "stress_gaps": 0
+      },
+      "status": "选型收益未通过"
+    },
+    {
+      "mode": "fixed",
+      "family": "ridge",
+      "expanding": true,
+      "calibration": {
+        "breakout": {
+          "train": 93,
+          "calibration": 67,
+          "slope": 0.3954088016657263,
+          "issue": null
+        },
+        "pullback": {
+          "train": 57,
+          "calibration": 38,
+          "slope": 0.13917353888999948,
+          "issue": null
+        },
+        "reclaim": {
+          "train": 20,
+          "calibration": 10,
+          "issue": "校准成交不足20笔"
+        }
+      },
+      "selection": {
+        "trades": 0,
+        "wins": 0,
+        "fees": 0,
+        "net": 0,
+        "pf": null,
+        "drawdown": 0.0,
+        "skips": {},
+        "gaps": 0,
+        "candidates": 46,
+        "positive": 0,
+        "stress_net": 0,
+        "stress_trades": 0,
+        "stress_gaps": 0
+      },
+      "status": "选型无成交"
+    },
+    {
+      "mode": "fixed",
+      "family": "lightgbm",
+      "expanding": true,
+      "calibration": {
+        "breakout": {
+          "train": 93,
+          "calibration": 67,
+          "slope": 0.34005714816635024,
+          "issue": null
+        },
+        "pullback": {
+          "train": 57,
+          "calibration": 38,
+          "slope": 0.6843397069361395,
+          "issue": null
+        },
+        "reclaim": {
+          "train": 20,
+          "calibration": 10,
+          "issue": "校准成交不足20笔"
+        }
+      },
+      "selection": {
+        "trades": 2,
+        "wins": 0,
+        "fees": 0.27272850000000004,
+        "net": -1.8617285000000265,
+        "pf": 0.0,
+        "drawdown": 0.0019063941869538192,
+        "skips": {
+          "size": 1
+        },
+        "gaps": 0,
+        "candidates": 46,
+        "positive": 3,
+        "stress_net": -2.176405000000045,
+        "stress_trades": 2,
+        "stress_gaps": 0
+      },
+      "status": "选型收益未通过"
+    },
+    {
+      "mode": "adaptive",
+      "family": "ridge",
+      "expanding": true,
+      "calibration": {
+        "breakout": {
+          "train": 93,
+          "calibration": 67,
+          "slope": 0.0,
+          "issue": "校准后预测无区分度"
+        },
+        "pullback": {
+          "train": 57,
+          "calibration": 38,
+          "slope": 0.4330449710219596,
+          "issue": null
+        },
+        "reclaim": {
+          "train": 20,
+          "calibration": 10,
+          "issue": "校准成交不足20笔"
+        }
+      },
+      "selection": {
+        "trades": 0,
+        "wins": 0,
+        "fees": 0,
+        "net": 0,
+        "pf": null,
+        "drawdown": 0.0,
+        "skips": {},
+        "gaps": 0,
+        "candidates": 46,
+        "positive": 0,
+        "stress_net": 0,
+        "stress_trades": 0,
+        "stress_gaps": 0
+      },
+      "status": "选型无成交"
+    },
+    {
+      "mode": "adaptive",
+      "family": "lightgbm",
+      "expanding": true,
+      "calibration": {
+        "breakout": {
+          "train": 93,
+          "calibration": 67,
+          "slope": 0.11148612002172953,
+          "issue": null
+        },
+        "pullback": {
+          "train": 57,
+          "calibration": 38,
+          "slope": 0.42857525664629803,
+          "issue": null
+        },
+        "reclaim": {
+          "train": 20,
+          "calibration": 10,
+          "issue": "校准成交不足20笔"
+        }
+      },
+      "selection": {
+        "trades": 0,
+        "wins": 0,
+        "fees": 0,
+        "net": 0,
+        "pf": null,
+        "drawdown": 0.0,
+        "skips": {},
+        "gaps": 0,
+        "candidates": 46,
+        "positive": 0,
+        "stress_net": 0,
+        "stress_trades": 0,
+        "stress_gaps": 0
+      },
+      "status": "选型无成交"
+    }
+  ],
+  "independent_trades_required": 300,
+  "independent_test_run": false,
+  "seconds": 4.61
+}

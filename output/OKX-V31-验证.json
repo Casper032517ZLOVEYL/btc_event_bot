@@ -1,0 +1,1748 @@
+[
+  {
+    "report": {
+      "train": 10194,
+      "calibration": 1788,
+      "selection_count": 3195,
+      "selection": {
+        "ridge-fixed": {
+          "trades": 13,
+          "wins": 3,
+          "net": -16.5334706499998,
+          "pf": 0.09720442863636072,
+          "drawdown": 0.018742772762913362,
+          "candidates": 3195,
+          "positive_ev": 20,
+          "forecast_mean_r": -0.46910954066041655,
+          "forecast_max_r": 0.10366512307447145,
+          "actual_mean_r": -0.45309796041572653,
+          "mae_r": 0.8578095546832416,
+          "stress_net": -19.701816799999847,
+          "stress_trades": 13,
+          "category_counts": {
+            "trend": 2344,
+            "reversion": 518,
+            "pullback": 333
+          },
+          "by_style": {
+            "trend": {
+              "trades": 8,
+              "wins": 1,
+              "net": -11.331968499999993
+            },
+            "pullback": {
+              "trades": 5,
+              "wins": 2,
+              "net": -5.201502149999951
+            },
+            "reversion": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            }
+          }
+        },
+        "lightgbm-fixed": {
+          "trades": 0,
+          "wins": 0,
+          "net": 0,
+          "pf": null,
+          "drawdown": 0.0,
+          "candidates": 3195,
+          "positive_ev": 0,
+          "forecast_mean_r": -0.49457312925909575,
+          "forecast_max_r": -0.06040372853869313,
+          "actual_mean_r": -0.45309796041572653,
+          "mae_r": 0.8552352910286575,
+          "stress_net": 0,
+          "stress_trades": 0,
+          "category_counts": {
+            "trend": 2344,
+            "reversion": 518,
+            "pullback": 333
+          },
+          "by_style": {
+            "trend": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            },
+            "pullback": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            },
+            "reversion": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            }
+          }
+        },
+        "ridge-trailing": {
+          "trades": 12,
+          "wins": 2,
+          "net": -17.577433499999984,
+          "pf": 0.06280797341519792,
+          "drawdown": 0.019164614977242866,
+          "candidates": 3195,
+          "positive_ev": 17,
+          "forecast_mean_r": -0.4729841937355923,
+          "forecast_max_r": 0.08497173101304611,
+          "actual_mean_r": -0.4513727149702463,
+          "mae_r": 0.8150519145019619,
+          "stress_net": -20.4491830999998,
+          "stress_trades": 12,
+          "category_counts": {
+            "trend": 2344,
+            "reversion": 518,
+            "pullback": 333
+          },
+          "by_style": {
+            "trend": {
+              "trades": 6,
+              "wins": 0,
+              "net": -10.52197485000001
+            },
+            "pullback": {
+              "trades": 6,
+              "wins": 2,
+              "net": -7.055458650000008
+            },
+            "reversion": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            }
+          }
+        },
+        "lightgbm-trailing": {
+          "trades": 0,
+          "wins": 0,
+          "net": 0,
+          "pf": null,
+          "drawdown": 0.0,
+          "candidates": 3195,
+          "positive_ev": 0,
+          "forecast_mean_r": -0.4937539444702749,
+          "forecast_max_r": -0.05128158238782814,
+          "actual_mean_r": -0.4513727149702463,
+          "mae_r": 0.81408945131841,
+          "stress_net": 0,
+          "stress_trades": 0,
+          "category_counts": {
+            "trend": 2344,
+            "reversion": 518,
+            "pullback": 333
+          },
+          "by_style": {
+            "trend": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            },
+            "pullback": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            },
+            "reversion": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            }
+          }
+        },
+        "ridge-split": {
+          "trades": 10,
+          "wins": 1,
+          "net": -15.29465904999995,
+          "pf": 0.06111673326507313,
+          "drawdown": 0.01619972588655616,
+          "candidates": 3195,
+          "positive_ev": 14,
+          "forecast_mean_r": -0.47053383669654664,
+          "forecast_max_r": 0.07052275104051159,
+          "actual_mean_r": -0.45639228081629446,
+          "mae_r": 0.808724588571213,
+          "stress_net": -17.686111299999993,
+          "stress_trades": 10,
+          "category_counts": {
+            "trend": 2344,
+            "reversion": 518,
+            "pullback": 333
+          },
+          "by_style": {
+            "trend": {
+              "trades": 5,
+              "wins": 0,
+              "net": -8.0485076
+            },
+            "pullback": {
+              "trades": 5,
+              "wins": 1,
+              "net": -7.246151449999997
+            },
+            "reversion": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            }
+          }
+        },
+        "lightgbm-split": {
+          "trades": 0,
+          "wins": 0,
+          "net": 0,
+          "pf": null,
+          "drawdown": 0.0,
+          "candidates": 3195,
+          "positive_ev": 0,
+          "forecast_mean_r": -0.48544453303695273,
+          "forecast_max_r": -0.021008708630390005,
+          "actual_mean_r": -0.45639228081629446,
+          "mae_r": 0.8085092875611297,
+          "stress_net": 0,
+          "stress_trades": 0,
+          "category_counts": {
+            "trend": 2344,
+            "reversion": 518,
+            "pullback": 333
+          },
+          "by_style": {
+            "trend": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            },
+            "pullback": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            },
+            "reversion": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            }
+          }
+        }
+      },
+      "choice": "ridge-split",
+      "cutoff": 1792800000,
+      "plan": "16c3b06635c4c83db9ac0ef91810266089952112e85ccde7fa9637526714541f",
+      "version": 3,
+      "bars": {
+        "BTC": 8064,
+        "ETH": 8064,
+        "SOL": 8064,
+        "XRP": 8064,
+        "BNB": 8064,
+        "DOGE": 8064,
+        "ADA": 8064,
+        "LINK": 8064,
+        "AVAX": 8064,
+        "SUI": 8064,
+        "LTC": 8064,
+        "TRX": 8064,
+        "SNDK": 8064,
+        "INTC": 8064,
+        "GOOGL": 8064,
+        "SOXL": 8064,
+        "MU": 8064,
+        "ORCL": 8064,
+        "NVDA": 8064,
+        "AMD": 8064,
+        "TSLA": 8064,
+        "AAPL": 8064
+      },
+      "windows": [
+        {
+          "start": 1792022400,
+          "end": 1792281600,
+          "trades": 11,
+          "wins": 5,
+          "net": -6.226137899999799,
+          "pf": 0.4848637311483128,
+          "drawdown": 0.00850442701733689,
+          "candidates": 2692,
+          "positive_ev": 17,
+          "forecast_mean_r": -0.47150217932839694,
+          "forecast_max_r": 0.0678931673724818,
+          "actual_mean_r": -0.4895630221808276,
+          "mae_r": 0.8233110907570472,
+          "stress_net": -8.711387800000011,
+          "stress_trades": 11,
+          "category_counts": {
+            "trend": 1962,
+            "reversion": 447,
+            "pullback": 283
+          },
+          "by_style": {
+            "trend": {
+              "trades": 5,
+              "wins": 2,
+              "net": -4.647379399999941
+            },
+            "pullback": {
+              "trades": 6,
+              "wins": 3,
+              "net": -1.5787585000000215
+            },
+            "reversion": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            }
+          }
+        },
+        {
+          "start": 1792281600,
+          "end": 1792540800,
+          "trades": 3,
+          "wins": 2,
+          "net": -0.025782660000004398,
+          "pf": 0.9896201608338596,
+          "drawdown": 0.00297884211983368,
+          "candidates": 3111,
+          "positive_ev": 3,
+          "forecast_mean_r": -0.49250258615485604,
+          "forecast_max_r": 0.008284542323916344,
+          "actual_mean_r": -0.41956070792116434,
+          "mae_r": 0.8296474417245295,
+          "stress_net": -0.7934485800000175,
+          "stress_trades": 3,
+          "category_counts": {
+            "reversion": 562,
+            "trend": 2198,
+            "pullback": 351
+          },
+          "by_style": {
+            "trend": {
+              "trades": 1,
+              "wins": 0,
+              "net": -2.483917099999999
+            },
+            "pullback": {
+              "trades": 2,
+              "wins": 2,
+              "net": 2.458134439999973
+            },
+            "reversion": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            }
+          }
+        },
+        {
+          "start": 1792540800,
+          "end": 1792800000,
+          "trades": 9,
+          "wins": 5,
+          "net": 1.3286078999999518,
+          "pf": 1.1842438778693047,
+          "drawdown": 0.006131377300000018,
+          "candidates": 3044,
+          "positive_ev": 14,
+          "forecast_mean_r": -0.47977750042407336,
+          "forecast_max_r": 0.043456983091490875,
+          "actual_mean_r": -0.49487082129541127,
+          "mae_r": 0.7984901033121156,
+          "stress_net": -0.8788930700000037,
+          "stress_trades": 9,
+          "category_counts": {
+            "pullback": 357,
+            "trend": 2107,
+            "reversion": 580
+          },
+          "by_style": {
+            "trend": {
+              "trades": 1,
+              "wins": 1,
+              "net": 1.0797600000000176
+            },
+            "pullback": {
+              "trades": 8,
+              "wins": 4,
+              "net": 0.24884789999997226
+            },
+            "reversion": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            }
+          }
+        }
+      ],
+      "trades": 23,
+      "wins": 12,
+      "net": -4.87214168999958,
+      "pf": 0.7756212969567086,
+      "drawdown": 0.013345474531512802,
+      "candidates": 8847,
+      "positive_ev": 34,
+      "forecast_mean_r": -0.4817341611360552,
+      "forecast_max_r": 0.0678931673724818,
+      "actual_mean_r": -0.4667733466798646,
+      "mae_r": 0.816999041709626,
+      "stress_net": -10.317745280000054,
+      "stress_trades": 23,
+      "category_counts": {
+        "trend": 6267,
+        "reversion": 1589,
+        "pullback": 991
+      },
+      "by_style": {
+        "trend": {
+          "trades": 7,
+          "wins": 3,
+          "net": -6.039478649999921
+        },
+        "pullback": {
+          "trades": 16,
+          "wins": 9,
+          "net": 1.1673369599999246
+        },
+        "reversion": {
+          "trades": 0,
+          "wins": 0,
+          "net": 0
+        }
+      },
+      "passed": false
+    },
+    "attribution": {
+      "all": {
+        "n": 8847,
+        "win": 0.3643042839380581,
+        "forecast": -0.48173416113605527,
+        "price": -0.01543240193953109,
+        "fees": 0.31652728488970505,
+        "execution": 0.1348136598506285,
+        "net": -0.4667733466798646
+      },
+      "top10": {
+        "n": 884,
+        "win": 0.416289592760181,
+        "forecast": -0.14461278757130247,
+        "price": -0.06304219342179446,
+        "fees": 0.13113216892300958,
+        "execution": 0.04738512367595592,
+        "net": -0.24155948602075997
+      },
+      "trend": {
+        "n": 6267,
+        "win": 0.35471517472474867,
+        "forecast": -0.49089192039292223,
+        "price": -0.04356832030529818,
+        "fees": 0.312287412336631,
+        "execution": 0.13214739001279768,
+        "net": -0.48800312265472684
+      },
+      "pullback": {
+        "n": 991,
+        "win": 0.3773965691220989,
+        "forecast": -0.4083612673071459,
+        "price": 0.018845596025287202,
+        "fees": 0.30855756406731105,
+        "execution": 0.13044117396678193,
+        "net": -0.42015314200880577
+      },
+      "reversion": {
+        "n": 1589,
+        "win": 0.39395846444304594,
+        "forecast": -0.4913759865115519,
+        "price": 0.07415746868043584,
+        "fees": 0.33821971700116354,
+        "execution": 0.14805635751241422,
+        "net": -0.4121186058331419
+      }
+    },
+    "trades": [
+      {
+        "symbol": "SOXL",
+        "side": -1,
+        "opened": 1792034400,
+        "closed": 1792036200,
+        "entry": 104.73,
+        "exit": 104.39,
+        "reason": "持仓超时",
+        "qty": 2.05,
+        "fees": 0.21434799999999998,
+        "net": 0.48265200000000696,
+        "style": "pullback",
+        "forecast_r": 0.06160262435245306
+      },
+      {
+        "symbol": "SOXL",
+        "side": 1,
+        "opened": 1792040100,
+        "closed": 1792041300,
+        "entry": 107.95,
+        "exit": 106.68,
+        "reason": "止损",
+        "qty": 1.81,
+        "fees": 0.19424015,
+        "net": -2.4929401499999932,
+        "style": "trend",
+        "forecast_r": 0.006859693708240744
+      },
+      {
+        "symbol": "SOXL",
+        "side": -1,
+        "opened": 1792043400,
+        "closed": 1792044300,
+        "entry": 104.4,
+        "exit": 105.61,
+        "reason": "止损",
+        "qty": 1.8900000000000001,
+        "fees": 0.19845945,
+        "net": -2.4853594499999883,
+        "style": "trend",
+        "forecast_r": 0.01199344281446052
+      },
+      {
+        "symbol": "AMD",
+        "side": -1,
+        "opened": 1792072200,
+        "closed": 1792073100,
+        "entry": 540.54,
+        "exit": 537.05,
+        "reason": "止损",
+        "qty": 0.36,
+        "fees": 0.1937196,
+        "net": 1.5558803999999844,
+        "style": "pullback",
+        "forecast_r": 0.03269048492503662
+      },
+      {
+        "symbol": "ORCL",
+        "side": 1,
+        "opened": 1792076100,
+        "closed": 1792077900,
+        "entry": 131.38,
+        "exit": 133.4,
+        "reason": "持仓超时",
+        "qty": 1.62,
+        "fees": 0.21420450000000002,
+        "net": 2.5235955000000194,
+        "style": "trend",
+        "forecast_r": 0.005149403419140108
+      },
+      {
+        "symbol": "SNDK",
+        "side": 1,
+        "opened": 1792080000,
+        "closed": 1792081800,
+        "entry": 1371.3500000000001,
+        "exit": 1357.1100000000001,
+        "reason": "止损",
+        "qty": 0.16,
+        "fees": 0.21827680000000002,
+        "net": -2.4966768000000013,
+        "style": "trend",
+        "forecast_r": 0.010789905981696213
+      },
+      {
+        "symbol": "SOXL",
+        "side": 1,
+        "opened": 1792124400,
+        "closed": 1792126200,
+        "entry": 107.56,
+        "exit": 108.16,
+        "reason": "持仓超时",
+        "qty": 2.02,
+        "fees": 0.2178772,
+        "net": 0.9941227999999884,
+        "style": "pullback",
+        "forecast_r": 0.05425169114898515
+      },
+      {
+        "symbol": "SOXL",
+        "side": -1,
+        "opened": 1792133700,
+        "closed": 1792134300,
+        "entry": 106.35000000000001,
+        "exit": 107.29,
+        "reason": "止损",
+        "qty": 2.38,
+        "fees": 0.2542316,
+        "net": -2.491431599999994,
+        "style": "pullback",
+        "forecast_r": 0.010843890781032817
+      },
+      {
+        "symbol": "SNDK",
+        "side": -1,
+        "opened": 1792273800,
+        "closed": 1792275600,
+        "entry": 1250.06,
+        "exit": 1258.54,
+        "reason": "持仓超时",
+        "qty": 0.132,
+        "fees": 0.1655676,
+        "net": -1.2849276000000023,
+        "style": "pullback",
+        "forecast_r": 0.006127896952372092
+      },
+      {
+        "symbol": "INTC",
+        "side": -1,
+        "opened": 1792274700,
+        "closed": 1792276500,
+        "entry": 87.49,
+        "exit": 87.8,
+        "reason": "持仓超时",
+        "qty": 2.1,
+        "fees": 0.1840545,
+        "net": -0.8350545000000048,
+        "style": "pullback",
+        "forecast_r": 0.0219861811831909
+      },
+      {
+        "symbol": "SNDK",
+        "side": -1,
+        "opened": 1792275600,
+        "closed": 1792277400,
+        "entry": 1258.3600000000001,
+        "exit": 1254.34,
+        "reason": "持仓超时",
+        "qty": 0.11,
+        "fees": 0.13819849999999997,
+        "net": 0.304001500000023,
+        "style": "trend",
+        "forecast_r": 0.022732843822652116
+      },
+      {
+        "symbol": "SOXL",
+        "side": 1,
+        "opened": 1792375200,
+        "closed": 1792376700,
+        "entry": 99.25,
+        "exit": 99.27,
+        "reason": "止损",
+        "qty": 2.56,
+        "fees": 0.25462399999999996,
+        "net": 0.8333759999999927,
+        "style": "pullback",
+        "forecast_r": 0.008284542323916344
+      },
+      {
+        "symbol": "SNDK",
+        "side": 1,
+        "opened": 1792422300,
+        "closed": 1792424100,
+        "entry": 1390.8500000000001,
+        "exit": 1400.14,
+        "reason": "持仓超时",
+        "qty": 0.158,
+        "fees": 0.220673465,
+        "net": 1.6176565349999805,
+        "style": "pullback",
+        "forecast_r": 0.0062483127429203145
+      },
+      {
+        "symbol": "SOXL",
+        "side": -1,
+        "opened": 1792459500,
+        "closed": 1792460100,
+        "entry": 95.23,
+        "exit": 96.34,
+        "reason": "止损",
+        "qty": 2.05,
+        "fees": 0.19635924999999999,
+        "net": -2.4718592499999987,
+        "style": "trend",
+        "forecast_r": 0.0025402737838379763
+      },
+      {
+        "symbol": "SNDK",
+        "side": -1,
+        "opened": 1792591800,
+        "closed": 1792593600,
+        "entry": 1359.65,
+        "exit": 1371.75,
+        "reason": "持仓超时",
+        "qty": 0.105,
+        "fees": 0.1433985,
+        "net": -1.4138984999999904,
+        "style": "pullback",
+        "forecast_r": 0.043456983091490875
+      },
+      {
+        "symbol": "MU",
+        "side": -1,
+        "opened": 1792591800,
+        "closed": 1792593600,
+        "entry": 906.0600000000001,
+        "exit": 909.0600000000001,
+        "reason": "持仓超时",
+        "qty": 0.22,
+        "fees": 0.1996632,
+        "net": -0.8596632000000001,
+        "style": "pullback",
+        "forecast_r": 0.013218740680217278
+      },
+      {
+        "symbol": "TSLA",
+        "side": -1,
+        "opened": 1792621500,
+        "closed": 1792623300,
+        "entry": 377.97,
+        "exit": 375.63,
+        "reason": "持仓超时",
+        "qty": 0.55,
+        "fees": 0.20724000000000004,
+        "net": 1.0797600000000176,
+        "style": "trend",
+        "forecast_r": 0.003681338746348517
+      },
+      {
+        "symbol": "TSLA",
+        "side": 1,
+        "opened": 1792680300,
+        "closed": 1792681800,
+        "entry": 386.92,
+        "exit": 382.72,
+        "reason": "止损",
+        "qty": 0.53,
+        "fees": 0.20395460000000004,
+        "net": -2.429954599999994,
+        "style": "pullback",
+        "forecast_r": 0.0017434939696799323
+      },
+      {
+        "symbol": "SOXL",
+        "side": -1,
+        "opened": 1792703100,
+        "closed": 1792703700,
+        "entry": 81.19,
+        "exit": 82.07000000000001,
+        "reason": "止损",
+        "qty": 2.5500000000000003,
+        "fees": 0.2081565,
+        "net": -2.452156500000025,
+        "style": "pullback",
+        "forecast_r": 0.039648525819108105
+      },
+      {
+        "symbol": "MU",
+        "side": 1,
+        "opened": 1792718400,
+        "closed": 1792720200,
+        "entry": 856.88,
+        "exit": 863.38,
+        "reason": "持仓超时",
+        "qty": 0.3,
+        "fees": 0.258081,
+        "net": 1.775919000000009,
+        "style": "pullback",
+        "forecast_r": 0.018884489568535445
+      },
+      {
+        "symbol": "SNDK",
+        "side": 1,
+        "opened": 1792718700,
+        "closed": 1792720500,
+        "entry": 1258.14,
+        "exit": 1261.31,
+        "reason": "止损",
+        "qty": 0.198,
+        "fees": 0.249809175,
+        "net": 1.1451008249999695,
+        "style": "pullback",
+        "forecast_r": 0.007054170689501149
+      },
+      {
+        "symbol": "SOXL",
+        "side": 1,
+        "opened": 1792735500,
+        "closed": 1792736700,
+        "entry": 85.67,
+        "exit": 87.32000000000001,
+        "reason": "止盈",
+        "qty": 2.65,
+        "fees": 0.22866395,
+        "net": 3.0482360499999985,
+        "style": "pullback",
+        "forecast_r": 0.0064442935337279406
+      },
+      {
+        "symbol": "MU",
+        "side": 1,
+        "opened": 1792765500,
+        "closed": 1792767300,
+        "entry": 883.38,
+        "exit": 888.8000000000001,
+        "reason": "持仓超时",
+        "qty": 0.23,
+        "fees": 0.20402015,
+        "net": 1.4814798500000053,
+        "style": "pullback",
+        "forecast_r": 0.00011759163833918729
+      }
+    ]
+  },
+  {
+    "report": {
+      "train": 12673,
+      "calibration": 2217,
+      "selection_count": 3272,
+      "selection": {
+        "ridge-fixed": {
+          "trades": 0,
+          "wins": 0,
+          "net": 0,
+          "pf": null,
+          "drawdown": 0.0,
+          "candidates": 3272,
+          "positive_ev": 0,
+          "forecast_mean_r": -0.4499018652059496,
+          "forecast_max_r": -0.07350264384348215,
+          "actual_mean_r": -0.422659994262037,
+          "mae_r": 0.8442993373519164,
+          "stress_net": 0,
+          "stress_trades": 0,
+          "category_counts": {
+            "trend": 2421,
+            "pullback": 383,
+            "reversion": 468
+          },
+          "by_style": {
+            "trend": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            },
+            "pullback": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            },
+            "reversion": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            }
+          }
+        },
+        "lightgbm-fixed": {
+          "trades": 0,
+          "wins": 0,
+          "net": 0,
+          "pf": null,
+          "drawdown": 0.0,
+          "candidates": 3272,
+          "positive_ev": 0,
+          "forecast_mean_r": -0.45046965599505245,
+          "forecast_max_r": -4.731188197668046e-05,
+          "actual_mean_r": -0.422659994262037,
+          "mae_r": 0.843842005736457,
+          "stress_net": 0,
+          "stress_trades": 0,
+          "category_counts": {
+            "trend": 2421,
+            "pullback": 383,
+            "reversion": 468
+          },
+          "by_style": {
+            "trend": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            },
+            "pullback": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            },
+            "reversion": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            }
+          }
+        },
+        "ridge-trailing": {
+          "trades": 0,
+          "wins": 0,
+          "net": 0,
+          "pf": null,
+          "drawdown": 0.0,
+          "candidates": 3272,
+          "positive_ev": 0,
+          "forecast_mean_r": -0.4531564019789126,
+          "forecast_max_r": -0.12477496905060645,
+          "actual_mean_r": -0.4309347429677615,
+          "mae_r": 0.7884445483027125,
+          "stress_net": 0,
+          "stress_trades": 0,
+          "category_counts": {
+            "trend": 2421,
+            "pullback": 383,
+            "reversion": 468
+          },
+          "by_style": {
+            "trend": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            },
+            "pullback": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            },
+            "reversion": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            }
+          }
+        },
+        "lightgbm-trailing": {
+          "trades": 0,
+          "wins": 0,
+          "net": 0,
+          "pf": null,
+          "drawdown": 0.0,
+          "candidates": 3272,
+          "positive_ev": 0,
+          "forecast_mean_r": -0.4571770096023067,
+          "forecast_max_r": -0.09425616340300083,
+          "actual_mean_r": -0.4309347429677615,
+          "mae_r": 0.7888050187602494,
+          "stress_net": 0,
+          "stress_trades": 0,
+          "category_counts": {
+            "trend": 2421,
+            "pullback": 383,
+            "reversion": 468
+          },
+          "by_style": {
+            "trend": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            },
+            "pullback": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            },
+            "reversion": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            }
+          }
+        },
+        "ridge-split": {
+          "trades": 0,
+          "wins": 0,
+          "net": 0,
+          "pf": null,
+          "drawdown": 0.0,
+          "candidates": 3272,
+          "positive_ev": 0,
+          "forecast_mean_r": -0.4551779773083871,
+          "forecast_max_r": -0.11348898992896281,
+          "actual_mean_r": -0.4215814430339939,
+          "mae_r": 0.7940217558486392,
+          "stress_net": 0,
+          "stress_trades": 0,
+          "category_counts": {
+            "trend": 2421,
+            "pullback": 383,
+            "reversion": 468
+          },
+          "by_style": {
+            "trend": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            },
+            "pullback": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            },
+            "reversion": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            }
+          }
+        },
+        "lightgbm-split": {
+          "trades": 0,
+          "wins": 0,
+          "net": 0,
+          "pf": null,
+          "drawdown": 0.0,
+          "candidates": 3272,
+          "positive_ev": 0,
+          "forecast_mean_r": -0.4577848469967101,
+          "forecast_max_r": -0.14339441366468142,
+          "actual_mean_r": -0.4215814430339939,
+          "mae_r": 0.7945556091250844,
+          "stress_net": 0,
+          "stress_trades": 0,
+          "category_counts": {
+            "trend": 2421,
+            "pullback": 383,
+            "reversion": 468
+          },
+          "by_style": {
+            "trend": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            },
+            "pullback": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            },
+            "reversion": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            }
+          }
+        }
+      },
+      "choice": "ridge-fixed",
+      "cutoff": 1795219200,
+      "plan": "16c3b06635c4c83db9ac0ef91810266089952112e85ccde7fa9637526714541f",
+      "version": 3,
+      "bars": {
+        "BTC": 8064,
+        "ETH": 8064,
+        "SOL": 8064,
+        "XRP": 8064,
+        "BNB": 8064,
+        "DOGE": 8064,
+        "ADA": 8064,
+        "LINK": 8064,
+        "AVAX": 8064,
+        "SUI": 8064,
+        "LTC": 8064,
+        "TRX": 8064,
+        "SNDK": 8064,
+        "INTC": 8064,
+        "GOOGL": 8064,
+        "SOXL": 8064,
+        "MU": 8064,
+        "ORCL": 8064,
+        "NVDA": 8064,
+        "AMD": 8064,
+        "TSLA": 8064,
+        "AAPL": 8064
+      },
+      "windows": [
+        {
+          "start": 1794441600,
+          "end": 1794700800,
+          "trades": 0,
+          "wins": 0,
+          "net": 0,
+          "pf": null,
+          "drawdown": 0.0,
+          "candidates": 2929,
+          "positive_ev": 0,
+          "forecast_mean_r": -0.4555937783600255,
+          "forecast_max_r": -0.14239818064154952,
+          "actual_mean_r": -0.3429735217744761,
+          "mae_r": 0.9035192107956999,
+          "stress_net": 0,
+          "stress_trades": 0,
+          "category_counts": {
+            "trend": 2155,
+            "pullback": 301,
+            "reversion": 473
+          },
+          "by_style": {
+            "trend": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            },
+            "pullback": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            },
+            "reversion": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            }
+          }
+        },
+        {
+          "start": 1794700800,
+          "end": 1794960000,
+          "trades": 0,
+          "wins": 0,
+          "net": 0,
+          "pf": null,
+          "drawdown": 0.0,
+          "candidates": 2792,
+          "positive_ev": 0,
+          "forecast_mean_r": -0.46874858175263323,
+          "forecast_max_r": -0.1434644556011569,
+          "actual_mean_r": -0.4744028227093007,
+          "mae_r": 0.851158240351242,
+          "stress_net": 0,
+          "stress_trades": 0,
+          "category_counts": {
+            "trend": 2044,
+            "reversion": 383,
+            "pullback": 365
+          },
+          "by_style": {
+            "trend": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            },
+            "pullback": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            },
+            "reversion": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            }
+          }
+        },
+        {
+          "start": 1794960000,
+          "end": 1795219200,
+          "trades": 0,
+          "wins": 0,
+          "net": 0,
+          "pf": null,
+          "drawdown": 0.0,
+          "candidates": 3013,
+          "positive_ev": 0,
+          "forecast_mean_r": -0.44010906093189384,
+          "forecast_max_r": -0.09722355271304109,
+          "actual_mean_r": -0.44726739830374523,
+          "mae_r": 0.8351457028641907,
+          "stress_net": 0,
+          "stress_trades": 0,
+          "category_counts": {
+            "trend": 2211,
+            "reversion": 416,
+            "pullback": 386
+          },
+          "by_style": {
+            "trend": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            },
+            "pullback": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            },
+            "reversion": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            }
+          }
+        }
+      ],
+      "trades": 0,
+      "wins": 0,
+      "net": 0,
+      "pf": null,
+      "drawdown": 0.0,
+      "candidates": 8734,
+      "positive_ev": 0,
+      "forecast_mean_r": -0.45445715796400993,
+      "forecast_max_r": -0.09722355271304109,
+      "actual_mean_r": -0.4209662007523463,
+      "mae_r": 0.8631939063671947,
+      "stress_net": 0,
+      "stress_trades": 0,
+      "category_counts": {
+        "trend": 6410,
+        "pullback": 1052,
+        "reversion": 1272
+      },
+      "by_style": {
+        "trend": {
+          "trades": 0,
+          "wins": 0,
+          "net": 0
+        },
+        "pullback": {
+          "trades": 0,
+          "wins": 0,
+          "net": 0
+        },
+        "reversion": {
+          "trades": 0,
+          "wins": 0,
+          "net": 0
+        }
+      },
+      "passed": false
+    },
+    "attribution": {
+      "all": {
+        "n": 8734,
+        "win": 0.3100526677352874,
+        "forecast": -0.45445715796400993,
+        "price": -0.03500424794594153,
+        "fees": 0.2684838789491944,
+        "execution": 0.11747807385721036,
+        "net": -0.4209662007523463
+      },
+      "top10": {
+        "n": 873,
+        "win": 0.38831615120274915,
+        "forecast": -0.25673238025602513,
+        "price": -0.015265733174989226,
+        "fees": 0.11416708357809197,
+        "execution": 0.03794616951802933,
+        "net": -0.16737898627111053
+      },
+      "trend": {
+        "n": 6410,
+        "win": 0.30187207488299533,
+        "forecast": -0.45301779198445913,
+        "price": -0.06070941461098573,
+        "fees": 0.26277176566966925,
+        "execution": 0.11497219849445554,
+        "net": -0.43845337877511054
+      },
+      "pullback": {
+        "n": 1052,
+        "win": 0.3231939163498099,
+        "forecast": -0.4200284276950112,
+        "price": 0.026781067545383022,
+        "fees": 0.26156041301494454,
+        "execution": 0.11376241701046114,
+        "net": -0.34854176248002267
+      },
+      "reversion": {
+        "n": 1272,
+        "win": 0.34040880503144655,
+        "forecast": -0.4901846423758867,
+        "price": 0.043432832577690476,
+        "fees": 0.3029949892358195,
+        "execution": 0.13317896385566835,
+        "net": -0.39274112051379745
+      }
+    },
+    "trades": []
+  },
+  {
+    "report": {
+      "train": 13167,
+      "calibration": 2438,
+      "selection_count": 2879,
+      "selection": {
+        "ridge-fixed": {
+          "trades": 0,
+          "wins": 0,
+          "net": 0,
+          "pf": null,
+          "drawdown": 0.0,
+          "candidates": 2879,
+          "positive_ev": 0,
+          "forecast_mean_r": -0.3346101641071696,
+          "forecast_max_r": -0.07811691039974736,
+          "actual_mean_r": -0.4411387541109317,
+          "mae_r": 0.8553919612294483,
+          "stress_net": 0,
+          "stress_trades": 0,
+          "category_counts": {
+            "trend": 2077,
+            "reversion": 450,
+            "pullback": 352
+          },
+          "by_style": {
+            "trend": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            },
+            "pullback": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            },
+            "reversion": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            }
+          }
+        },
+        "lightgbm-fixed": {
+          "trades": 0,
+          "wins": 0,
+          "net": 0,
+          "pf": null,
+          "drawdown": 0.0,
+          "candidates": 2879,
+          "positive_ev": 0,
+          "forecast_mean_r": -0.34001431721408804,
+          "forecast_max_r": -0.11034301184078477,
+          "actual_mean_r": -0.4411387541109317,
+          "mae_r": 0.8547662257630474,
+          "stress_net": 0,
+          "stress_trades": 0,
+          "category_counts": {
+            "trend": 2077,
+            "reversion": 450,
+            "pullback": 352
+          },
+          "by_style": {
+            "trend": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            },
+            "pullback": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            },
+            "reversion": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            }
+          }
+        },
+        "ridge-trailing": {
+          "trades": 0,
+          "wins": 0,
+          "net": 0,
+          "pf": null,
+          "drawdown": 0.0,
+          "candidates": 2879,
+          "positive_ev": 0,
+          "forecast_mean_r": -0.3335369943086149,
+          "forecast_max_r": -0.047489909134999245,
+          "actual_mean_r": -0.44143700445495326,
+          "mae_r": 0.799025974421017,
+          "stress_net": 0,
+          "stress_trades": 0,
+          "category_counts": {
+            "trend": 2077,
+            "reversion": 450,
+            "pullback": 352
+          },
+          "by_style": {
+            "trend": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            },
+            "pullback": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            },
+            "reversion": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            }
+          }
+        },
+        "lightgbm-trailing": {
+          "trades": 0,
+          "wins": 0,
+          "net": 0,
+          "pf": null,
+          "drawdown": 0.0,
+          "candidates": 2879,
+          "positive_ev": 0,
+          "forecast_mean_r": -0.3379556489342671,
+          "forecast_max_r": -0.10512637599911642,
+          "actual_mean_r": -0.44143700445495326,
+          "mae_r": 0.7984261065883488,
+          "stress_net": 0,
+          "stress_trades": 0,
+          "category_counts": {
+            "trend": 2077,
+            "reversion": 450,
+            "pullback": 352
+          },
+          "by_style": {
+            "trend": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            },
+            "pullback": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            },
+            "reversion": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            }
+          }
+        },
+        "ridge-split": {
+          "trades": 0,
+          "wins": 0,
+          "net": 0,
+          "pf": null,
+          "drawdown": 0.0,
+          "candidates": 2879,
+          "positive_ev": 0,
+          "forecast_mean_r": -0.3601379468021594,
+          "forecast_max_r": -0.029759258691331447,
+          "actual_mean_r": -0.4354966554114366,
+          "mae_r": 0.7996448354984742,
+          "stress_net": 0,
+          "stress_trades": 0,
+          "category_counts": {
+            "trend": 2077,
+            "reversion": 450,
+            "pullback": 352
+          },
+          "by_style": {
+            "trend": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            },
+            "pullback": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            },
+            "reversion": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            }
+          }
+        },
+        "lightgbm-split": {
+          "trades": 0,
+          "wins": 0,
+          "net": 0,
+          "pf": null,
+          "drawdown": 0.0,
+          "candidates": 2879,
+          "positive_ev": 0,
+          "forecast_mean_r": -0.36473086097220664,
+          "forecast_max_r": -0.13785743291425936,
+          "actual_mean_r": -0.4354966554114366,
+          "mae_r": 0.7980720806870937,
+          "stress_net": 0,
+          "stress_trades": 0,
+          "category_counts": {
+            "trend": 2077,
+            "reversion": 450,
+            "pullback": 352
+          },
+          "by_style": {
+            "trend": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            },
+            "pullback": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            },
+            "reversion": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            }
+          }
+        }
+      },
+      "choice": "ridge-fixed",
+      "cutoff": 1797638400,
+      "plan": "16c3b06635c4c83db9ac0ef91810266089952112e85ccde7fa9637526714541f",
+      "version": 3,
+      "bars": {
+        "BTC": 8256,
+        "ETH": 8256,
+        "SOL": 8256,
+        "XRP": 8256,
+        "BNB": 8256,
+        "DOGE": 8256,
+        "ADA": 8256,
+        "LINK": 8256,
+        "AVAX": 8256,
+        "SUI": 8256,
+        "LTC": 8256,
+        "TRX": 8256,
+        "SNDK": 8256,
+        "INTC": 8256,
+        "GOOGL": 8256,
+        "SOXL": 8256,
+        "MU": 8256,
+        "ORCL": 8256,
+        "NVDA": 8256,
+        "AMD": 8256,
+        "TSLA": 8256,
+        "AAPL": 8256
+      },
+      "windows": [
+        {
+          "start": 1796860800,
+          "end": 1797120000,
+          "trades": 0,
+          "wins": 0,
+          "net": 0,
+          "pf": null,
+          "drawdown": 0.0,
+          "candidates": 2896,
+          "positive_ev": 0,
+          "forecast_mean_r": -0.37087210140421845,
+          "forecast_max_r": -0.09643148055002274,
+          "actual_mean_r": -0.418678350274161,
+          "mae_r": 0.904340625035647,
+          "stress_net": 0,
+          "stress_trades": 0,
+          "category_counts": {
+            "reversion": 452,
+            "trend": 2135,
+            "pullback": 309
+          },
+          "by_style": {
+            "trend": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            },
+            "pullback": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            },
+            "reversion": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            }
+          }
+        },
+        {
+          "start": 1797120000,
+          "end": 1797379200,
+          "trades": 0,
+          "wins": 0,
+          "net": 0,
+          "pf": null,
+          "drawdown": 0.0,
+          "candidates": 2756,
+          "positive_ev": 0,
+          "forecast_mean_r": -0.37331310001615403,
+          "forecast_max_r": -0.05069175398457314,
+          "actual_mean_r": -0.5094327190916178,
+          "mae_r": 0.8813372461410327,
+          "stress_net": 0,
+          "stress_trades": 0,
+          "category_counts": {
+            "pullback": 335,
+            "trend": 1916,
+            "reversion": 505
+          },
+          "by_style": {
+            "trend": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            },
+            "pullback": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            },
+            "reversion": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            }
+          }
+        },
+        {
+          "start": 1797379200,
+          "end": 1797638400,
+          "trades": 0,
+          "wins": 0,
+          "net": 0,
+          "pf": null,
+          "drawdown": 0.0,
+          "candidates": 3454,
+          "positive_ev": 0,
+          "forecast_mean_r": -0.3554152586895524,
+          "forecast_max_r": -0.06474799825492565,
+          "actual_mean_r": -0.3584981908516933,
+          "mae_r": 0.9153744887302325,
+          "stress_net": 0,
+          "stress_trades": 0,
+          "category_counts": {
+            "trend": 2575,
+            "pullback": 394,
+            "reversion": 485
+          },
+          "by_style": {
+            "trend": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            },
+            "pullback": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            },
+            "reversion": {
+              "trades": 0,
+              "wins": 0,
+              "net": 0
+            }
+          }
+        }
+      ],
+      "trades": 0,
+      "wins": 0,
+      "net": 0,
+      "pf": null,
+      "drawdown": 0.0,
+      "candidates": 9106,
+      "positive_ev": 0,
+      "forecast_mean_r": -0.3657479478173568,
+      "forecast_max_r": -0.05069175398457314,
+      "actual_mean_r": -0.4233188916551963,
+      "mae_r": 0.9015637364970506,
+      "stress_net": 0,
+      "stress_trades": 0,
+      "category_counts": {
+        "reversion": 1442,
+        "trend": 6626,
+        "pullback": 1038
+      },
+      "by_style": {
+        "trend": {
+          "trades": 0,
+          "wins": 0,
+          "net": 0
+        },
+        "pullback": {
+          "trades": 0,
+          "wins": 0,
+          "net": 0
+        },
+        "reversion": {
+          "trades": 0,
+          "wins": 0,
+          "net": 0
+        }
+      },
+      "additional": {
+        "trades": 0,
+        "wins": 0,
+        "net": 0,
+        "pf": null,
+        "drawdown": 0.0,
+        "candidates": 355,
+        "positive_ev": 0,
+        "forecast_mean_r": -0.38872116959865227,
+        "forecast_max_r": -0.18013612568128065,
+        "actual_mean_r": -0.6345436304703528,
+        "mae_r": 0.8713373321439839,
+        "stress_net": 0,
+        "stress_trades": 0,
+        "category_counts": {
+          "trend": 239,
+          "reversion": 78,
+          "pullback": 38
+        },
+        "by_style": {
+          "trend": {
+            "trades": 0,
+            "wins": 0,
+            "net": 0
+          },
+          "pullback": {
+            "trades": 0,
+            "wins": 0,
+            "net": 0
+          },
+          "reversion": {
+            "trades": 0,
+            "wins": 0,
+            "net": 0
+          }
+        }
+      },
+      "passed": false
+    },
+    "attribution": {
+      "all": {
+        "n": 9106,
+        "win": 0.31100373380188884,
+        "forecast": -0.3657479478173568,
+        "price": 0.015372178045255347,
+        "fees": 0.2877469240651748,
+        "execution": 0.15094414563527683,
+        "net": -0.42331889165519637
+      },
+      "top10": {
+        "n": 910,
+        "win": 0.36043956043956044,
+        "forecast": -0.20466144209711593,
+        "price": 0.00447790496972932,
+        "fees": 0.1361166919338037,
+        "execution": 0.06834326648526025,
+        "net": -0.19998205344933465
+      },
+      "trend": {
+        "n": 6626,
+        "win": 0.314518563235738,
+        "forecast": -0.3635216218063268,
+        "price": 0.03165151290386412,
+        "fees": 0.28251825548075643,
+        "execution": 0.14866510878593928,
+        "net": -0.3995318513628316
+      },
+      "pullback": {
+        "n": 1038,
+        "win": 0.29865125240847784,
+        "forecast": -0.3215246752414361,
+        "price": -0.005947922197308129,
+        "fees": 0.2756074557251217,
+        "execution": 0.14565629836353564,
+        "net": -0.42721167628596546
+      },
+      "reversion": {
+        "n": 1442,
+        "win": 0.30374479889042993,
+        "forecast": -0.4078113272090979,
+        "price": -0.044084554771222376,
+        "fees": 0.32051108923669464,
+        "execution": 0.16522270571279282,
+        "net": -0.5298183497207098
+      }
+    },
+    "trades": []
+  }
+]

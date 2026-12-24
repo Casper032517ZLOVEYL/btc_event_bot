@@ -1,0 +1,181 @@
+{
+  "audit": {
+    "BTC": {
+      "seconds": 86400,
+      "stale": 0,
+      "matched_bars": 288,
+      "setup": 41,
+      "confirmed": 10,
+      "eligible": 10
+    },
+    "ETH": {
+      "seconds": 86400,
+      "stale": 0,
+      "matched_bars": 288,
+      "setup": 39,
+      "confirmed": 4,
+      "eligible": 4
+    },
+    "SOL": {
+      "seconds": 86400,
+      "stale": 0,
+      "matched_bars": 288,
+      "setup": 43,
+      "confirmed": 9,
+      "eligible": 7
+    },
+    "XRP": {
+      "seconds": 86400,
+      "stale": 0,
+      "matched_bars": 288,
+      "setup": 40,
+      "confirmed": 8,
+      "eligible": 6
+    },
+    "BNB": {
+      "seconds": 86400,
+      "stale": 0,
+      "matched_bars": 288,
+      "setup": 45,
+      "confirmed": 5,
+      "eligible": 3
+    },
+    "DOGE": {
+      "seconds": 86400,
+      "stale": 0,
+      "matched_bars": 288,
+      "setup": 34,
+      "confirmed": 6,
+      "eligible": 4,
+      "funding_skip": 1
+    },
+    "ADA": {
+      "seconds": 86400,
+      "stale": 0,
+      "matched_bars": 288,
+      "setup": 9
+    },
+    "LINK": {
+      "seconds": 86400,
+      "stale": 0,
+      "matched_bars": 288,
+      "setup": 41,
+      "confirmed": 7,
+      "eligible": 3
+    },
+    "AVAX": {
+      "seconds": 86400,
+      "stale": 0,
+      "matched_bars": 288,
+      "setup": 36,
+      "confirmed": 4,
+      "eligible": 3,
+      "funding_skip": 1
+    },
+    "SUI": {
+      "seconds": 86400,
+      "stale": 0,
+      "matched_bars": 288,
+      "setup": 33,
+      "confirmed": 9,
+      "eligible": 9
+    },
+    "LTC": {
+      "seconds": 86400,
+      "stale": 0,
+      "matched_bars": 288,
+      "setup": 39,
+      "confirmed": 2,
+      "eligible": 2
+    },
+    "TRX": {
+      "seconds": 86400,
+      "stale": 0,
+      "matched_bars": 288
+    },
+    "SNDK": {
+      "seconds": 86400,
+      "stale": 0,
+      "matched_bars": 288,
+      "setup": 28,
+      "confirmed": 4,
+      "eligible": 3
+    },
+    "INTC": {
+      "seconds": 86400,
+      "stale": 0,
+      "matched_bars": 288,
+      "setup": 42,
+      "confirmed": 6,
+      "eligible": 5
+    },
+    "GOOGL": {
+      "seconds": 86400,
+      "stale": 0,
+      "matched_bars": 288,
+      "setup": 51,
+      "confirmed": 3,
+      "eligible": 3
+    },
+    "SOXL": {
+      "seconds": 86400,
+      "stale": 0,
+      "matched_bars": 288,
+      "setup": 30,
+      "confirmed": 8,
+      "eligible": 7
+    },
+    "MU": {
+      "seconds": 86400,
+      "stale": 0,
+      "matched_bars": 288,
+      "setup": 39,
+      "confirmed": 5,
+      "eligible": 3
+    },
+    "ORCL": {
+      "seconds": 86400,
+      "stale": 0,
+      "matched_bars": 288,
+      "setup": 36,
+      "confirmed": 5,
+      "eligible": 4
+    },
+    "NVDA": {
+      "seconds": 86400,
+      "stale": 0,
+      "matched_bars": 288,
+      "setup": 32,
+      "confirmed": 5,
+      "eligible": 4
+    },
+    "AMD": {
+      "seconds": 86400,
+      "stale": 0,
+      "matched_bars": 288,
+      "setup": 34,
+      "confirmed": 9,
+      "eligible": 9
+    },
+    "TSLA": {
+      "seconds": 86400,
+      "stale": 0,
+      "matched_bars": 288,
+      "setup": 28,
+      "confirmed": 1,
+      "eligible": 1
+    },
+    "AAPL": {
+      "seconds": 86400,
+      "stale": 0,
+      "matched_bars": 288,
+      "setup": 7
+    }
+  },
+  "labels": {
+    "market/split": 45,
+    "market/runner": 45,
+    "limit/split": 20,
+    "limit/runner": 20
+  }
+}

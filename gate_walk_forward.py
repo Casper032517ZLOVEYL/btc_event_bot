@@ -252,6 +252,11 @@ class GateWalkForward:
     def request_refresh(self):
         self._changed.set()
 
+    def notify_snapshot_changed(self):
+        with self._condition:
+            self._version += 1
+            self._condition.notify_all()
+
     def wait_next(self, version):
         with self._condition:
             self._condition.wait_for(lambda: self._version != version, timeout=10)

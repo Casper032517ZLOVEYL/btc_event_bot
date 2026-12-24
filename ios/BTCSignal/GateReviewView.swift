@@ -3,7 +3,7 @@ import SwiftUI
 private enum ReviewStage: String, CaseIterable, Identifiable {
     case open, middle
     var id: Self { self }
-    var title: String { self == .open ? "开盘首分钟" : "盘中" }
+    
 }
 
 private struct Review: Decodable {
@@ -66,6 +66,7 @@ private struct Review: Decodable {
 }
 
 struct GateReviewView: View {
+    @Environment(\.appStrings) private var l
     private static let beijingClock: DateFormatter = {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
@@ -96,39 +97,39 @@ struct GateReviewView: View {
         ScrollViewReader { scroll in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 12) {
-                    Picker("采样阶段", selection: $stage) {
-                        ForEach(ReviewStage.allCases) { item in Text(item.title).tag(item) }
+                    Picker(l("采样阶段"), selection: $stage) {
+                        ForEach(ReviewStage.allCases) { item in Text(item == .open ? l("开盘首分钟") : l("盘中")).tag(item) }
                     }
                     .pickerStyle(.segmented)
                     .id("top")
-                    Text("采样与轮次时间均为北京时间")
+                    Text(l("采样与轮次时间均为北京时间"))
                         .font(.caption).foregroundStyle(Palette.detail)
                     if let error {
-                        Label(error, systemImage: "exclamationmark.circle").font(.footnote).foregroundStyle(Palette.amber)
+                        Label(l(error), systemImage: "exclamationmark.circle").font(.footnote).foregroundStyle(Palette.amber)
                     }
                     if let report {
                         summary(report)
                         if let opening = report.opening {
                             let window = opening.lateWindow.map(String.init).joined(separator: "–")
-                            openingComparison("历史同轮对照", opening.history, window: window)
-                            openingComparison("前瞻跟踪", opening.trial, window: window,
-                                              subtitle: dateText(opening.trialStart) + " 起")
+                            openingComparison(l("历史同轮对照"), opening.history, window: window)
+                            openingComparison(l("前瞻跟踪"), opening.trial, window: window,
+                                              subtitle: dateText(opening.trialStart) + l(" 起"))
                         }
                         if let regimes = report.regimes { regimesCard(regimes, congestion: report.congestion) }
                         HStack {
-                            Text("逐轮结果").font(.headline)
+                            Text(l("逐轮结果")).font(.headline)
                             Spacer()
                             pagePicker(report)
                         }
                         if report.rows.isEmpty {
-                            Text("此阶段暂无 Gate 样本").foregroundStyle(Palette.detail)
+                            Text(l("此阶段暂无 Gate 样本")).foregroundStyle(Palette.detail)
                         }
                         ForEach(report.rows) { row in sampleCard(row) }
                         HStack { Spacer(); pagePicker(report); Spacer() }.padding(.vertical, 4)
                     } else if server == nil {
-                        Text("请先在连接设置中配对 Mac 信号台。").foregroundStyle(Palette.detail)
+                        Text(l("请先在连接设置中配对 Mac 信号台。")).foregroundStyle(Palette.detail)
                     } else if error == nil {
-                        ProgressView("读取 Gate 逐轮结果").frame(maxWidth: .infinity).padding()
+                        ProgressView(l("读取 Gate 逐轮结果")).frame(maxWidth: .infinity).padding()
                     }
                 }
                 .frame(maxWidth: 560)
@@ -140,7 +141,7 @@ struct GateReviewView: View {
             .onChange(of: page) { _, _ in scroll.scrollTo("top") }
         }
         .background(Palette.background.ignoresSafeArea())
-        .navigationTitle("Gate 逐样本命中率")
+        .navigationTitle(l("Gate 逐样本命中率"))
         .navigationBarTitleDisplayMode(.inline)
         .task(id: activeQuery) {
             guard let query = activeQuery else { return }
@@ -158,7 +159,7 @@ struct GateReviewView: View {
                 let result = try await MarketData.get(Review.self, route: "review", server: query.server, query: parameters)
                 guard !Task.isCancelled, activeQuery == query else { return }
                 report = result
-                error = result.error.map { "Gate 账本更新暂不可用（\($0)）" }
+                error = result.error.map { l("Gate 账本更新暂不可用（{}）", $0) }
             } catch {
                 guard !Task.isCancelled, activeQuery == query else { return }
                 self.error = error.localizedDescription
@@ -169,14 +170,14 @@ struct GateReviewView: View {
 
     private func summary(_ report: Review) -> some View {
         panel {
-            Text("累计命中率").font(.headline)
+            Text(l("累计命中率")).font(.headline)
             if stage == .middle, report.comparison.samples > 0 {
-                statistic("盘中模型", rate(report.comparison.modelHits, report.comparison.samples))
-                statistic("同轮原模型", rate(report.comparison.originalHits, report.comparison.samples))
+                statistic(l("盘中模型"), rate(report.comparison.modelHits, report.comparison.samples))
+                statistic(l("同轮原模型"), rate(report.comparison.originalHits, report.comparison.samples))
             } else {
-                statistic("走步模型", rate(report.totals["model"]))
+                statistic(l("走步模型"), rate(report.totals["model"]))
             }
-            statistic("盘口基准", rate(report.totals["market"]))
+            statistic(l("盘口基准"), rate(report.totals["market"]))
         }
     }
 
@@ -186,34 +187,34 @@ struct GateReviewView: View {
             HStack(alignment: .firstTextBaseline) {
                 Text(title).font(.headline)
                 Spacer()
-                Text("已配对 \(sample.samples)/\(sample.eligible) 轮").font(.caption.monospacedDigit())
+                Text(l("已配对 {}/{} 轮", sample.samples, sample.eligible)).font(.caption.monospacedDigit())
                     .foregroundStyle(Palette.detail)
             }
             if let subtitle { Text(subtitle).font(.caption).foregroundStyle(Palette.detail) }
-            statistic("首条模型", rate(sample.firstModel, sample.samples))
-            statistic("首条盘口", rate(sample.firstMarket, sample.samples))
-            statistic(window + " 秒盘口", rate(sample.lateMarket, sample.samples))
+            statistic(l("首条模型"), rate(sample.firstModel, sample.samples))
+            statistic(l("首条盘口"), rate(sample.firstMarket, sample.samples))
+            statistic(window + l(" 秒盘口"), rate(sample.lateMarket, sample.samples))
         }
     }
 
     private func regimesCard(_ report: Review.Regimes, congestion: Review.Congestion?) -> some View {
         panel {
-            DisclosureGroup("盘中行情分组与粘连过滤") {
+            DisclosureGroup(l("盘中行情分组与粘连过滤")) {
                 VStack(alignment: .leading, spacing: 8) {
-                    statistic("单边趋势", rate(report.counts["trend"]))
-                    statistic("来回震荡", rate(report.counts["range"]))
-                    statistic("混合或低波动", rate(report.counts["mixed"]))
-                    statistic("行情不足", rate(report.counts["unknown"]))
+                    statistic(l("单边趋势"), rate(report.counts["trend"]))
+                    statistic(l("来回震荡"), rate(report.counts["range"]))
+                    statistic(l("混合或低波动"), rate(report.counts["mixed"]))
+                    statistic(l("行情不足"), rate(report.counts["unknown"]))
                     Divider()
-                    statistic("顺势判断", rate(report.trend["aligned"]))
-                    statistic("逆势判断", rate(report.trend["opposed"]))
-                    statistic("单纯跟随趋势", rate(report.trend["follow"]))
+                    statistic(l("顺势判断"), rate(report.trend["aligned"]))
+                    statistic(l("逆势判断"), rate(report.trend["opposed"]))
+                    statistic(l("单纯跟随趋势"), rate(report.trend["follow"]))
                     if let congestion {
                         Divider()
-                        statistic("粘连过滤前", rate(congestion.all))
-                        statistic("保留样本", rate(congestion.kept))
-                        statistic("被跳过样本", rate(congestion.skipped))
-                        statistic("波幅数据不足", "\(congestion.unknown.samples) 轮")
+                        statistic(l("粘连过滤前"), rate(congestion.all))
+                        statistic(l("保留样本"), rate(congestion.kept))
+                        statistic(l("被跳过样本"), rate(congestion.skipped))
+                        statistic(l("波幅数据不足"), l("{} 轮", congestion.unknown.samples))
                     }
                 }
                 .padding(.top, 9)
@@ -223,9 +224,9 @@ struct GateReviewView: View {
     }
 
     private func sampleCard(_ row: Review.Row) -> some View {
-        let verdict = row.hit.map { $0 ? "命中" : "未命中" } ?? (row.actual == nil ? "待结算" : "—")
+        let verdict = row.hit.map { $0 ? l("命中") : l("未命中") } ?? (row.actual == nil ? l("待结算") : "—")
         let tint = row.hit.map { $0 ? Palette.mint : Palette.rose } ?? Palette.detail
-        let prediction = row.prediction.map { outcome($0) + " " + percent(max(row.up, 1 - row.up)) } ?? "均势"
+        let prediction = row.prediction.map { outcome($0) + " " + percent(max(row.up, 1 - row.up)) } ?? l("均势")
         return panel {
             HStack {
                 Text(dateText(row.start)).font(.subheadline.bold().monospacedDigit())
@@ -234,19 +235,19 @@ struct GateReviewView: View {
                     .padding(.horizontal, 8).padding(.vertical, 4)
                     .background(tint.opacity(0.12), in: Capsule())
             }
-            statistic("采样时间 · " + method(row), timeText(row.at))
-            statistic("预测 " + prediction, "官方 " + outcome(row.actual))
-            statistic("累计命中率", rate(row.hits, row.samples))
+            statistic(l("采样时间 · ") + method(row), timeText(row.at))
+            statistic(l("预测 ") + prediction, l("官方 ") + outcome(row.actual))
+            statistic(l("累计命中率"), rate(row.hits, row.samples))
         }
     }
 
     private func pagePicker(_ report: Review) -> some View {
         HStack(spacing: 12) {
-            Button("上一页", systemImage: "chevron.left") { page = report.page - 1 }
+            Button(l("上一页"), systemImage: "chevron.left") { page = report.page - 1 }
                 .labelStyle(.iconOnly).disabled(report.page <= 1)
-            Text("\(report.page) / \(report.pages) 页").font(.caption.monospacedDigit())
+            Text(l("{} / {} 页", report.page, report.pages)).font(.caption.monospacedDigit())
                 .foregroundStyle(Palette.detail)
-            Button("下一页", systemImage: "chevron.right") { page = report.page + 1 }
+            Button(l("下一页"), systemImage: "chevron.right") { page = report.page + 1 }
                 .labelStyle(.iconOnly).disabled(report.page >= report.pages)
         }
         .buttonStyle(.borderless)
@@ -257,7 +258,7 @@ struct GateReviewView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(14)
             .background(Palette.panel, in: RoundedRectangle(cornerRadius: 14))
-            .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(.white.opacity(0.065)) }
+            .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Palette.border.opacity(0.35)) }
     }
 
     private func statistic(_ title: String, _ value: String) -> some View {
@@ -270,22 +271,22 @@ struct GateReviewView: View {
     }
 
     private func method(_ row: Review.Row) -> String {
-        if row.method == "market" { return "盘口基准" }
-        if stage == .open { return "走步模型" }
+        if row.method == "market" { return l("盘口基准") }
+        if stage == .open { return l("走步模型") }
         switch row.kind {
-        case "market_blend": return "盘口组合模型"
-        case "time_scaled": return "时间调整模型"
-        case "market": return "纯盘口"
-        case "market_twap": return "TWAP 修正盘口"
-        default: return "原模型"
+        case "market_blend": return l("盘口组合模型")
+        case "time_scaled": return l("时间调整模型")
+        case "market": return l("纯盘口")
+        case "market_twap": return l("TWAP 修正盘口")
+        default: return l("原模型")
         }
     }
 
     private func outcome(_ side: String?) -> String {
         switch side {
-        case "up": return "涨"
-        case "down": return "跌"
-        default: return "待结算"
+        case "up": return l("涨")
+        case "down": return l("跌")
+        default: return l("待结算")
         }
     }
 

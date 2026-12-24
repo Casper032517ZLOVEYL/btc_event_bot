@@ -9,12 +9,9 @@
   const clock = new Intl.DateTimeFormat("zh-CN", {
     timeZone: "Asia/Shanghai", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
   });
-  const decimal = new Intl.NumberFormat("zh-CN", {minimumFractionDigits: 2, maximumFractionDigits: 2});
-  const percent = new Intl.NumberFormat("zh-CN", {style: "percent", maximumFractionDigits: 1});
-  const range = ({start, end}) => date.format(start * 1000) + " 至 " + date.format(end * 1000);
-  const money = value => value == null ? "—" : decimal.format(value) + " USDT";
+  const percent = x => x == null ? "—" : (x * 100).toFixed(2) + "%";
   let lastReport;
-  let refreshSeconds = 5;
+  let refreshSeconds = 1;
   let pushOnline = false;
   let refreshTimer;
   let polling = false;
@@ -24,63 +21,155 @@
     if (node.textContent !== text) node.textContent = text;
   }
 
-  function renderRechecks(report) {
-    get("rechecks").hidden = !report.checkpoint_seconds;
-    if (!report.checkpoint_seconds) return;
-    display("recheck-coverage", report.rounds_with_rechecks + " / " + report.paired
-      + " 轮有多个可核实的盘中时点。每 " + report.checkpoint_seconds
-      + " 秒区间取首条预览，使用相同的模型和门槛，每轮只计首次符合条件的入场。");
-    const {active, result} = report;
-    for (const [key, stats] of [["first", result], ["repeat", result?.rechecks]]) {
-      display(key + "-hits", stats ? stats.hits + " / " + stats.trades : "—");
-      display(key + "-net", money(stats?.net));
-      display(key + "-drawdown", money(stats?.drawdown));
-    }
-    const checks = active?.rechecks;
-    display("recheck-active", checks ? "当前窗口暂计 · 首条 " + active.provisional.trades + " 笔，"
-      + money(active.provisional.net) + " · 多时点 " + checks.trades + " 笔，" + money(checks.net) : "");
+  const usd = new Intl.NumberFormat("zh-CN", {minimumFractionDigits: 2, maximumFractionDigits: 4});
+  const delta = new Intl.NumberFormat("zh-CN", {minimumFractionDigits: 2, maximumFractionDigits: 4, signDisplay: "exceptZero"});
+  const signed = value => value == null ? "—" : delta.format(value);
+  const stamp = seconds => clock.format(seconds * 1000);
+  function forecast(id, f, now) {
+    const row = get(id + "-model");
+    row.hidden = !f || now >= f.valid_until || !["up","down"].includes(f.side)
+      || !(f.confidence > 0.5 && f.confidence <= 1);
+    if (row.hidden) { row.replaceChildren(); return; }
+    const meta = document.createElement("span");
+    meta.textContent = (id === "bn" ? "同方向历史校准" : "TWAP 模型") + " · 仅观察";
+    const value = document.createElement("strong");
+    value.textContent = (f.side === "up" ? "偏涨 " : "偏跌 ") + percent(f.confidence);
+    const progress = document.createElement("progress");
+    progress.value = f.confidence;
+    progress.setAttribute("aria-label", value.textContent);
+    row.replaceChildren(meta, value, progress, "预计到期 " + stamp(f.end) + " · 北京时间");
   }
 
-  function renderPaper(report) {
-    if (!report) return;
-    const {stats, recent} = report;
-    display("paper-stake", report.stake + " USDT");
-    display("paper-topups", money(report.topups) + " · " + report.topup_count + " 次");
-    display("paper-equity", money(report.equity));
-    display("paper-limits", "权益上限 " + money(report.wallet_cap) + " · 可用 " + money(report.cash));
-    display("paper-funds", money(report.funds));
-    display("paper-total", money(report.total_equity));
-    const transfers = report.transfers ?? [];
-    get("paper-no-transfers").hidden = transfers.length > 0;
-    get("paper-transfer-table").hidden = transfers.length === 0;
-    get("paper-transfer-rows").replaceChildren(...transfers.map(transfer => tableRow(
-      date.format(transfer.at * 1000),
-      [transfer.reason === "opening" ? "已有余额归集" : "结算后划转", "+" + money(transfer.amount)]
-    )));
-    display("paper-progress", "已记单 " + report.entries + " 笔 · 待结算 " + report.pending + " 笔 · 已结算命中 "
-      + stats.hits + " / " + stats.trades + " 笔 · 未入场 " + report.missed + " 轮");
-    display("paper-entry-status", report.entry_status ?? "");
-    display("paper-profit", money(stats.trades ? stats.profit : null));
-    display("paper-loss", money(stats.trades ? (stats.loss ? -stats.loss : 0) : null));
-    display("paper-net", money(stats.trades ? stats.net : null));
-    display("paper-rate", stats.trades ? percent.format(stats.drawdown_rate) : "—");
-    get("paper-net").className = stats.net > 0 ? "positive" : stats.net < 0 ? "negative" : "";
-    display("paper-active", "开始时间 " + date.format(report.enabled_at * 1000));
-    get("paper-table").hidden = !recent.length;
-    get("paper-rows").replaceChildren(...recent.map(entry => {
-      const row = document.createElement("tr");
-      const values = [clock.format(entry.at * 1000), entry.side === "up" ? "看涨" : "看跌",
-        money(Number(entry.cost)) + (Number(entry.cost) === report.max_stake ? " · 加码" : ""),
-        Number(entry.topup) > 0 ? "+" + money(Number(entry.topup)) : "—",
-        money(Number(entry.payout)), entry.net == null ? "待官方结算" : money(entry.net)];
-      for (const value of values) {
-        const cell = document.createElement("td");
-        cell.textContent = value;
-        row.append(cell);
-      }
+  let hourlyKey;
+  function hourly(r) {
+    const key = JSON.stringify(r);
+    if (key === hourlyKey) return;
+    hourlyKey = key;
+    get("hourly").hidden = !r;
+    if (!r) return;
+    const utc = t => new Date(t * 1000).toISOString().slice(0,10);
+    display("hourly-scope", utc(r.start) + " 至 " + utc(r.end - 1) + " UTC · " + r.symbols
+      + " 币种 · " + r.book_days + " 个合约日 L2 盘口");
+    if (!r.short || !r.long) {
+      const state = {fetching:"下载与核对中", verifying:"回放中", retry:"等待网络恢复", paused:"进度暂未更新"};
+      display("hourly-verdict", state[r.status] ?? "待验证");
+      get("hourly-pair").replaceChildren(...[["真实盘口 · 合约日",r.book_days,r.total],
+        ["标记价格 · 数据页",r.marks,r.pages]].map(([title,n,total]) => {
+        const box = document.createElement("div");
+        const progress = document.createElement("progress");
+        progress.max = total;
+        progress.value = n;
+        progress.setAttribute("aria-label",title);
+        box.append(title + "　" + n + " / " + total,progress);
+        return box;
+      }));
+      display("hourly-note","仅下载候选所需盘口 · 完整核对后回放 · 钱包未切换");
+      return;
+    }
+    display("hourly-verdict", r.status === "rejected" ? "未通过 · 钱包未切换" : "待验证 · 钱包未切换");
+    get("hourly-pair").replaceChildren(...["short","long"].map(k => {
+      const item = r[k];
+      const box = document.createElement("div");
+      const amount = document.createElement("strong");
+      amount.textContent = signed(item.net) + " USDT";
+      amount.className = item.net > 0 ? "positive" : item.net < 0 ? "negative" : "";
+      const stats = document.createElement("span");
+      stats.textContent = "盈利 " + item.wins + "/" + item.trades + " · PF " + (item.pf?.toFixed(2) ?? "—")
+        + " · 回撤 " + percent(item.drawdown) + " · 双倍成本 " + signed(item.stress_net) + " U";
+      box.append(k === "short" ? "做空候选" : "做多对照", amount, stats);
+      return box;
+    }));
+    display("hourly-note", "各以 1,000 USDT 独立回放 · 不计入钱包" +
+      (r.issues.length ? " · " + r.issues.join(" / ") : ""));
+  }
+
+  let tape = null;
+  function showTape() {
+    const now = Date.now() / 1000;
+    const current = tape && tape.start <= now && now < tape.end;
+    const fresh = current && tape.at <= now && now < tape.expires_at
+      && Number.isFinite(tape.price) && Number.isFinite(tape.target);
+    const remaining = current ? Math.ceil(tape.end - now) : 0;
+    const closing = current && now >= tape.end - 60;
+    const side = fresh && !closing && tape.at >= tape.start + 60 ? tape.direction : null;
+    display("tape-round", current ? stamp(tape.start) + " – " + stamp(tape.end) + " · 北京时间" : "等待本轮行情");
+    display("tape-count", current ? Math.floor(remaining / 60) + ":" + String(remaining % 60).padStart(2,"0") : "--:--");
+    get("tape-progress").value = current ? 300 - remaining : 0;
+    display("tape-price", fresh ? usd.format(tape.price) : "—");
+    display("tape-target", fresh ? usd.format(tape.target) : "—");
+    display("tape-gap", fresh ? signed(tape.gap) : "—");
+    get("tape-gap").dataset.side = !fresh || !tape.gap ? "" : tape.gap > 0 ? "up" : "down";
+    display("tape-bias", side === "up" ? "偏涨" : side === "down" ? "偏跌" : "观望");
+    get("tape-bias").dataset.side = side || "";
+    display("tape-since", side && tape.since ? "自 " + stamp(tape.since) + " 起" : "");
+    forecast("tape", fresh && !closing && tape.forecast, now);
+    display("tape-reason", !tape ? "等待连接信号台" : !current ? "等待本轮行情，请核对设备时间"
+      : !fresh && tape.at ? "行情已过期，等待 Gate 更新" : fresh && closing ? "最后 60 秒，仅显示行情" : tape.reason);
+    display("tape-move", fresh ? "近 15 秒 " + signed(tape.change15) + "  ·  近 30 秒 " + signed(tape.change30) + " USD" : "近 15 秒 — · 近 30 秒 —");
+    display("tape-age", fresh ? "采集 " + stamp(tape.at) + " · " + Math.floor(now - tape.at) + " 秒前" : "等待新报价");
+    const link = get("tape-link");
+    link.hidden = !fresh || !/^[0-9]{1,24}$/.test(tape.event_id);
+    if (link.hidden) link.removeAttribute("href");
+    else link.href = "https://www.gate.com/zh/trade-events/btc-updown-5m?eventId=" + tape.event_id;
+  }
+  setInterval(showTape, 250);
+  document.addEventListener("visibilitychange", showTape);
+  get("tape-link").addEventListener("click", event => {
+    showTape();
+    if (get("tape-link").hidden) event.preventDefault();
+  });
+
+  let binance;
+  const eventSide = side => side === "up" ? "看涨" : side === "down" ? "看跌" : "—";
+  function showDaily(daily) {
+    get("bn-goal").hidden = !daily;
+    if (!daily) return;
+    display("bn-hits", daily.entries.length + " / " + daily.limit + " 次");
+    get("bn-hit-progress").max = daily.limit;
+    get("bn-hit-progress").value = daily.entries.length;
+    get("bn-entries").replaceChildren(...daily.entries.map(entry => {
+      const row = document.createElement("li");
+      row.textContent = stamp(entry.reference_at) + " · " + eventSide(entry.side);
       return row;
     }));
   }
+
+  function showBinance() {
+    const now = Date.now() / 1000;
+    const item = binance;
+    const fresh = item && Number.isFinite(item.price) && now >= item.at - 1 && now < item.expires_at;
+    const side = fresh && now < item.reference_at ? item.direction : null;
+    const trend = !fresh || item.change1 == null || item.change5 == null ? "—"
+      : item.change1 > 0 && item.change5 > 0 ? "走高" : item.change1 < 0 && item.change5 < 0 ? "走低" : "分化或持平";
+    display("bn-age", fresh ? "指数更新 " + stamp(item.at) + " · " + Math.max(0, Math.floor(now - item.at)) + " 秒前" : "等待指数报价");
+    display("bn-price", fresh ? usd.format(item.price) : "—");
+    display("bn-trend", trend);
+    display("bn-short", fresh ? signed(item.change1) : "—");
+    display("bn-long", fresh ? signed(item.change5) : "—");
+    display("bn-signal", side === "up" ? "看涨入场提示" : side === "down" ? "看跌入场提示"
+      : item?.daily?.entries.length ? "暂无新入场提示" : "今日暂无达标机会");
+    get("bn-signal").dataset.side = side || "";
+    forecast("bn", fresh && item.forecast, now);
+    display("bn-reason", !item ? "等待信号台连接" : !fresh && item.at ? "币安指数已过期"
+      : side ? "参考入场 " + stamp(item.reference_at) + " · 北京时间"
+      : item.direction ? "参考入场时间已过" : item.reason);
+  }
+  function showChecks(report) {
+    const stat = m => m.samples ? percent(m.accuracy) + "（" + m.hits + "/" + m.samples + "）" : "暂无样本";
+    const threshold = report && Math.round(report.target * 100) + "%";
+    display("bn-filter", report?.quantile != null ? "10 分钟 · 最强 " + Math.round(100 - report.quantile * 100) + "%" : "10 分钟");
+    display("bn-target", report ? "胜率下限 > " + threshold : "等待验证");
+    display("bn-policy", report ? "校准、历史验证和实时验证的同方向样本各至少 "
+      + report.minimum + " 次，且三段命中率的 95% 置信下限均须高于 " + threshold + "。" : "");
+    display("bn-accuracy", percent(report?.overall.accuracy));
+    display("bn-count", report ? report.overall.hits + " / " + report.overall.samples + " · 95% 下限 " + percent(report.overall.lower) : "暂无样本外结果");
+    display("bn-side", report ? "看涨 " + stat(report.up) + " 下限 " + percent(report.up.lower)
+      + " · 看跌 " + stat(report.down) + " 下限 " + percent(report.down.lower) : "");
+    display("bn-period", report ? "验证区间 " + date.format(report.test_start * 1000) + " 至 " + date.format(report.test_end * 1000) + "（北京时间）" : "");
+    display("bn-forward", report ? "实时验证 " + stat(report.forward) : "");
+  }
+  setInterval(showBinance, 250);
+  document.addEventListener("visibilitychange", showBinance);
 
   function tableRow(label, values) {
     const row = document.createElement("tr");
@@ -94,105 +183,6 @@
       row.append(cell);
     }
     return row;
-  }
-
-  const ruleNames = {current: "当前规则", skip_congestion: "跳过粘连", avoid_countertrend: "单边时跳过逆势"};
-  const skipNames = {missing: "缺快照", depth: "深度不足", price: "报价超限", expired: "超过盘中时段"};
-  const cases = [["at_signal", "触发报价"], ["next", "下一份盘口（10 秒内）"], ["after_ten", "第 10–20 秒首份盘口"]];
-
-  function renderResearch(research) {
-    get("research").hidden = !research;
-    if (!research) return;
-    const {execution, probability, audit, blind, filters, stability} = research;
-    const brier = probability.rounds
-      ? " · Brier 越低越好，模型 " + probability.model_brier.toFixed(4)
-        + " / 盘口 " + probability.market_brier.toFixed(4) : "";
-    display("execution-summary", research.windows + " 个完成窗口 · " + probability.rounds
-      + " 轮官方配对 · " + research.stake + " USDT/笔 · 每轮固定首个合格信号" + brier);
-    get("execution-rows").replaceChildren(...cases.map(([key, label]) => {
-      const stats = execution[key];
-      const skipped = Object.entries(skipNames).map(([reason, name]) => stats.skips[reason] ? name + " " + stats.skips[reason] : "")
-        .filter(Boolean).join(" · ");
-      return tableRow(label, [stats.hits + " / " + stats.trades, money(stats.trades ? stats.net : null),
-        money(stats.trades ? stats.drawdown : null), key === "at_signal" ? "—" : money(stats.matched_change), skipped || "—"]);
-    }));
-    display("filter-summary", "历史规则对照 · 延迟约 10 秒 · " + Object.entries(ruleNames).map(([key, label]) => {
-      const stats = filters[key];
-      return label + " " + stats.trades + " 笔，" + money(stats.trades ? stats.net : null);
-    }).join(" · "));
-    display("stability", "延迟约 10 秒 · 盈利窗口 " + stability.profitable + " / " + stability.windows
-      + " · 去掉最佳窗口后 " + money(stability.without_best)
-      + (stability.interval ? " · 窗口重采样 95% 区间 " + stability.interval.map(money).join(" 至 ")
-        : " · 窗口重采样待满 " + stability.min_windows + " 个完成窗口"));
-    const frozen = audit.frozen_rules_match == null ? "待样本" : audit.frozen_rules_match ? "一致" : "发现异常";
-    display("causal-audit", "未来数据自检 · " + audit.checked + " 个时点，特征或粘连判定差异 "
-      + audit.mismatches + " · 修改后续结算后的校准结果 " + frozen);
-    if (!blind.start) {
-      display("blind-progress", "等待足够的训练及校准样本，冻结后开始记录新轮次。");
-      get("blind-table").hidden = true;
-      return;
-    }
-    const status = {scheduled: "待开跑", running: "进行中", settling: "等官方结算", completed: "已结束"};
-    display("blind-progress", range(blind) + " · " + status[blind.status] + " · 已过 " + blind.elapsed + " / "
-      + blind.target_rounds + " 轮 · 已配对 " + blind.paired + " 轮 · 待结算或进行中 " + blind.pending
-      + " 轮 · 缺预测 " + blind.missing + " 轮 · 冻结候选 " + ruleNames[blind.selection]);
-    get("blind-table").hidden = !blind.paired;
-    get("blind-rows").replaceChildren(...Object.entries(ruleNames).map(([key, label]) => {
-      const stats = blind.comparisons[key];
-      return tableRow(label + (blind.selection === key ? " · 冻结主方案" : ""), [
-        stats.hits + " / " + stats.trades, stats.trades ? percent.format(stats.hits / stats.trades) : "—",
-        money(stats.trades ? stats.net : null), money(stats.trades ? stats.drawdown : null)]);
-    }));
-  }
-
-  function render(report) {
-    const {active, result, windows} = report;
-    const progress = "盘中官方结算已配对 " + report.paired + " 轮 · 已完成 " + windows + " 个可评估窗口";
-    display("progress", active ? progress + " · 当前测试窗 " + range(active) : progress);
-    get("active").hidden = !active;
-    if (active) {
-      const totals = active.provisional;
-      const details = ["有效报价 " + active.quoted + " 轮", "已配对 " + active.paired + " 轮",
-        "待结算 " + (active.quoted - active.paired) + " 轮"];
-      if (totals) {
-        details.push("已结算模拟入场 " + totals.trades + " 笔", "命中 " + totals.hits + " 笔", "暂计净盈亏 " + money(totals.net),
-          "最大回撤 " + money(totals.drawdown));
-      }
-      if (active.status) details.push(active.status);
-      display("provisional", details.join(" · "));
-    }
-    display("net", money(result?.net));
-    get("net").className = result?.net > 0 ? "positive" : result?.net < 0 ? "negative" : "";
-    display("trades", result?.trades ?? "—");
-    display("profitable", windows ? report.profitable_windows + " / " + windows : "—");
-    display("drawdown", money(result?.drawdown));
-    display("wfe", report.wfe == null ? "待验证" : percent.format(report.wfe));
-    display("wfe-reason", report.wfe_reason ?? "WFE 按等长窗口的样本外净收益除以校准净收益。");
-    display("method", "每窗用过去 " + report.train_hours + " 小时训练、" + report.window_hours + " 小时校准，再验证后续 "
-      + report.window_hours + " 小时。各段至少 " + report.min_rounds
-      + " 轮，每轮用盘中首条 Gate 含费预览及官方胜负。校准结束后固定模型和入场门槛，结果用于研究。");
-    get("check").hidden = !result;
-    if (result) {
-      display("check", "同窗原模型 " + money(result.original.net) + "（" + result.original.trades + " 笔）"
-        + " · 去掉收益最高的窗口后 " + (result.without_best_window == null ? "待下一窗口" : money(result.without_best_window)));
-    }
-    renderRechecks(report);
-    renderResearch(report.research);
-    renderMacro(report.macro);
-    renderPaper(report.paper_live);
-    get("table").hidden = !report.recent.length;
-    get("rows").replaceChildren(...report.recent.map(window => {
-      const row = document.createElement("tr");
-      const values = [range(window), window.paired + " / " + window.quoted, money(window.inside?.net),
-        window.outside?.trades ?? "—", money(window.outside?.net), money(window.original?.net),
-        money(window.outside?.drawdown), window.status];
-      for (const value of values) {
-        const cell = document.createElement("td");
-        cell.textContent = value;
-        row.append(cell);
-      }
-      return row;
-    }));
   }
 
   function renderMacro(macro) {
@@ -224,29 +214,31 @@
     }));
   }
 
-  function applyReport({updated_at: updatedAt, ...report}) {
-    if (report.error) throw new Error(report.error);
-    refreshSeconds = report.refresh_seconds;
-    const lastResult = report.latest_settlement_at;
-    display("fresh", updatedAt == null ? "" : (pushOnline ? "实时推送 " : "定时刷新 ") + clock.format(updatedAt * 1000)
-      + (lastResult == null ? " · 等待官方结算" : " · 最新配对结算 " + clock.format(lastResult * 1000)));
-    if (report.paper_live?.checked_at != null) {
-      const {checked_at, ...paper} = report.paper_live;
-      display("paper-checked-at", "后台更新 " + clock.format(checked_at * 1000)
-        + (paper.last_check ? " · 最近盘中检查 " + clock.format(paper.last_check.at * 1000) : ""));
-      report.paper_live = paper;
-    }
-    const key = JSON.stringify(report);
+  function applyReport(report) {
+    refreshSeconds = report.refresh_seconds || 1;
+    tape = report.gate_twap ?? null;
+    binance = report.binance ?? null;
+    showTape();
+    showBinance();
+    showChecks(binance?.report);
+    hourly(report.hourly);
+    window.updateSwaps(report.swaps, report.trial);
+    showDaily(binance?.daily);
+    const key = JSON.stringify(report.macro);
     if (key !== lastReport) {
-      render(report);
+      renderMacro(report.macro);
       lastReport = key;
     }
   }
 
   function retrying() {
+    tape = binance = null;
+    window.updateSwaps(null);
+    showDaily(null);
+    showChecks(null);
+    showTape();
+    showBinance();
     lastReport = undefined;
-    display("progress", "走步收益数据暂时无法更新，后台将重试。");
-    display("paper-checked-at", "连接中断，等待后台恢复");
   }
 
   async function refresh() {
@@ -279,6 +271,7 @@
     stream.onerror = () => {
       if (!pushOnline) return;
       pushOnline = false;
+      retrying();
       refresh();
     };
   }

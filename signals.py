@@ -77,7 +77,7 @@ def probability(weights, values, *, offset=0.0):
     return 1 / (1 + math.exp(-max(-30, min(30, linear))))
 
 
-def fit(training, *, offsets=None):
+def fit(training, *, offsets=None, intercept=True):
     weights = [0.0] * (1 + len(training[0].features))
     samples = tuple(zip(training, [0.0] * len(training) if offsets is None else offsets, strict=True))
     for _ in range(90):
@@ -87,6 +87,8 @@ def fit(training, *, offsets=None):
             for i, value in enumerate((1.0, *row.features)):
                 gradient[i] += error * value
         for i, total in enumerate(gradient):
+            if not i and not intercept:
+                continue
             penalty = 0.06 * weights[i] if i else 0.0
             weights[i] -= 0.16 * (total / len(training) + penalty)
     return weights

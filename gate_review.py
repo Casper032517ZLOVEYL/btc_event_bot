@@ -4,6 +4,7 @@ import sqlite3
 from contextlib import closing
 from datetime import datetime
 from itertools import groupby
+from multiprocessing import get_context
 from threading import Lock
 
 from .gate_congestion import congestion_reader, congestion_review
@@ -21,7 +22,7 @@ LATE_OPEN_SECONDS = range(45, 55)
 OPEN_TRIAL_START = int(datetime(2026, 12, 9, 1, 30, tzinfo=LOCAL_ZONE).timestamp())
 
 
-def review_stage(samples):
+def review_stage(samples, *, cache=None):
     confirmed = sorted((sample for sample in samples if sample.settled_at is not None and sample.actual is not None),
                        key=lambda sample: (sample.settled_at, sample.quote.at))
     training = []
@@ -42,19 +43,29 @@ def review_stage(samples):
             training.append(Example(prior.quote.at, prior.features, actual))
         if len(training) >= WARMUP and len(outcomes) == 2 and len(training) - fitted >= REFIT_EVERY:
             fitted = len(training)
-            original = fit(training)
-            weights = original
-            kind = "original"
-            if quote.stage.key == "middle" and fitted >= WARMUP + SELECTION_ROUNDS:
-                prior_rounds = sorted(confirmed[:fitted], key=lambda row: row.quote.at)
-                selection = prior_rounds[-SELECTION_ROUNDS:]
-                known = [row for row in prior_rounds[:-SELECTION_ROUNDS] if row.settled_at < selection[0].quote.at]
-                if len(known) >= WARMUP and len({row.actual for row in known}) == 2:
-                    earlier, recent = [[Example(row.quote.at, row.features, float(row.actual == "up")) for row in part]
-                                       for part in (known, selection)]
-                    (kind, _), _ = pick_model(earlier, recent)
-                    if kind != "original":
-                        weights = fit_model(kind, training)
+            # Reuse only identical point-in-time training sets. Label corrections,
+            # late settlements and changed features invalidate the affected fits.
+            key = (quote.stage.key, fitted)
+            signature = tuple((ex, row.settled_at) for ex, row in zip(training, confirmed))
+            cached = cache.get(key) if cache is not None else None
+            if cached is not None and cached[0] == signature:
+                _, kind, weights, original = cached
+            else:
+                original = fit(training)
+                weights = original
+                kind = "original"
+                if quote.stage.key == "middle" and fitted >= WARMUP + SELECTION_ROUNDS:
+                    prior_rounds = sorted(confirmed[:fitted], key=lambda row: row.quote.at)
+                    selection = prior_rounds[-SELECTION_ROUNDS:]
+                    known = [row for row in prior_rounds[:-SELECTION_ROUNDS] if row.settled_at < selection[0].quote.at]
+                    if len(known) >= WARMUP and len({row.actual for row in known}) == 2:
+                        earlier, recent = [[Example(row.quote.at, row.features, float(row.actual == "up")) for row in part]
+                                           for part in (known, selection)]
+                        (kind, _), _ = pick_model(earlier, recent)
+                        if kind != "original":
+                            weights = fit_model(kind, training)
+                if cache is not None:
+                    cache[key] = signature, kind, weights, original
         method = "model" if weights is not None else "market"
         up = model_probability(kind, weights, sample.features) if weights is not None else quote.market_up
         side = "up" if up > 0.5 else "down" if up < 0.5 else None
@@ -109,6 +120,7 @@ class GateReview:
     def __init__(self, history):
         self.history = history
         self._rows = None
+        self._fits = {}
         self._results = {stage.key: review_stage([]) for stage in MODEL_STAGES}
         self._opening = opening_comparison([], [])
         self._regimes = regime_review([], [], set(), None)
@@ -122,7 +134,7 @@ class GateReview:
             rows = db.execute(QUOTE_ROWS + " ORDER BY quotes.start, quotes.at").fetchall()
             if rows != self._rows:
                 stages = stage_samples(rows, congestion_at=congestion_reader(db))
-                results = {key: review_stage(data) for key, data in stages.items()}
+                results = {key: review_stage(data, cache=self._fits) for key, data in stages.items()}
                 opening = opening_comparison(rows, results["open"]["rows"])
                 official = {row["start"] for row in rows if row["official_outcome"] and row["settled_at"] is not None}
                 regimes = audit_regimes(db, stages["middle"], results["middle"]["rows"], official)
@@ -150,10 +162,47 @@ class GateReview:
                     "congestion": self._congestion if stage == "middle" else None}
 
     def run(self, stop):
+        # Start a separate interpreter so the CPU-bound historical refits cannot
+        # starve live HTTP requests. The child owns all its SQLite connections.
+        ctx = get_context("spawn")
         while not stop.is_set():
+            parent, child = ctx.Pipe()
+            worker = ctx.Process(target=_review_worker, args=(self.history, child), daemon=True)
+            worker.start()
+            child.close()
             try:
-                self.refresh()
-            except (sqlite3.Error, ValueError) as exc:
+                while not stop.is_set():
+                    if parent.poll(0.5):
+                        error, snapshot = parent.recv()
+                        with self._lock:
+                            self.error = error
+                            if snapshot is not None:
+                                self._results, self._opening, self._regimes, self._congestion = snapshot
+            except (EOFError, OSError):
                 with self._lock:
-                    self.error = str(exc)
-            stop.wait(8)
+                    self.error = "复盘进程正在重启"
+            finally:
+                parent.close()
+                if worker.is_alive():
+                    worker.terminate()
+                worker.join()
+            stop.wait(5)
+
+
+def _review_worker(history, channel):
+    review = GateReview(history)
+    with channel:
+        while not channel.poll():
+            prior = review._results
+            try:
+                review.refresh()
+                snapshot = None if prior is review._results else (
+                    review._results, review._opening, review._regimes, review._congestion
+                )
+                channel.send((None, snapshot))
+            except (sqlite3.Error, ValueError) as exc:
+                channel.send((str(exc), None))
+            except (BrokenPipeError, EOFError):
+                return
+            if channel.poll(8):
+                return

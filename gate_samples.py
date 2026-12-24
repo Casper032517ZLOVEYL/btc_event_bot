@@ -180,11 +180,14 @@ def market_preview(event, market):
 
 
 class GateSamples:
-    def __init__(self, history, *, on_preview=None, on_settlement=None, on_settlement_saved=None):
+    def __init__(self, history, *, on_preview=None, on_preview_committed=None, on_settlement=None,
+                 on_settlement_saved=None, on_live_quote=None):
         self.history = history
         self.on_preview = on_preview
+        self.on_preview_committed = on_preview_committed
         self.on_settlement = on_settlement
         self.on_settlement_saved = on_settlement_saved
+        self.on_live_quote = on_live_quote
         self._lock = Lock()
         self._market_lock = Lock()
         self._quote_lock = Lock()
@@ -221,6 +224,7 @@ class GateSamples:
         if not rows:
             return {"quotes": 0, "settlements": 0, "pending": self.pending(now)}
         added = paired = 0
+        preview_changed = False
         with closing(self.history.connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
             for event in rows:
@@ -280,7 +284,8 @@ class GateSamples:
                 stage = next(stage.key for stage in STAGES if stage.first <= at - start <= stage.last)
                 self._round(db, event_id, start, market_id, target)
                 if preview and stage != "final":
-                    self._record_preview(db, event_id, start, at, target, twap, preview)
+                    if self._record_preview(db, event_id, start, at, target, twap, preview):
+                        preview_changed = True
                 cashflows = tuple(stored(amount) if amount is not None else None for amount in payouts)
                 prices = tuple(map(stored, (twap, up, down)))
                 inserted = db.execute("INSERT OR IGNORE INTO gate_public_quotes "
@@ -291,6 +296,8 @@ class GateSamples:
                     db.execute("UPDATE gate_public_quotes SET up_payout=coalesce(up_payout, ?), "
                                "down_payout=coalesce(down_payout, ?) WHERE event_id=? AND at=? "
                                "AND twap=? AND up_ask=? AND down_ask=?", (*cashflows, event_id, at, *prices))
+        if preview_changed and self.on_preview_committed is not None:
+            self.on_preview_committed()
         if paired:
             self.request_research()
             if self.on_settlement is not None:
@@ -298,18 +305,19 @@ class GateSamples:
         return {"quotes": added, "settlements": paired, "pending": self.pending(now)}
 
     def _record_preview(self, db, event_id, start, at, target, twap, preview):
-        payload = json.dumps(preview, allow_nan=False)
+        # A separate price poll may already occupy this second, and quotes
+        # omits previews when neither side can fill at the best ask.
+        payload = json.dumps({**preview, "observed_twap": stored(twap)}, allow_nan=False)
         saved = db.execute("INSERT OR IGNORE INTO gate_public_previews VALUES (?,?,?)",
                            (event_id, at, payload)).rowcount
         if not saved:
-            return
+            return False
         up, down = (preview["sides"][side] for side in ("up", "down"))
         quote = Quote(start, at, target, twap, BUDGET, Decimal(up["payout"]), Decimal(down["payout"]),
                       "gate-preview", up["available"], down["available"])
         if up["available"] or down["available"]:
             self.history.record_preview(db, quote)
-        if self.on_preview is not None:
-            self.on_preview(db, event_id, quote, payload)
+        return self.on_preview is not None and self.on_preview(db, event_id, quote, payload)
 
     @staticmethod
     def _round(db, event_id, start, market_id, target):
@@ -494,6 +502,7 @@ class GateSamples:
         if not event_id:
             return
         requested = time.monotonic()
+        started_at = time.time()
         event = None
         if estimate:
             with self._quote_lock:
@@ -502,6 +511,9 @@ class GateSamples:
                 event = cached[1]
         if event is None:
             event = fetch_data("/event-contract/events/" + event_id)
+        if event["id"] == event_id and not estimate and self.on_live_quote is not None:
+            # A missing binary ask should not stop the direct TWAP readout.
+            self.on_live_quote(event, started_at, time.time())
         if event["id"] != event_id or event["closed"] is not False:
             return
         if estimate:
