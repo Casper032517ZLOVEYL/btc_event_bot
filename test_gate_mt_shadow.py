@@ -56,10 +56,19 @@ class ShadowTest(unittest.TestCase):
         for stage in ("open", "middle"):
             self.assertEqual(report["stages"][stage]["resolved"], 0)
             self.assertEqual(report["stages"][stage]["pending"], 2)
+            self.assertEqual(report["stages"][stage]["quote_snapshots"], 2)
         with closing(sqlite3.connect(self.shadow)) as db:
+            db.row_factory = sqlite3.Row
             first = db.execute("SELECT * FROM shadow WHERE stage='open' AND start=?",
                                (T0 + 7500,)).fetchone()
         self.assertIsNone(first[7])
+        self.assertEqual(first["target"], "100")
+        self.assertEqual(first["up_payout"], "7")
+        self.assertEqual(first["down_payout"], "12")
+        self.assertEqual(first["up_available"], 1)
+        # A no-op refresh must not rewrite every existing row.
+        noop = shadow.record(self.shadow, self.gate, freeze=FREEZE, now=1500)
+        self.assertEqual((noop["inserted"], noop["updated"]), (0, 0))
         # A label arriving later updates outcome only; probabilities remain identical.
         with closing(sqlite3.connect(self.gate)) as db:
             db.execute("UPDATE rounds SET official_outcome='up', settled_at=? WHERE start=?",
@@ -81,6 +90,19 @@ class ShadowTest(unittest.TestCase):
         self.assertIsNone(pending[0])
         self.assertAlmostEqual(report["stages"]["open"]["market_twap_brier"],
                                (after[6] - 1) ** 2, places=5)
+
+    def test_old_shadow_rows_get_quote_snapshots_backfilled(self):
+        shadow.record(self.shadow, self.gate, freeze=FREEZE, now=1000)
+        with closing(sqlite3.connect(self.shadow)) as db:
+            db.execute("UPDATE shadow SET twap=NULL, up_payout=NULL, down_payout=NULL, up_available=NULL")
+            db.commit()
+        out = shadow.record(self.shadow, self.gate, freeze=FREEZE, now=2000)
+        self.assertEqual((out["inserted"], out["updated"]), (0, 4))
+        report = shadow.report(self.shadow, self.gate, FREEZE)
+        self.assertEqual(report["stages"]["open"]["quote_snapshots"], 2)
+        with closing(sqlite3.connect(self.shadow)) as db:
+            row = db.execute("SELECT twap, up_payout, down_payout, up_available FROM shadow LIMIT 1").fetchone()
+        self.assertTrue(all(value is not None for value in row))
 
     def test_no_future_labels_enter_frozen_training(self):
         result = shadow.load_or_create_meta(self.shadow, self.gate, FREEZE)
@@ -107,9 +129,11 @@ class ShadowTest(unittest.TestCase):
         text = shadow.render_text(shadow.report(self.shadow, self.gate, FREEZE))
         self.assertIn("只记录，不交易", text)
         self.assertIn("已记录 4 条", text)
+        self.assertIn("报价快照", text)
         with closing(sqlite3.connect(self.shadow)) as db:
             cols = {r[1] for r in db.execute("PRAGMA table_info(shadow)")}
-        self.assertTrue({"market", "original", "market_twap", "actual"} <= cols)
+        self.assertTrue({"market", "original", "market_twap", "actual",
+                         "up_payout", "down_payout", "up_available"} <= cols)
 
 
 if __name__ == "__main__":

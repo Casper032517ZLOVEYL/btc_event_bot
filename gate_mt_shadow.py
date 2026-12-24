@@ -21,7 +21,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from .gate_model import fit_model, model_probability
-from .gate_twap import QUOTE_ROWS, stage_examples, stage_samples
+from .gate_twap import QUOTE_ROWS, stage_examples, stage_samples, stored
 from .storage import DEFAULT_GATE_DB
 
 VERSION = "twap-market-shadow-v1"
@@ -57,9 +57,18 @@ CREATE TABLE IF NOT EXISTS shadow (
     settled_at INTEGER,
     recorded_at INTEGER NOT NULL,
     updated_at INTEGER NOT NULL,
+    target TEXT,
+    twap TEXT,
+    cost TEXT,
+    up_payout TEXT,
+    down_payout TEXT,
+    up_available INTEGER,
+    down_available INTEGER,
     PRIMARY KEY (version, stage, start)
 );
 """
+
+QUOTE_COLUMNS = ("target", "twap", "cost", "up_payout", "down_payout", "up_available", "down_available")
 
 
 def _dt(ts):
@@ -113,7 +122,20 @@ def _connect_shadow(path):
     db = sqlite3.connect(path, timeout=10)
     db.row_factory = sqlite3.Row
     db.executescript(SCHEMA)
+    columns = {row[1] for row in db.execute("PRAGMA table_info(shadow)")}
+    for name in QUOTE_COLUMNS:
+        if name not in columns:
+            db.execute(f"ALTER TABLE shadow ADD COLUMN {name} {'INTEGER' if name.endswith('_available') else 'TEXT'}")
+    db.commit()
     return db
+
+
+def _quote_values(quote):
+    return {
+        "target": stored(quote.target), "twap": stored(quote.twap), "cost": stored(quote.cost),
+        "up_payout": stored(quote.up_payout), "down_payout": stored(quote.down_payout),
+        "up_available": int(quote.up_available), "down_available": int(quote.down_available),
+    }
 
 
 def load_or_create_meta(shadow_db, gate_db, freeze=FREEZE_AT):
@@ -174,21 +196,29 @@ def record(shadow_db, gate_db, freeze=FREEZE_AT, now=None, frozen=None):
                         continue
                     p = _prediction(stage, sample, frozen)
                     actual = sample.actual if sample.actual in ("up", "down") else None
-                    prev = db.execute("SELECT actual FROM shadow WHERE version=? AND stage=? AND start=?",
+                    q = _quote_values(sample.quote)
+                    prev = db.execute("SELECT * FROM shadow WHERE version=? AND stage=? AND start=?",
                                       (VERSION, stage, sample.quote.start)).fetchone()
                     if prev is None:
                         db.execute(
                             """INSERT INTO shadow(version,stage,start,at,market,original,market_twap,
-                                                  actual,settled_at,recorded_at,updated_at)
-                               VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
+                                                  actual,settled_at,recorded_at,updated_at,
+                                                  target,twap,cost,up_payout,down_payout,up_available,down_available)
+                               VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                             (VERSION, stage, sample.quote.start, sample.quote.at, p["market"],
-                             p["original"], p["market_twap"], actual, sample.settled_at, now, now),
+                             p["original"], p["market_twap"], actual, sample.settled_at, now, now,
+                             q["target"], q["twap"], q["cost"], q["up_payout"], q["down_payout"],
+                             q["up_available"], q["down_available"]),
                         )
                         inserted += 1
-                    elif prev["actual"] != actual or actual is not None:
-                        db.execute("""UPDATE shadow SET actual=?, settled_at=?, updated_at=?
+                    elif (prev["actual"] != actual or prev["settled_at"] != sample.settled_at
+                          or any(prev[name] != q[name] for name in QUOTE_COLUMNS)):
+                        db.execute("""UPDATE shadow SET actual=?, settled_at=?, updated_at=?,
+                                      target=?,twap=?,cost=?,up_payout=?,down_payout=?,up_available=?,down_available=?
                                       WHERE version=? AND stage=? AND start=?""",
-                                   (actual, sample.settled_at, now, VERSION, stage, sample.quote.start))
+                                   (actual, sample.settled_at, now, q["target"], q["twap"], q["cost"],
+                                    q["up_payout"], q["down_payout"], q["up_available"], q["down_available"],
+                                    VERSION, stage, sample.quote.start))
                         updated += 1
             db.commit()
         except BaseException:
@@ -214,7 +244,8 @@ def report(shadow_db, gate_db=None, freeze=FREEZE_AT):
         resolved = [r for r in group if r["actual"] in ("up", "down")]
         outcomes = [float(r["actual"] == "up") for r in resolved]
         entry = {"recorded": len(group), "resolved": len(resolved), "pending": len(group) - len(resolved),
-                 "settled_through": max((r["settled_at"] for r in resolved), default=None)}
+                 "settled_through": max((r["settled_at"] for r in resolved), default=None),
+                 "quote_snapshots": sum(r.get("target") is not None and r.get("up_payout") is not None for r in group)}
         if resolved:
             entry.update({
                 "market_brier": round(_brier([r["market"] for r in resolved], outcomes), 6),
@@ -250,7 +281,8 @@ def render_text(result):
         if not s.get("recorded"):
             lines.append(f"  {stage}: 尚无冻结后的新轮次（新轮 start 必须晚于冻结时刻）")
             continue
-        part = f"  {stage}: 已记录 {s['recorded']}，已结算 {s['resolved']}，待结算 {s['pending']}"
+        part = (f"  {stage}: 已记录 {s['recorded']}，已结算 {s['resolved']}，待结算 {s['pending']}"
+                f"，报价快照 {s.get('quote_snapshots', 0)}")
         if s.get("resolved"):
             part += (f" | Brier market {s['market_brier']} / market_twap {s['market_twap_brier']}"
                      f" (Δ {s['delta_brier_vs_market']:+.6f})")
