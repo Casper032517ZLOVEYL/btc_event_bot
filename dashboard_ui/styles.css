@@ -440,8 +440,11 @@ body[data-page=board] .workspace-nav { margin-bottom:12px; }
 #trial-summary b { color:var(--green); }
 .trial-head-actions { display:flex; align-items:center; justify-content:flex-end; gap:10px; flex-wrap:wrap; }
 .trial-head-actions > span { color:var(--green); border:1px solid #245647; background:#0d282a; padding:6px 10px; border-radius:5px; font-size:12px; }
-#trial-restart { min-height:34px; padding:5px 10px; color:var(--green); border-color:#245647; background:#0d282a; font-size:12px; }
-#trial-restart:disabled { opacity:.55; cursor:wait; }
+#trial-restart, #trial-observe { min-height:34px; padding:5px 10px; font-size:12px; }
+#trial-restart { color:var(--green); border-color:#245647; background:#0d282a; }
+#trial-observe { color:var(--gold); border-color:#5a4630; background:#2b2317; }
+#trial-restart:disabled, #trial-observe:disabled { opacity:.55; cursor:wait; }
+#trial-observe-note { color:var(--gold); }
 #trial-notice { color:var(--gold); }
 #trial .board-block { margin-bottom:14px; }
 #trial .board-scroll { border:1px solid var(--line); border-radius:10px; }

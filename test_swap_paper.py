@@ -163,6 +163,28 @@ class TrialTest(unittest.TestCase):
         v=self.step([],T+86400)
         self.assertFalse(v["day_paused"])
 
+    def test_observe_mode_blocks_new_entries_and_keeps_exits(self):
+        self.step([],T)
+        self.assertFalse(self.p.state()["observe_only"])
+        self.p.set_observe_only(True)
+        for t in (T,T+1):
+            v=self.step([tick(t,"LTC",d=1,px=99.99 if t==T else 100)],t)
+        self.assertTrue(v["observe_only"])
+        self.assertEqual(v["status"],"观察模式")
+        self.assertEqual(v["positions"],[])
+        self.assertEqual(v["heartbeat"],T+1)
+        self.assertFalse(v["halted"])
+        self.assertFalse(v["day_paused"])
+
+    def test_observe_mode_does_not_block_existing_position_exit(self):
+        self.enter("LTC")
+        self.p.set_observe_only(True)
+        v=self.step([tick(T+2,"LTC",px=101)],T+2)
+        self.assertEqual(v["history"][0]["reason"],"止盈")
+        self.assertEqual(v["count"],1)
+        self.assertEqual(v["positions"],[])
+        self.assertEqual(v["status"],"观察模式")
+
     def test_tiers_match_public_brackets(self):
         import json
         from .swap_paper import COINS
@@ -309,6 +331,20 @@ class LifecycleTest(unittest.TestCase):
         self.assertEqual(snapshot(archived)["trial"]["halted"], 1)
         new = self.p.state()
         self.assertEqual((new["halted"], new["can_restart"], new["count"]), (False, False, 0))
+
+    def test_restart_preserves_observe_only_mode(self):
+        self.profitable_round()
+        self.p.set_observe_only(True)
+        new_start = T + DURATION + 10
+        archive = self.p.restart(now=new_start)
+        self.assertEqual(snapshot(archive)["trial"]["observe_only"], 1)
+        v = self.p.state()
+        self.assertTrue(v["observe_only"])
+        self.assertEqual(v["status"], "观察模式")
+        for t in (new_start, new_start + 1):
+            v = self.step([tick(t,"LTC",px=99.99 if t==new_start else 100)], t)
+        self.assertEqual(v["positions"], [])
+        self.assertEqual(v["status"], "观察模式")
 
     def test_archive_snapshots_and_never_overwrites(self):
         self.profitable_round()

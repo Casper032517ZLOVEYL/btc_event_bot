@@ -69,11 +69,12 @@
     </div>
     <div data-view="trial" id="trial" hidden>
       <section class="board-block">
-        <div class="board-head"><div><h2 id="trial-title">OKX · 72 小时自主模拟</h2><p id="trial-run">等待账本</p></div><div class="trial-head-actions"><span id="trial-status">模拟</span><button id="trial-restart" class="outline-btn" type="button" hidden>归档并开启新一轮</button></div></div>
+        <div class="board-head"><div><h2 id="trial-title">OKX · 72 小时自主模拟</h2><p id="trial-run">等待账本</p></div><div class="trial-head-actions"><span id="trial-status">模拟</span><button id="trial-observe" class="outline-btn" type="button" hidden>暂停新开仓</button><button id="trial-restart" class="outline-btn" type="button" hidden>归档并开启新一轮</button></div></div>
         <progress id="trial-progress" max="1" value="0"></progress>
         <div class="board-kpis" id="trial-values"></div>
         <div id="trial-chart"></div>
         <p class="muted" id="trial-info"></p>
+        <p class="muted" id="trial-observe-note" hidden>观察模式：只采集与统计，不新开模拟仓；已有模拟持仓仍按规则退出。基线策略已停止作为主策略开仓。</p>
         <p class="muted" id="trial-notice" hidden>本轮已结束。可归档旧账本并开启新一轮 72 小时独立模拟；不会创建或提交任何真实订单。</p>
       </section>
       <section class="board-block" id="walk-hourly" hidden>

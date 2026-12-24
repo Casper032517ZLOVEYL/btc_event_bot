@@ -127,7 +127,8 @@
   let trial, ledger, loading=false, loadedAt=0;
   const trEl=k=>document.getElementById("trial-"+k);
   const restartBtn=document.getElementById("trial-restart"), trialNotice=document.getElementById("trial-notice");
-  let restarting=false;
+  const observeBtn=document.getElementById("trial-observe"), observeNote=document.getElementById("trial-observe-note");
+  let restarting=false, toggling=false;
   const n=x=>x==null?"—":x.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:6});
   const amt=x=>x==null?"—":signedMoney(x);
   const bj=t=>new Date(t*1000).toLocaleString("zh-CN",{timeZone:"Asia/Shanghai",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"});
@@ -156,6 +157,24 @@
     finally{ restarting=false; showTrial(); }
   }
   restartBtn.addEventListener("click",restartTrial);
+  async function toggleObserve(){
+    if(toggling || !trial || trial.ended) return;
+    const target=!trial.observe_only;
+    const message=target
+      ? "切换为观察模式？\n\n停止新开模拟仓；已有模拟仓位仍按规则退出。仅模拟，不会触及真实账户。"
+      : "恢复模拟开仓？\n\n当前策略尚未验证为正期望，恢复后可能继续亏损。";
+    if(!confirm(message)) return;
+    toggling=true;
+    showTrial();
+    try{
+      const response=await fetch("/api/okx/trial/observe",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({confirm:"set-observe-only",observe_only:target})});
+      const result=await response.json().catch(()=>({}));
+      if(!response.ok) throw new Error(result.error||"无法切换观察模式");
+      if(result.state) trial=result.state;
+    }catch(error){ alert("切换观察模式失败："+error.message); }
+    finally{ toggling=false; showTrial(); }
+  }
+  observeBtn.addEventListener("click",toggleObserve);
   function showTrial(){
     const t=trial;
     const canRestart=Boolean(t && t.can_restart);
@@ -163,6 +182,10 @@
     restartBtn.disabled=restarting;
     restartBtn.textContent=restarting?"正在归档…":"归档并开启新一轮";
     trialNotice.hidden=!canRestart;
+    observeBtn.hidden=!(t && !t.ended && t.observe_only!==undefined);
+    observeBtn.disabled=toggling;
+    observeBtn.textContent=toggling?"正在切换…":t?.observe_only?"恢复模拟开仓":"暂停新开仓（观察模式）";
+    observeNote.hidden=!(t && t.observe_only && !t.ended);
     const fresh=t && (t.status==="已结束" || Math.abs(Date.now()/1000-t.as_of)<8);
     trEl("status").textContent=fresh?t.status:"等待刷新";
     if(!fresh){

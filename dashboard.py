@@ -189,6 +189,14 @@ def serve(path: Path, port: int):
         archive = trial.restart()
         return {"ok": True, "archived": archive.name, "state": trial.state()}
 
+    def set_paper_observe_only(payload):
+        if payload.get("confirm") != "set-observe-only":
+            raise ValueError("缺少观察模式确认字段")
+        enabled = payload.get("observe_only")
+        if not isinstance(enabled, bool):
+            raise ValueError("observe_only 须为布尔值")
+        return {"ok": True, "observe_only": trial.set_observe_only(enabled), "state": trial.state()}
+
     gate_review = GateReview(gate)
     gate_index = GatePublicIndex()
     charts = ChartFeed()
@@ -271,6 +279,7 @@ def serve(path: Path, port: int):
                 "/api/gate/import": lambda payload: gate.import_csv(str(payload.get("csv", ""))),
                 "/api/gate/research": lambda _: gate.research(),
                 "/api/okx/trial/restart": restart_paper_trial,
+                "/api/okx/trial/observe": set_paper_observe_only,
             }
             route = urlsplit(self.path).path
             operation = operations.get(route)

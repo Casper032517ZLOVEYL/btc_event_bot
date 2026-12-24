@@ -59,6 +59,7 @@ CREATE TABLE IF NOT EXISTS trial (
  id INTEGER PRIMARY KEY CHECK(id=1), start INTEGER NOT NULL, peak REAL NOT NULL,
  max_dd REAL DEFAULT 0, halted INTEGER DEFAULT 0, heartbeat INTEGER, gaps INTEGER DEFAULT 0,
  day INTEGER, day_equity REAL,
+ observe_only INTEGER NOT NULL DEFAULT 0,
  spec TEXT NOT NULL DEFAULT 'legacy-2026-12', version INTEGER NOT NULL DEFAULT 1);
 CREATE TABLE IF NOT EXISTS trades (
  id INTEGER PRIMARY KEY, symbol TEXT, period INTEGER, side INTEGER, opened REAL,
@@ -138,6 +139,7 @@ class Paper:
             self.end = self.start + DURATION
             self.spec = row["spec"] or LEGACY_SPEC
             self.version = LEGACY_VERSION if row["version"] is None else int(row["version"])
+            self.observe_only = bool(row["observe_only"])
             db.execute("INSERT OR IGNORE INTO curve VALUES (?,?)", (self.start, CAPITAL))
             # The opening balance belongs to this ledger, including legacy trials.
             self.principal = db.execute("SELECT equity FROM curve WHERE t=?", (self.start,)).fetchone()[0]
@@ -156,6 +158,8 @@ class Paper:
                 db.execute("ALTER TABLE trial ADD COLUMN day INTEGER")
             if "day_equity" not in columns:
                 db.execute("ALTER TABLE trial ADD COLUMN day_equity REAL")
+            if "observe_only" not in columns:
+                db.execute("ALTER TABLE trial ADD COLUMN observe_only INTEGER NOT NULL DEFAULT 0")
             db.execute("UPDATE trial SET spec=? WHERE spec IS NULL", (LEGACY_SPEC,))
             db.execute("UPDATE trial SET version=? WHERE version IS NULL", (LEGACY_VERSION,))
             db.commit()
@@ -230,20 +234,21 @@ class Paper:
         return cfg
 
     @staticmethod
-    def _opening_view(now):
+    def _opening_view(now, observe_only=False):
         return dict(
             directions=[dict(symbol=name, **stats([])) for name in ("做多", "做空")],
             unverified=0, start=now, end=now + DURATION, as_of=now,
             principal=CAPITAL, spec=TRIAL_SPEC, version=TRIAL_VERSION,
             max_positions=MAX_POSITIONS, balance=CAPITAL, equity=CAPITAL,
             peak=CAPITAL, drawdown=0, halted=False, day_paused=False, day=None, day_equity=None,
+            observe_only=bool(observe_only),
             gaps=0, heartbeat=None,
             risk=dict(per_trade=RISK, max_side=MAX_SIDE, cooldown=COOLDOWN,
                       max_drawdown=MAX_DD, max_day_loss=MAX_DAY),
             ended=False, can_restart=False, fees=0, margin=0, positions=[],
             history=[], groups=[dict(symbol=s, leverage=PAPER_TIERS.get(s, (5,))[0], **stats([]))
                                 for s in SYMBOLS.values()],
-            reasons={}, status="行情同步中", **stats([]))
+            reasons={}, status="观察模式" if observe_only else "行情同步中", **stats([]))
 
     def restart(self, now=None):
         """Archive and start a fresh round in the same ledger after one has ended.
@@ -259,7 +264,8 @@ class Paper:
             with closing(self.connect()) as db:
                 self._check_restart(db, now)
             archive_path = self.archive()
-            view = self._opening_view(now)
+            observe_only = self.observe_only
+            view = self._opening_view(now, observe_only)
             with closing(self.connect()) as db:
                 try:
                     db.execute("BEGIN IMMEDIATE")
@@ -275,10 +281,26 @@ class Paper:
                     db.rollback()
                     raise
             self.start, self.end, self.principal = now, now + DURATION, CAPITAL
-            self.spec, self.version = TRIAL_SPEC, TRIAL_VERSION
+            self.spec, self.version, self.observe_only = TRIAL_SPEC, TRIAL_VERSION, observe_only
             self.pending = {}
             self.view = view
             return archive_path
+
+    def set_observe_only(self, enabled):
+        """Persist observation-only mode. Existing positions still exit normally."""
+        with self.lock:
+            with closing(self.connect()) as db, db:
+                db.execute("BEGIN IMMEDIATE")
+                db.execute("UPDATE trial SET observe_only=? WHERE id=1", (int(bool(enabled)),))
+                db.commit()
+            self.observe_only = bool(enabled)
+            if self.view is not None:
+                v = dict(self.view)
+                v["observe_only"] = self.observe_only
+                if self.observe_only and v["status"] not in ("已结束", "风控暂停", "待报价", "日内暂停"):
+                    v["status"] = "观察模式"
+                self.view = v
+        return self.observe_only
 
     def step(self,db,rows,now):
         with self.lock:
@@ -291,6 +313,7 @@ class Paper:
                 if ended and not active and (cfg["heartbeat"] or 0)>=self.end:
                     now=cfg["heartbeat"]
                 gap=bool(cfg["heartbeat"] and now-cfg["heartbeat"]>15)
+                observe_only=bool(cfg["observe_only"])
                 opened=[]
                 for p in active:
                     r=market.get(p["symbol"])
@@ -354,7 +377,7 @@ class Paper:
                 for previous_trade in done:
                     last_exit.setdefault(previous_trade["symbol"],previous_trade["closed"])
                 for s,r in market.items():
-                    if ended or halted or day_paused or stale or r.get("status")!="ready" or now>=r["until"]:
+                    if ended or halted or day_paused or observe_only or stale or r.get("status")!="ready" or now>=r["until"]:
                         continue
                     if any(p["symbol"]==s for p in opened):
                         continue
@@ -419,6 +442,7 @@ class Paper:
                           version=LEGACY_VERSION if cfg["version"] is None else int(cfg["version"]),
                           max_positions=MAX_POSITIONS,balance=balance,
                           equity=None if stale else equity,peak=peak,drawdown=dd,halted=halted,day_paused=day_paused,
+                          observe_only=observe_only,
                           day=int(day),day_equity=day_equity,
                           risk=(dict(per_trade=RISK,max_side=MAX_SIDE,cooldown=COOLDOWN,
                                      max_drawdown=MAX_DD,max_day_loss=MAX_DAY) if use_trial_risk else
@@ -427,7 +451,7 @@ class Paper:
                           gaps=gaps,heartbeat=int(now),ended=ended,can_restart=bool(ended and not opened and not stale),
                           fees=sum(p["fees"] for p in done),margin=sum(p["margin"] for p in opened),
                           positions=opened,history=done[:30],groups=by_symbol,reasons=reasons,
-                          status="待报价" if stale else "已结束" if ended else "风控暂停" if halted else "日内暂停" if day_paused else "行情同步中" if not market else "运行中",
+                          status="待报价" if stale else "已结束" if ended else "风控暂停" if halted else "观察模式" if observe_only else "日内暂停" if day_paused else "行情同步中" if not market else "运行中",
                           **totals)
             self.pending=waiting
             self.view=view
