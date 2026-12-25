@@ -283,7 +283,7 @@ OKX 接口仅请求公开数据。合约范围见 okx_swaps.py 的 COINS 和 STO
 
 沿用事件驱动的行情、计划、风控分离设计，参考 https://github.com/nautechsystems/nautilus_trader ，未引入其运行时。策略使用 150 根连续已收盘的 5 分钟线，取整刻收盘价构成 15 分钟序列。两个周期 EMA 9/21 同向且通过波动、成本及价差过滤时，入场带取 5 分钟 EMA 9 上下约 0.2 ATR。ATR 是近 14 根真实波幅的简单平均。止损远端距入场不利端约 1.35 ATR，近端提前约 18% 风险距离。止盈近端按往返成本假设 0.12% 后约 1.5 倍净风险计算，远端再延伸约 0.6 倍价格风险。区间按报价步长对齐，未计资金费、跳空和实际成交滑点。止盈止损仅作提示，不会在交易所生成订单。每个计划只在该 5 分钟周期内有效，不能代替已持仓的保护单。
 
-研究技能安装在当前工作区 .agents/skills。8 个来自 ml4t/skills 的 649077d417345d1cb4ce22f32c8e45b96eec131b，4 个来自 robinritter/ai-agent-skills 的 2c649ad3cb0e7e5bf6c91cbc2010080c799dd808。仅用于 Codex 研究，不在行情服务内执行。
+研究技能安装在当前工作区 .agents/skills。初始 12 个：8 个来自 ml4t/skills 的 649077d417345d1cb4ce22f32c8e45b96eec131b，4 个来自 robinritter/ai-agent-skills 的 2c649ad3cb0e7e5bf6c91cbc2010080c799dd808。2026-12-25 新增 9 个 MIT 许可 skill：cointegration-analysis、mean-reversion、regime-detection、feature-engineering、strategy-framework（agiprolabs/claude-trading-skills@981e1d7）、crypto-derivatives、carry-strategies、relative-value（brainbytes-dev/everything-claude-trading@9a8fcfc）、crypto-regime-analyzer（tradermonty/claude-trading-skills@3c75788）。完整来源、提交与许可证见 [.agents/skills/SOURCES.md](.agents/skills/SOURCES.md)。仅用于 Codex 研究，不在行情服务内执行。
 
 ## OKX 1000 USDT 模拟试验
 
@@ -322,6 +322,7 @@ python3 -m btc_event_bot.exchange_check --public-only
 - [Gate 事件合约阶段模型复核](output/GATE-MODEL-REVIEW.md)：固定快照下，现行 open/middle 模型 Brier 显著差于盘口基准；候选模型、盘口深度与 shadow 策略均未通过现有门槛。结论是保留 observe-only，不放宽门槛；只将 `market_twap` 作为下一阶段 shadow-only challenger。
 - [market_twap 影子初筛结果（2026-12-25）](output/GATE-MT-SHADOW-2026-12-25.md)：open/middle 已到达 300 检查点（open 300、middle 301 已结算）。open Brier 仅 -0.00058（z=-1.50，不显著）、middle +0.00041（更差）；按现行含费规则 open 0 笔、middle 2 笔成交，无方向通过。自动评估与 lead 人工复核均为不通过；继续 observe-only，不切换。
 - [GitHub 高星交易策略调研](output/GITHUB-STRATEGY-REVIEW.md)：审阅 freqtrade、QuantDinger、Qlib、ML4T、Jesse、smart-money-concepts 等项目的可用部分与许可证边界；没有可直接照搬的已验证正期望策略，只借用低频突破模板、风控原语和验证方法。
+- [GitHub Agent Skills 调研与策略更新（2026-12-25）](output/GITHUB-SKILLS-REVIEW.md)：新增 9 个 MIT 研究 skills 到 `.agents/skills`（协整、均值回归、regime、特征工程、资金费/carry、相对价值、加密 regime）；按新 skills 做的只读粗筛（4h 主流配对、周频资金费 carry）均为负，未形成 V19，主账本继续观察模式、不自动开仓。
 - [OKX V18 低频候选预注册与回测](OKX_V18_PLAN.md)：仅 12 个加密永续、1h 频率、Turtle / VolatilitySystem / Supertrend-ADX 三个固定候选；2× 成本、300 笔、分块稳定性、回撤与前瞻门槛。已实现并完成回测，**三个候选全部未通过**，无候选进入观察/上线。结果见 [V18 报告](output/OKX-V18-report.md)；不改变当前观察模式账本。
 
 `gate_mt_shadow.py` 已开始按上述复核结论采集 **shadow-only** 数据：模型仅在 2026-12-24 12:25（UTC+8）之前的已结算样本上训练并冻结，只记录开始时间晚于该冻结时刻的新 Gate 轮次，并保存对应报价快照。它写独立账本 `btc-index.gate.mt-shadow.sqlite3`，不读取钱包、不下单、不改 Gate 模型的放行门槛。由 launchd `local.btc-event-bot.gate-mt-shadow` 每 60 秒刷新；查看：`python3 -m btc_event_bot.gate_mt_shadow --json`。网页“验证与复盘”顶部现在有 **market_twap 影子前瞻进度条**：按阶段显示已结算轮次 / 检查点（100 初始观察窗、300 第二检查点；不是放行门槛），未结算不计入进度；每个检查点均自动附带 Brier paired z 与现行含费入场评估，300 检查点需人工复核，不自动判定通过。详见 [影子初筛报告](output/GATE-MT-SHADOW-2026-12-25.md)。
