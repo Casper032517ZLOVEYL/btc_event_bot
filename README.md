@@ -316,6 +316,7 @@ python3 -m btc_event_bot.exchange_check --public-only
 - [首轮 72 小时模拟审计](output/OKX-72H-2026-12-17-audit.md)：只读汇总旧轮的收益、成本、回撤、强平、中断和按标的/时段分布；`python3 -m btc_event_bot.simulation_report` 可对任意账本重新生成报告。
 - [策略复核与 Token 覆盖门槛](output/OKX-STRATEGY-REVIEW.md)：预注册的 B 基线、B+overlay、H1 4h Donchian、H2 跨截面 7 天动量、H3 4h 布林均值回归全部未通过闸门；报告列出 2× 成本、dev/val 切分、bootstrap、SNDK 8:1 数据异常和可配置的 Token/运行预算公式。唯一在验证区看似覆盖示例预算的 H3 在开发区亏损且 bootstrap 不通过，**不能上线，也不能据此宣称覆盖 Token**。Token 预算需用你的真实账单代入；任何正收益回测都不等于未来盈利。
 - [Gate 事件合约阶段模型复核](output/GATE-MODEL-REVIEW.md)：固定快照下，现行 open/middle 模型 Brier 显著差于盘口基准；候选模型、盘口深度与 shadow 策略均未通过现有门槛。结论是保留 observe-only，不放宽门槛；只将 `market_twap` 作为下一阶段 shadow-only challenger。
+- [market_twap 影子初筛结果（2026-12-25）](output/GATE-MT-SHADOW-2026-12-25.md)：open/middle 各约 300 条已结算。open Brier 仅 -0.00054（z=-1.39，不显著）、middle +0.00043（更差）；按现行含费规则 open 0 笔、middle 2 笔成交，无方向通过。继续 observe-only，不切换。
 - [GitHub 高星交易策略调研](output/GITHUB-STRATEGY-REVIEW.md)：审阅 freqtrade、QuantDinger、Qlib、ML4T、Jesse、smart-money-concepts 等项目的可用部分与许可证边界；没有可直接照搬的已验证正期望策略，只借用低频突破模板、风控原语和验证方法。
 - [OKX V18 低频候选预注册](OKX_V18_PLAN.md)：仅 12 个加密永续、1h 频率、Turtle / VolatilitySystem / Supertrend-ADX 三个固定候选；2× 成本、300 笔、分块稳定性、回撤与前瞻门槛。尚未实装/运行，不改变当前观察模式账本。
 
