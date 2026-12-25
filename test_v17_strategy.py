@@ -96,6 +96,17 @@ def _trade(i, symbol, side, opened, closed, net, fees=0.0):
                 net=net, fees=fees, funding=0.0, reason="test")
 
 
+class FundingSignTests(unittest.TestCase):
+    def test_positive_funding_rate_is_a_cost_for_longs_and_income_for_shorts(self):
+        times = [100, 200, 300]
+        rates = [0.01, 0.02, 0.03]
+        # opened at 50, closed at 250 -> only the 100 and 200 points apply.
+        self.assertAlmostEqual(v17._funding_cost(times, rates, 50, 250, 1000, 1), 30.0)
+        self.assertAlmostEqual(v17._funding_cost(times, rates, 50, 250, 1000, -1), -30.0)
+        # Open exactly on a funding timestamp is excluded; close on it is included.
+        self.assertAlmostEqual(v17._funding_cost(times, rates, 100, 300, 1000, 1), 50.0)
+
+
 class CoverageTests(unittest.TestCase):
     def test_coverage_formula_and_gate(self):
         # 96.30 / 35 days = 2.751/day; budget 1.0 => coverage 2.75x >= 2.0

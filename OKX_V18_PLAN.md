@@ -1,6 +1,8 @@
 # V18 · Low-frequency candidates adapted from high-star GitHub projects
 
-Status: **pre-registered, paper research only; no live switch.** Written 2026-12-24 after the 5m baseline was placed in observe-only mode.
+Status: **pre-registered; implemented and evaluated 2026-12-25; no candidate passed; no live switch.** Written 2026-12-24 after the 5m baseline was placed in observe-only mode.
+
+> Result: [OKX-V18-report.md](output/OKX-V18-report.md). All three fixed candidates failed the pre-registered gates (no tuning or rule changes after seeing results). This plan is retained unchanged as the pre-registration boundary.
 
 ## Purpose
 
@@ -46,4 +48,4 @@ A same-period **observe-only V11/4h control** is optional; no new control is nee
 
 ## Reproduction
 
-The V18 implementation is not yet written; this plan is the pre-registration boundary. Next step is a self-contained `v18_lowfreq.py` (read-only cache, no network) plus tests and a report; it will not touch the live dashboard until a candidate passes and completes shadow validation.
+Implemented as `v18_lowfreq.py` with `test_v18_lowfreq.py`; results are in [OKX-V18-report.md](output/OKX-V18-report.md). All candidates failed, so the plan stops here: no parameter grid, no live dashboard change, no wallet change. A future candidate would need a new pre-registered plan.

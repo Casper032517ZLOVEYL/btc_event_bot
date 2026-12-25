@@ -123,8 +123,8 @@ def _slice_sum(times, rates, opened: float, closed: float) -> float:
 
 
 def _funding_cost(times, rates, opened: float, exit_time: float, notional: float, side: int) -> float:
-    """Funding PnL: positive rate means longs pay shorts (subtract from PnL)."""
-    return -side * _slice_sum(times, rates, opened, exit_time) * notional
+    """Funding cost: positive rate means longs pay shorts (subtract from net PnL)."""
+    return side * _slice_sum(times, rates, opened, exit_time) * notional
 
 
 def _next_funding(times, opened: float):

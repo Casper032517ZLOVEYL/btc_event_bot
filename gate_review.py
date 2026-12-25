@@ -1,6 +1,9 @@
 """Review each Gate contract with only the information available at its sample time."""
 
+import json
+import os
 import sqlite3
+import time
 from contextlib import closing
 from datetime import datetime
 from itertools import groupby
@@ -18,6 +21,7 @@ REFIT_EVERY = 10
 SELECTION_ROUNDS = 20
 PAGE_SIZE = 20
 LATE_OPEN_SECONDS = range(45, 55)
+CACHE_VERSION = 1
 # Freeze the first future round before comparing the delayed rule on new outcomes.
 OPEN_TRIAL_START = int(datetime(2026, 12, 9, 1, 30, tzinfo=LOCAL_ZONE).timestamp())
 
@@ -121,6 +125,7 @@ class GateReview:
         self.history = history
         self._rows = None
         self.loaded = False
+        self.cached = False
         self._fits = {}
         self._results = {stage.key: review_stage([]) for stage in MODEL_STAGES}
         self._opening = opening_comparison([], [])
@@ -128,6 +133,49 @@ class GateReview:
         self._congestion = congestion_review([], [], set())
         self._lock = Lock()
         self.error = None
+        self._load_cache()
+
+    def _cache_file(self):
+        path = getattr(self.history, "path", None)
+        return path.with_suffix(".review-cache.json") if path is not None else None
+
+    def _load_cache(self):
+        path = self._cache_file()
+        if path is None:
+            return
+        try:
+            payload = json.loads(path.read_text())
+            if payload.get("version") != CACHE_VERSION:
+                return
+            results = payload["results"]
+            if not isinstance(results, dict) or set(results) != {stage.key for stage in MODEL_STAGES}:
+                return
+            self._results = results
+            self._opening = payload["opening"]
+            self._regimes = payload["regimes"]
+            self._congestion = payload["congestion"]
+            self.loaded = True
+            self.cached = True
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            return
+
+    def _save_cache(self):
+        path = self._cache_file()
+        if path is None:
+            return
+        with self._lock:
+            payload = {"version": CACHE_VERSION, "saved_at": int(time.time()),
+                       "results": self._results, "opening": self._opening,
+                       "regimes": self._regimes, "congestion": self._congestion}
+        try:
+            temp = path.with_suffix(path.suffix + ".tmp")
+            temp.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")))
+            os.replace(temp, path)
+        except (OSError, TypeError, ValueError):
+            try:
+                temp.unlink()
+            except (OSError, UnboundLocalError):
+                pass
 
     def refresh(self):
         with closing(self.history.connect()) as db:
@@ -157,6 +205,7 @@ class GateReview:
             page = min(page, pages)
             first = (page - 1) * PAGE_SIZE
             return {"stage": stage, "page": page, "pages": pages, "ready": self.loaded,
+                    "cached": self.cached,
                     "rows": rows[first:first + PAGE_SIZE],
                     "totals": review["totals"], "comparison": review["comparison"], "error": self.error,
                     "opening": self._opening if stage == "open" else None,
@@ -176,11 +225,16 @@ class GateReview:
                 while not stop.is_set():
                     if parent.poll(0.5):
                         error, snapshot = parent.recv()
+                        saved = False
                         with self._lock:
                             self.error = error
                             if snapshot is not None:
                                 self._results, self._opening, self._regimes, self._congestion = snapshot
                                 self.loaded = True
+                                self.cached = False
+                                saved = True
+                        if saved:
+                            self._save_cache()
             except (EOFError, OSError):
                 with self._lock:
                     self.error = "复盘进程正在重启"

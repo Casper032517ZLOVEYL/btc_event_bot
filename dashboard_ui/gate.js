@@ -89,7 +89,9 @@
         stats[0] = "盘中模型 " + hitRate({hits: model_hits, samples});
         stats.splice(1, 0, "同轮原模型 " + hitRate({hits: original_hits, samples}));
       }
-      display("gate-review-summary", data.error ? "账本更新暂不可用" : !ready ? "后台复盘初始化中…" : stats.join(" · "));
+      const summary = data.error ? "账本更新暂不可用" : !ready ? "后台复盘初始化中…" : stats.join(" · ");
+      display("gate-review-summary", summary
+        + (data.cached === true && !data.error ? " · 显示上次复盘快照，后台刷新中…" : ""));
       renderOpeningComparison(ready && !data.error ? data.opening : null);
       renderRegimeComparison(ready && !data.error ? data.regimes : null);
       renderCongestionReview(ready && !data.error ? data.congestion : null);
@@ -133,6 +135,22 @@
   reviewPrev.addEventListener("click", () => { reviewPage--; void refreshReview(); });
   reviewNext.addEventListener("click", () => { reviewPage++; void refreshReview(); });
 
+  function shadowBrier(item) {
+    let note = `Brier 盘口 ${item.market_brier.toFixed(4)} / market_twap ${item.market_twap_brier.toFixed(4)}`;
+    const details = [];
+    if (item.delta_brier_vs_market != null) {
+      details.push(`Δ ${item.delta_brier_vs_market >= 0 ? "+" : ""}${item.delta_brier_vs_market.toFixed(6)}`);
+    }
+    if (item.paired_z_vs_market != null) {
+      details.push(`z ${item.paired_z_vs_market >= 0 ? "+" : ""}${item.paired_z_vs_market.toFixed(2)}`);
+      details.push(item.brier_significant === true
+        ? (item.brier_better ? "显著优于盘口" : "显著差于盘口") : "不显著");
+    }
+    return details.length ? `${note}（${details.join("，")}）` : note;
+  }
+
+  const shadowStages = ["open", "middle"];
+  const shadowStageNames = {open: "开盘首分钟", middle: "盘中"};
   let shadowRequest = 0;
   async function refreshShadowProgress() {
     const id = ++shadowRequest;
@@ -141,26 +159,55 @@
       if (!response.ok) throw new Error("shadow status unavailable");
       const data = await response.json();
       if (id !== shadowRequest) return;
-      const target = data.review_target || 100;
-      let recorded = 0, resolved = 0, pending = 0;
-      for (const stage of ["open", "middle"]) {
+      const milestones = Array.isArray(data.milestones) ? data.milestones : [];
+      const targets = milestones.map(item => Number(item.rounds))
+        .filter(value => Number.isFinite(value) && value > 0);
+      const initial = Number(data.review_target) || 100;
+      const lastTarget = targets.length ? Math.max(...targets) : initial;
+      const nextKnown = Object.prototype.hasOwnProperty.call(data, "next_target");
+      const nextTarget = nextKnown ? (Number(data.next_target) || null) : lastTarget;
+      const target = nextTarget || lastTarget;
+      let recorded = 0, pending = 0;
+      const shownByStage = {};
+      for (const stage of shadowStages) {
         const item = (data.stages || {})[stage] || {};
         const done = item.resolved || 0;
+        const shown = Math.min(done, target);
+        shownByStage[stage] = shown;
         recorded += item.recorded || 0;
-        resolved += done;
         pending += item.pending || 0;
         const bar = get(`gate-shadow-${stage}-progress`);
         bar.max = target;
-        bar.value = Math.min(done, target);
-        display(`gate-shadow-${stage}-count`, `${done} / ${target}`);
+        bar.value = shown;
+        display(`gate-shadow-${stage}-count`, done > target ? `${target} / ${target}（已结算 ${done}）` : `${done} / ${target}`);
         let note = `已记录 ${item.recorded || 0} · 已结算 ${done} · 待结算 ${item.pending || 0}`;
         note += done >= 20 && item.market_twap_brier != null
-          ? ` · Brier 盘口 ${item.market_brier.toFixed(4)} / market_twap ${item.market_twap_brier.toFixed(4)}`
+          ? ` · ${shadowBrier(item)}`
           : " · 结算满 20 条后显示 Brier";
         display(`gate-shadow-${stage}-note`, note);
       }
       const frozen = data.freeze ? clock.format(new Date(data.freeze * 1000)) : "—";
-      display("gate-shadow-status", `冻结于 ${frozen} · 已记录 ${recorded} 条，已结算 ${resolved} 条，待结算 ${pending} 条 · 初筛目标 ${target} 轮/阶段`);
+      const counts = shownByStage.open === shownByStage.middle
+        ? `${shownByStage.open}/${target}`
+        : shadowStages.map(stage => `${shadowStageNames[stage]} ${shownByStage[stage]}/${target}`).join("、");
+      let progress;
+      if (nextKnown && nextTarget == null) {
+        progress = `初始 ${initial} 已过，已到达 ${lastTarget} 检查点，等待人工复核（不自动判定通过）`;
+      } else if ((Number(data.evaluated_at) || 0) >= initial) {
+        progress = `初始 ${initial} 已过，下一检查点 ${target}`;
+      } else {
+        progress = `初始 ${initial} 尚未完成，下一检查点 ${target}`;
+      }
+      const entry = data.entry_evaluation || {};
+      let entryNote = "";
+      if (entry.available) {
+        entryNote = ` · 含费入场：${(entry.qualified_directions || []).length} 个方向合格`;
+      } else if (entry.reason) {
+        entryNote = " · 含费入场暂不可评估";
+      }
+      const verdict = data.verdict ? ` · ${data.verdict}` : "";
+      display("gate-shadow-status",
+        `${progress}；已结算 ${counts} · 冻结于 ${frozen} · 已记录 ${recorded} 条，待结算 ${pending} 条${entryNote}${verdict}`);
     } catch {
       if (id === shadowRequest) display("gate-shadow-status", "影子进度暂不可读取（本地服务或 Gate 采集可能正在重连）");
     }

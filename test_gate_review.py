@@ -1,4 +1,7 @@
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from .gate_review import GateReview, opening_comparison, review_stage
@@ -13,6 +16,27 @@ class ReviewStageTest(unittest.TestCase):
         self.assertFalse(state["ready"])
         self.assertIsNone(state["error"])
         self.assertEqual(state["rows"], [])
+
+    def test_review_snapshot_cache_restores_ready_state_after_restart(self):
+        with TemporaryDirectory() as temp:
+            history = SimpleNamespace(path=Path(temp) / "btc-index.gate.sqlite3")
+            review = GateReview(history)
+            self.assertFalse(review.loaded)
+            review._save_cache()
+            restored = GateReview(history)
+            self.assertTrue(restored.loaded)
+            self.assertTrue(restored.cached)
+            state = restored.state("middle", 1)
+            self.assertTrue(state["ready"])
+            self.assertTrue(state["cached"])
+
+    def test_review_snapshot_cache_ignores_corrupt_file(self):
+        with TemporaryDirectory() as temp:
+            history = SimpleNamespace(path=Path(temp) / "btc-index.gate.sqlite3")
+            history.path.with_suffix(".review-cache.json").write_text("{not json")
+            review = GateReview(history)
+            self.assertFalse(review.loaded)
+            self.assertFalse(review.cached)
 
     def test_opening_checkpoint_pairs_the_first_valid_quote_and_separates_future_rounds(self):
         def quote_row(start, elapsed, market_up, actual="up"):

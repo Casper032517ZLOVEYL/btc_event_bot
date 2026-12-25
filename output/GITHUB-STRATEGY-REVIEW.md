@@ -74,6 +74,8 @@
 
 细节见 [OKX_V18_PLAN.md](../OKX_V18_PLAN.md)。核心限制：
 
+> 2026-12-25 结果：已按固定规则实现并回测，三个候选全部未通过预注册门槛，无候选上线。详见 [OKX-V18-report.md](OKX-V18-report.md)。
+
 - 只做模拟；先只用 12 个加密永续（SNDK 8:1、零成交股票 K 线修复前不纳入）；
 - 固定候选：Turtle 1h、VolatilitySystem 1h、Supertrend+ADX 1h；不调参数；
 - 同样的 2× 成本、2% 日亏、8% 回撤、0.25% 单笔风险；
