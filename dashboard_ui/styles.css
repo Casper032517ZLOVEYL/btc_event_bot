@@ -557,3 +557,8 @@ body[data-page=signals] main { width:calc(100% - 30px); max-width:1850px; paddin
 @media (prefers-reduced-motion: reduce) {
   .event-ribbon-kicker i { animation: none; }
 }
+#bne-total {font-size:13px;color:var(--cyan)}
+#bne-alert {font-size:12px;border:1px solid #314357;border-radius:6px;padding:4px 8px;background:#111d2b;color:var(--muted);cursor:pointer}
+#bne-alert[aria-pressed=true] {color:var(--cyan);background:#103339;border-color:#245155}
+#bne-reminder {background:#111d2b;padding:10px 16px;border:1px solid #314357;border-radius:9px;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+#bne-alert[hidden],#bne-reminder[hidden] {display:none}

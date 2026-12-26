@@ -16,12 +16,9 @@ class IntervalTests(TestCase):
         self.path = Path(tmp.name) / "index.sqlite3"
         self.c = BinanceContracts(self.path, now=S - 1)
 
-    def enter(self, t, price, bias):
+    def snapshot(self, t, price, bias, reason="mixed", fresh=True):
         f = dict(
-            fresh=True,
-            at=t - 2,
-            book_at=t - 1,
-            reason="mixed",
+            fresh=fresh, at=t-1, book_at=t, reason=reason,
             bias=bias,
             side=None,
             count=5,
@@ -29,7 +26,11 @@ class IntervalTests(TestCase):
             wave={"stage": "2"},
         )
         with patch.object(self.c.spot, "snapshot", return_value=f):
-            self.c.observe(t - 1, price + 1)
+            self.c.observe(t, price)
+
+    def enter(self, t, price, bias):
+        self.snapshot(t - 60, price, bias)
+        self.snapshot(t - 1, price+1, bias)
         self.c.observe(t, price)
 
     def test_slots(self):
@@ -43,22 +44,81 @@ class IntervalTests(TestCase):
     def test_overlapping_forecasts_and_restart(self):
         self.enter(S, 100, 1)
         self.enter(S + 210, 120, -1)
-        self.enter(S + 420, 130, 1)
+        self.enter(S + 450, 120, 1)
         self.c = BinanceContracts(self.path, now=S + 530)
         self.assertEqual(self.c.state(S + 531)["sequence"]["current"]["side"], "up")
-        self.enter(S + 600, 110, -1)
-        self.enter(S + 810, 121, 1)
-        self.enter(S + 1020, 130, -1)
-        s = self.c.state(S + 1022)["sequence"]
-        self.assertEqual((s["hits"], s["samples"], s["ties"]), (1, 2, 1))
-        self.assertEqual([r["hit"] for r in s["rows"]], [None, None, None, None, 0, 1])
-        self.assertEqual(s["rows"][-1]["accuracy"], 1)
-        self.assertEqual(s["rows"][-2]["accuracy"], 0.5)
-        self.assertEqual(s["rows"][-2]["settle"], 121)
-        self.assertEqual(s["groups"]["0"]["accuracy"], 1)
-        self.assertEqual(s["groups"]["210"]["accuracy"], 0)
+        self.c.observe(S+600,110)
+        self.c.observe(S+810,121)
+        self.enter(S+900,130,1)
+        self.c.observe(S+1050,121)
+        self.c.observe(S+1500,130)
+        s = self.c.state(S+1502)["sequence"]
+        self.assertEqual((s["hits"],s["samples"],s["ties"]),(2,2,1))
+        self.assertEqual([r["start"]-S for r in s["rows"]],[900,450,0])
+        self.assertEqual([r["hit"] for r in s["rows"]],[None,1,1])
+        self.assertEqual([r["start"]-S for r in s["predictions"]["rows"]],[210,0])
+        self.assertEqual(s["rows"][-1]["accuracy"],1)
+        self.assertEqual(s["rows"][-2]["accuracy"],1.0)
+        self.assertEqual(s["rows"][-2]["settle"],121)
+        self.assertEqual(s["groups"]["0"]["accuracy"],1)
+        self.assertEqual(s["groups"]["450"]["accuracy"],1)
         self.assertEqual(s["rows"][-1]["method"], "votes")
         self.assertEqual(s["rows"][-1]["caution"], "mixed")
+        timeline = s["timeline"]
+        self.assertEqual([r["entry_status"] for r in timeline if r["start"] == S + 210], ["仅预测"])
+        self.assertTrue(any(r["start"] == S + 450 and r["entry_status"] == "符合入场" for r in timeline))
+
+    def test_opposite_entry_is_skipped_while_previous_is_live_then_allowed(self):
+        self.enter(S, 100, 1)
+        self.enter(S + 450, 120, -1)
+        self.assertEqual([r["start"] - S for r in self.c.state(S + 451)["sequence"]["rows"]], [0])
+        self.enter(S + 900, 130, -1)
+        self.assertEqual([r["start"] - S for r in self.c.state(S + 901)["sequence"]["rows"]], [900, 0])
+
+    def test_rejection_persists_on_restart_and_reversal_is_never_entered(self):
+        self.snapshot(S-60,100,0)
+        self.c = BinanceContracts(self.path,now=S-59)
+        self.snapshot(S-59,101,1)
+        self.snapshot(S-1,101,1)
+        self.c.observe(S,102)
+        self.snapshot(S+390,99,1)
+        self.snapshot(S+449,99,-1)
+        self.c.observe(S+450,99)
+        self.snapshot(S+899,99,1) # no early preview
+        self.c.observe(S+900,99)
+        s=self.c.state(S+902)["sequence"]
+        self.assertEqual(s["rows"],[])
+        self.assertEqual(s["unconfirmed"],1)
+
+    def test_restart_preserves_screened_preview_but_stale_input_revokes(self):
+        self.snapshot(S-60,99,1)
+        self.c = BinanceContracts(self.path,now=S-40)
+        self.snapshot(S-1,98,1)
+        self.c.observe(S,100)
+        self.snapshot(S+390,100,1)
+        self.snapshot(S+448,99,1)
+        self.snapshot(S+449,101,1,fresh=False)
+        self.c.observe(S+450,100)
+        s=self.c.state(S+452)["sequence"]
+        self.assertEqual([r["start"] for r in s["rows"]],[S])
+
+    def test_old_cadence_cannot_shortcut_or_rewrite(self):
+        with self.c.connect() as db:
+            db.execute("INSERT INTO interval_calls VALUES (?,?, 'down','votes',6,NULL,100,?,NULL,NULL)",(S-180,S-181,S-180))
+        self.enter(S,100,1)
+        self.snapshot(S+390,99,1)
+        self.c.observe(S+420,90)
+        self.snapshot(S+449,99,1)
+        self.c.observe(S+450,100)
+        s = self.c.state(S+451)["sequence"]
+        self.assertEqual([r["start"] for r in s["rows"]],[S+450,S-180])
+        self.assertEqual(s["hits"],1)
+
+    def test_news_and_cooldown_block_candidates(self):
+        for reason in ("news","news_unknown","us_open","cooldown","stale"):
+            f=dict(fresh=True,loc=0.1,bias=1,reason=reason)
+            self.assertEqual(bi.eligible(f,"up",100,90,S,0),(None,None))
+        self.assertEqual(bi.eligible(dict(fresh=True,loc=0.1,bias=1),"up",100,90,S,S+1),(None,None))
 
     def test_late_input_not_scored(self):
         self.enter(S, 101, 1)
@@ -91,6 +151,7 @@ class IntervalTests(TestCase):
             fresh=True, at=S - 2, book_at=S - 1, reason="location",
             bias=-1, side=None, count=7, loc=0.9, wave={"stage": "4"},
         )
+        self.snapshot(S-60,101,-1)
         with patch.object(self.c.spot, "snapshot", return_value=f):
             self.c.observe(S - 1, 101)
         self.c.observe(S, 100)

@@ -11,6 +11,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from .binance_events import BinanceEvents
 from .binance_contracts import BinanceContracts
+from .binance_reminders import ForecastReminders
 from .gate_api import GatePublicIndex
 from .gate_macro import GateMacro
 from . import gate_mt_shadow
@@ -56,6 +57,7 @@ def serve(path: Path, port: int):
     gate_paper.request_refresh()
     binance = BinanceEvents(path)
     binance_contracts = BinanceContracts(path)
+    reminders = ForecastReminders(path)
 
     def record_preview(db, event_id, quote, payload):
         # Keep observations for independent model evaluation, with no paper order path.
@@ -110,7 +112,7 @@ def serve(path: Path, port: int):
                 if len(periods) != 1 or periods[0] not in ("1", "3", "5", "15"):
                     self.send_error(400)
                     return
-                self.send_json(binance_contracts.state(minutes=int(periods[0])))
+                self.send_json(dict(binance_contracts.state(minutes=int(periods[0])), reminders=reminders.status()))
                 return
             if route == "/api/gate/walk-forward":
                 self.send_json(walk_state())
@@ -148,6 +150,7 @@ def serve(path: Path, port: int):
                 self.send_error(403)
                 return
             operations = {
+                "/api/binance/reminders": reminders.configure,
                 "/api/gate/quote": gate.record_quote,
                 "/api/gate/settlement": gate.record_settlement,
                 "/api/gate/import": lambda payload: gate.import_csv(str(payload.get("csv", ""))),
@@ -213,6 +216,9 @@ def serve(path: Path, port: int):
         threading.Thread(target=binance.run, args=(stop, binance_contracts.observe), name="binance-index", daemon=True).start()
         threading.Thread(target=binance_contracts.spot.run, args=(stop, binance_contracts.capture), name="binance-spot", daemon=True).start()
         threading.Thread(target=binance_contracts.run, args=(stop,), name="binance-event-contracts", daemon=True).start()
+        if reminders.available:
+            threading.Thread(target=reminders.run, args=(stop, lambda now: binance_contracts.state(now,compact=True)),
+                             name="binance-reminders", daemon=True).start()
         threading.Thread(target=refresh_macro, name="gate-macro-cache", daemon=True).start()
         for venue in SPOT_VENUES:
             threading.Thread(target=gate_paper.shadow.spot.run, args=(venue, stop),

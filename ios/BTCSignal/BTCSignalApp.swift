@@ -37,76 +37,95 @@ private struct AppStringsKey: EnvironmentKey {
 }
 
 @MainActor
-final class EntryNotifier: NSObject, ObservableObject, UNUserNotificationCenterDelegate {
+final class PredictionNotifier: NSObject, ObservableObject, UNUserNotificationCenterDelegate {
     private let center = UNUserNotificationCenter.current()
-    private let identifier = "btc-wave-entry-1min"
-    private var scheduledNextAt: Double?
-    private var scheduledPreview: String?
-    private var authorized = false
-    private var prepared = false
+    @Published private(set) var pending = 0
+    @Published private(set) var denied = false
+    @Published private(set) var quiet = false
+    @Published var openSignals = false
+    private var revision = 0
 
     override init() {
         super.init()
         center.delegate = self
     }
 
-    func prepare() async {
-        guard !prepared else { return }
-        prepared = true
-        let settings = await center.notificationSettings()
-        switch settings.authorizationStatus {
-        case .notDetermined:
-            authorized = (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
-        case .authorized, .provisional, .ephemeral:
-            authorized = true
-        default:
-            authorized = false
+    func sync(enabled: Bool, strings l: AppStrings) async {
+        revision += 1
+        let current = revision
+        var state = await center.notificationSettings()
+        if enabled && state.authorizationStatus == .notDetermined && current == revision {
+            _ = try? await center.requestAuthorization(options: [.alert, .sound])
+            state = await center.notificationSettings()
         }
-    }
-
-    func update(nextAt: Double?, preview: String?) {
-        let side = preview == "up" ? "看涨" : preview == "down" ? "看跌" : nil
-        guard authorized, let nextAt, let side, nextAt > Date().timeIntervalSince1970 else {
-            clearPending()
+        guard current == revision else { return }
+        denied = state.authorizationStatus == .denied
+        quiet = state.authorizationStatus == .provisional || state.alertSetting != .enabled
+        let slots = PredictionReminder.schedule
+        let ids = slots.map(\.id)
+        let existingRequests = await center.pendingNotificationRequests()
+        let stale = existingRequests.map(\.identifier).filter {
+            $0.hasPrefix("btc-") && !ids.contains($0)
+        }
+        center.removePendingNotificationRequests(withIdentifiers: stale)
+        if !enabled || denied || state.authorizationStatus == .notDetermined {
+            center.removePendingNotificationRequests(withIdentifiers: ids)
+            pending = 0
+            report()
             return
         }
-        let now = Date().timeIntervalSince1970
-        if scheduledNextAt != nextAt {
-            clearPending()
-            scheduledNextAt = nil
-            scheduledPreview = nil
-        }
-        let delay = nextAt - 60 - now
-        guard delay > 1 else { return }
-        guard scheduledNextAt != nextAt || scheduledPreview != preview else { return }
-        scheduledNextAt = nextAt
-        scheduledPreview = side
-        clearPending()
 
-        let content = UNMutableNotificationContent()
-        content.title = "币安逐笔模拟 · 1 分钟后入场"
-        content.body = "方向预览：\(side) · 预计 \(beijingTime(nextAt))（北京时间）"
-        content.sound = .default
-        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: delay, repeats: false)
-        let request = UNNotificationRequest(identifier: identifier, content: content, trigger: trigger)
-        center.add(request) { _ in }
+        let requests = existingRequests
+        let title = l("币安 BTC · 1 分钟后入场检查")
+        let body = l("打开 App 查看：符合入场条件 / 仅预测。")
+        for slot in slots {
+            guard current == revision else { return }
+            if let existing = requests.first(where: { $0.identifier == slot.id }),
+               let trigger = existing.trigger as? UNCalendarNotificationTrigger,
+               trigger.repeats, trigger.dateComponents.minute == slot.components.minute,
+               trigger.dateComponents.second == slot.components.second,
+               trigger.dateComponents.timeZone?.secondsFromGMT() == PredictionReminder.zone.secondsFromGMT(),
+               existing.content.title == title, existing.content.body == body { continue }
+            let content = UNMutableNotificationContent()
+            content.title = title
+            content.body = body
+            content.sound = .default
+            content.threadIdentifier = "btc-predictions"
+            let trigger = UNCalendarNotificationTrigger(dateMatching: slot.components, repeats: true)
+            do {
+                try await center.add(UNNotificationRequest(identifier: slot.id, content: content, trigger: trigger))
+            } catch {
+                // Verify the actual number accepted by iOS below.
+                continue
+            }
+        }
+        let scheduled = await center.pendingNotificationRequests()
+        guard current == revision else { return }
+        pending = scheduled.filter { ids.contains($0.identifier) }.count
+        report()
     }
 
-    private func clearPending() {
-        center.removePendingNotificationRequests(withIdentifiers: [identifier])
+    private func report() {
+        // Local installation check. No pairing or market information.
+        guard let dir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first,
+              let data = try? JSONSerialization.data(withJSONObject: [
+                  "pending": pending, "denied": denied, "quiet": quiet,
+                  "updated": Int(Date().timeIntervalSince1970)
+              ]) else { return }
+        try? data.write(to: dir.appendingPathComponent("prediction-reminders.json"), options: .atomic)
     }
 
     nonisolated func userNotificationCenter(
-        _ center: UNUserNotificationCenter,
-        willPresent notification: UNNotification
+        _ center: UNUserNotificationCenter, willPresent notification: UNNotification
     ) async -> UNNotificationPresentationOptions {
         [.banner, .sound]
     }
 
-    private func beijingTime(_ at: Double) -> String {
-        let style = Date.FormatStyle(timeZone: TimeZone(secondsFromGMT: 8 * 3600) ?? .gmt)
-            .hour(.twoDigits(amPM: .omitted)).minute(.twoDigits).second(.twoDigits)
-        return Date(timeIntervalSince1970: at).formatted(style)
+    nonisolated func userNotificationCenter(
+        _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse
+    ) async {
+        guard response.notification.request.identifier.hasPrefix(PredictionReminder.prefix) else { return }
+        await MainActor.run { openSignals = true }
     }
 }
 
@@ -145,7 +164,9 @@ struct DashboardView: View {
     @State private var settings = false
     @State private var selectedTab = Tab.signals
     @StateObject private var market = MarketData()
-    @StateObject private var entryNotifier = EntryNotifier()
+    @StateObject private var reminders = PredictionNotifier()
+    @AppStorage("predictionReminders") private var remindersEnabled = true
+    @AppStorage("appLanguage") private var reminderLanguage = "zh-Hans"
 
     private var server: Server? { Server(address: address, token: token) }
 
@@ -180,18 +201,21 @@ struct DashboardView: View {
         }
         .tint(Palette.mint)
         .sheet(isPresented: $settings) {
-            ConnectionSettings(address: address, token: token, connect: save)
+            ConnectionSettings(reminders: reminders, address: address, token: token, connect: save)
         }
         .onOpenURL { if let server = Server.paired($0) { save(server) } }
-        .task {
-            await entryNotifier.prepare()
-            scheduleEntryAlert()
+        .task(id: ReminderConfig(active: phase == .active, paired: server != nil,
+                                 enabled: remindersEnabled, language: reminderLanguage)) {
+            guard phase == .active else { return }
+            await reminders.sync(enabled: remindersEnabled && server != nil,
+                                 strings: AppStrings(language: reminderLanguage))
         }
-        .onChange(of: market.walk?.binanceWave?.sequence?.nextAt) { _, _ in
-            scheduleEntryAlert()
-        }
-        .onChange(of: market.walk?.binanceWave?.sequence?.preview) { _, _ in
-            scheduleEntryAlert()
+        .onChange(of: reminders.openSignals, initial: true) { _, open in
+            if open {
+                settings = false
+                selectedTab = .signals
+                reminders.openSignals = false
+            }
         }
         .task {
             let env = ProcessInfo.processInfo.environment
@@ -216,9 +240,9 @@ struct DashboardView: View {
         }
     }
 
-    private func scheduleEntryAlert() {
-        let series = market.walk?.binanceWave?.sequence
-        entryNotifier.update(nextAt: series?.nextAt, preview: series?.preview)
+    private struct ReminderConfig: Equatable {
+        let active, paired, enabled: Bool
+        let language: String
     }
 
     private var connectPage: some View {
@@ -419,60 +443,116 @@ struct DashboardView: View {
         side == "up" ? Palette.mint : side == "down" ? Palette.rose : Palette.amber
     }
 
+    private func methodLabel(_ method: String) -> String {
+        switch method {
+        case "spot_index": return l("现货＋指数")
+        case "wave": return l("波浪确认")
+        case "votes": return l("指标多数")
+        case "index": return l("指数模型")
+        case "momentum": return l("指数动量")
+        default: return method
+        }
+    }
+
     @ViewBuilder
     private func intervalSummary(_ s: WalkState.WavePanel.Series, now: Double, online: Bool) -> some View {
-        let call = s.nextAt > now ? s.current : nil
-        let side = call?.side ?? (online && s.nextAt > now ? s.preview : nil)
+        let full = s.predictions
+        let call = s.current
+        let predPreview = online ? full?.preview : nil
+        let entryPreview = online ? s.preview : nil
         HStack {
-            metric(call == nil ? l("预测预览") : l("模拟方向"),
-                   value: side == nil ? "—" : waveLabel(side,nil), color: waveColor(side))
-            metric(l("下次模拟入场"), value: s.nextAt > now ? clock(s.nextAt) : "—", color: Palette.amber)
+            metric(l("预测预览"), value: predPreview == nil ? "—" : waveLabel(predPreview, nil),
+                   color: waveColor(predPreview))
+            metric(l("下次预测"), value: (full?.nextAt ?? 0) > now ? clock(full?.nextAt ?? 0) : "—",
+                   color: Palette.amber)
+        }
+        HStack {
+            metric(l("入场筛选"), value: entryPreview == nil ? l("仅预测") : l("符合入场条件"),
+                   color: entryPreview == nil ? Palette.detail : Palette.mint)
+            metric(l("下次入场"), value: s.nextAt > now ? clock(s.nextAt) : "—", color: Palette.amber)
         }
         if let call {
             HStack {
-                metric(l("模拟入场"), value: clock(call.start) + " · " + money(call.entry))
+                metric(l("锁定指数"), value: clock(call.start) + " · " + money(call.entry))
                 metric(l("到期时间"), value: clock(call.end))
             }
+            Text(l("入场") + " · " + waveLabel(call.side, nil))
+                .font(.caption.bold()).foregroundStyle(waveColor(call.side))
             if let reason = call.caution {
                 Text(l("仅模拟") + " · " + waveLabel(nil,reason))
                     .font(.caption).foregroundStyle(Palette.amber)
             }
         }
-        Text(l("逐笔命中率") + "  " + rate(s.accuracy) + "  (\(s.hits)/\(s.samples))")
-            .font(.subheadline.bold().monospacedDigit())
+        if let full {
+            HStack {
+                metric(l("每轮命中率"), value: rate(full.accuracy) + " (\(full.hits)/\(full.samples))")
+                metric(l("入场命中率"), value: rate(s.accuracy) + " (\(s.hits)/\(s.samples))")
+            }
+        } else {
+            Text(l("逐笔命中率") + "  " + rate(s.accuracy) + "  (\(s.hits)/\(s.samples))")
+                .font(.subheadline.bold().monospacedDigit())
+        }
     }
 
     private func recentCallsCard(_ s: WalkState.WavePanel.Series) -> some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
             let now = context.date.timeIntervalSince1970
+            let full = s.predictions
+            let rows = s.timeline ?? full?.rows ?? s.rows
             card {
                 HStack(alignment: .firstTextBaseline) {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(l("最近模拟记录")).font(.headline)
-                        Text(l("逐笔命中率") + "  " + rate(s.accuracy) + "  (\(s.hits)/\(s.samples))")
+                        Text(l("预测与入场")).font(.headline)
+                        if let full {
+                            Text(l("每轮命中率") + "  " + rate(full.accuracy) + "  (\(full.hits)/\(full.samples))")
+                                .font(.caption.monospacedDigit()).foregroundStyle(Palette.detail)
+                        }
+                        Text(l("入场命中率") + "  " + rate(s.accuracy) + "  (\(s.hits)/\(s.samples))")
                             .font(.subheadline.bold().monospacedDigit())
                             .foregroundStyle(s.samples > 0 ? Palette.amber : Palette.detail)
                     }
                     Spacer()
-                    Text("\(min(s.rows.count, 12))")
+                    Text("\(min(rows.count, 12))")
                         .font(.headline.monospacedDigit())
                         .foregroundStyle(Palette.detail)
                 }
-                if s.rows.isEmpty {
+                if let paired = full?.paired {
+                    Text(l("同轮对照") + " · " + l("现货＋指数") + " " + scoreLine(paired.candidate))
+                        .font(.caption.monospacedDigit()).foregroundStyle(Palette.blue)
+                    Text(l("原指数模型") + " " + scoreLine(paired.baseline))
+                        .font(.caption.monospacedDigit()).foregroundStyle(Palette.detail)
+                }
+                if rows.isEmpty {
                     Text(l("暂无记录")).font(.subheadline).foregroundStyle(Palette.detail)
                 } else {
-                    ForEach(Array(s.rows.prefix(12).enumerated()), id: \.element.id) { index, row in
+                    ForEach(Array(rows.prefix(12).enumerated()), id: \.element.id) { index, row in
+                        let isEntry = row.kind == "entry"
                         VStack(alignment: .leading, spacing: 5) {
                             HStack(alignment: .firstTextBaseline) {
                                 Text(clock(row.start) + " → " + clock(row.end))
                                     .font(.subheadline.bold().monospacedDigit())
                                 Spacer()
-                                Text(waveLabel(row.side, nil))
-                                    .font(.subheadline.bold())
-                                    .foregroundStyle(waveColor(row.side))
+                                Text(isEntry ? l("符合入场条件") : l("仅预测"))
+                                    .font(.caption.bold())
+                                    .foregroundStyle(isEntry ? Palette.mint : Palette.detail)
+                                    .padding(.horizontal, 7).padding(.vertical, 3)
+                                    .background((isEntry ? Palette.mint : Palette.detail).opacity(0.12), in: Capsule())
                             }
                             HStack(alignment: .firstTextBaseline) {
-                                Text(l("模拟入场") + " " + money(row.entry) + " → " + (row.settle.map(money) ?? "—"))
+                                if isEntry, let ps = row.predictionSide, ps != row.side {
+                                    Text(l("预测") + " " + waveLabel(ps, nil) + " / " + l("入场") + " " + waveLabel(row.side, nil))
+                                        .foregroundStyle(waveColor(row.side))
+                                } else {
+                                    Text((isEntry ? l("入场") : l("预测")) + " " + waveLabel(row.side, nil))
+                                        .foregroundStyle(waveColor(row.side))
+                                }
+                                Spacer()
+                                Text(methodLabel(row.method))
+                                    .foregroundStyle(Palette.detail)
+                            }
+                            .font(.subheadline.bold())
+                            HStack(alignment: .firstTextBaseline) {
+                                Text(l("锁定指数") + " " + money(row.entry) + " → " + (row.settle.map(money) ?? "—"))
                                     .font(.caption.monospacedDigit())
                                 Spacer()
                                 Text(intervalResult(row, now: now))
@@ -487,10 +567,21 @@ struct DashboardView: View {
                                     .font(.caption).foregroundStyle(Palette.amber)
                             }
                         }
-                        if index < min(s.rows.count, 12) - 1 { Divider().opacity(0.45) }
+                        if index < min(rows.count, 12) - 1 { Divider().opacity(0.45) }
                     }
                 }
-                Text(l("缺入场") + " \(s.skipped) · " + l("缺结算") + " \(s.missing)")
+                if let full {
+                    Text(l("缺预测") + " \(full.skipped) · " + l("缺结算") + " \(full.missing)")
+                        .font(.caption).foregroundStyle(Palette.detail)
+                } else {
+                    Text(l("缺入场") + " \(s.skipped) · " + l("缺结算") + " \(s.missing)")
+                        .font(.caption).foregroundStyle(Palette.detail)
+                    if let filtered = s.filtered, let legacy = s.legacyUnknown {
+                        Text(l("区间过滤") + " \(filtered) · " + l("旧版未记录") + " \(legacy)")
+                            .font(.caption).foregroundStyle(Palette.detail)
+                    }
+                }
+                Text(l("每 3.5 分钟锁定一次预测；每 7.5 分钟才检查一次入场。入场行直接标在预测列表中。"))
                     .font(.caption).foregroundStyle(Palette.detail)
             }
         }
@@ -512,7 +603,7 @@ struct DashboardView: View {
             let indexTime = cur?.currentAt ?? 0
             let online = cur?.fresh == true && now - indexTime < 6 && now + 1 >= indexTime
                 && now < (cur?.end ?? 0) && market.error == nil
-            let deadline = panel.sequence?.current?.end ?? cur?.end ?? 0
+            let deadline = panel.sequence?.predictions?.current?.end ?? panel.sequence?.current?.end ?? cur?.end ?? 0
             let remain = Int(ceil(min(600, max(0, deadline - now))))
             card {
                 HStack {
@@ -531,13 +622,23 @@ struct DashboardView: View {
                 } else {
                     Text(l("等待信号台更新")).foregroundStyle(Palette.detail)
                 }
-                if let series = panel.sequence, let preview = series.preview,
-                   series.nextAt > now, series.nextAt - now <= 60 {
-                    HStack(spacing: 6) {
-                        Image(systemName: "bell.fill")
-                        Text(l("下次模拟入场") + " · " + l("1 分钟后") + " · " + waveLabel(preview, nil))
-                        Spacer()
-                        Text(clock(series.nextAt))
+                if remindersEnabled, let series = panel.sequence, series.nextAt > now, series.nextAt - now <= 60 {
+                    let entrySide = PredictionReminder.preview(series.preview, next: series.nextAt,
+                                                              notice: series.noticeAt, now: now,
+                                                              tick: cur?.currentAt, online: online)
+                    let predSide = series.predictions?.preview
+                    VStack(alignment: .leading, spacing: 5) {
+                        HStack {
+                            Label(l("下次入场") + " · " + clock(series.nextAt), systemImage: "bell.fill")
+                            Spacer()
+                            let seconds = Int(ceil(series.nextAt - now))
+                            Text(String(format: "%02d:%02d", seconds / 60, seconds % 60))
+                                .monospacedDigit()
+                        }
+                        Text(entrySide == nil
+                             ? l("仅预测") + " · " + (predSide == nil ? l("未达入场条件") : waveLabel(predSide, nil))
+                             : l("符合入场条件") + " · " + waveLabel(entrySide, nil))
+                            .foregroundStyle(entrySide == nil ? Palette.detail : Palette.mint)
                     }
                     .font(.subheadline.bold())
                     .foregroundStyle(Palette.amber)
@@ -548,7 +649,7 @@ struct DashboardView: View {
                 else { Text(l("等待信号台更新")).font(.caption).foregroundStyle(Palette.detail) }
                 Text(l("波浪命中") + "  " + scoreLine(panel.waveReview))
                     .font(.subheadline.monospacedDigit())
-                Text(l("只在近 30 分钟区间底部 20% 做多、顶部 20% 做空；未到极值不发布。"))
+                Text(l("每轮预测仅用于验证。模拟入场仍限近 30 分钟底部 20% 看涨、顶部 20% 看跌。"))
                     .font(.caption).foregroundStyle(Palette.detail)
                 Text(l("同向数不代表胜率。仅供指数研究。")).font(.caption).foregroundStyle(Palette.detail)
             }
@@ -562,7 +663,8 @@ struct DashboardView: View {
                 let trend = w.trend == 0 ? "" : w.trend > 0 ? "↗ " : "↘ "
                 Text(trend + l("候选浪") + " " + w.stage).foregroundStyle(w.failure ? Palette.rose : Palette.blue)
                 Spacer()
-                Text(l("同向指标") + " " + String(snap.count ?? 0) + "/8")
+                let bias = snap.rawBias ?? snap.bias ?? 0
+                Text(l(bias > 0 ? "看涨" : bias < 0 ? "看跌" : "多空持平") + " " + String(snap.count ?? 0) + "/8")
             }.font(.subheadline.bold())
         }
         Text(l("现货") + " " + (snap.price.map(money) ?? "—") + "  ·  1m   EMA 7/25   EWO")
@@ -880,6 +982,8 @@ struct DashboardView: View {
 }
 
 private struct ConnectionSettings: View {
+    @ObservedObject var reminders: PredictionNotifier
+    @AppStorage("predictionReminders") private var remindersEnabled = true
     @Environment(\.appStrings) private var l
     @Environment(\.dismiss) private var dismiss
     @AppStorage("displayMode") private var displayMode = "dark"
@@ -902,6 +1006,22 @@ private struct ConnectionSettings: View {
                         Text(verbatim: "English").tag("en")
                         Text(verbatim: "日本語").tag("ja")
                         Text(verbatim: "한국어").tag("ko")
+                    }
+                }
+                Section(l("币安 BTC · 每轮预测")) {
+                    Toggle(l("提前 1 分钟提醒"), isOn: $remindersEnabled)
+                    if remindersEnabled {
+                        if reminders.denied || reminders.quiet {
+                            Button(l("检查系统通知权限")) {
+                                if let url = URL(string: UIApplication.openNotificationSettingsURLString) {
+                                    UIApplication.shared.open(url)
+                                }
+                            }
+                        }
+                        Text(l("每小时已安排 {} / 8 次", reminders.pending))
+                            .font(.subheadline.monospacedDigit())
+                        Text(l("每 7.5 分钟检查一次入场条件；提醒打开后显示符合入场条件或仅预测。"))
+                            .font(.caption).foregroundStyle(.secondary)
                     }
                 }
                 Section(l("Mac 信号台")) {

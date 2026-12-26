@@ -19,6 +19,7 @@ from pathlib import Path
 
 from . import binance_events as bn
 from . import binance_intervals as intervals
+from . import binance_direction as direction
 from .binance_wave import Spot, MAX_AGE, us_open
 from .signals import DIRECTIONS, MIN_SAMPLES, TARGET, accuracy
 
@@ -75,6 +76,9 @@ class BinanceContracts:
         self.macro = lambda: {}
         self.pending = None
         self.interval_pending = None
+        self.entry_preview = None
+        self.observation = None
+        self.prepared_at = None
         self.interval_cache = None
         self.interval_error = None
         self.tick = None
@@ -88,9 +92,14 @@ class BinanceContracts:
         with closing(self.connect()) as db, db:
             db.executescript(SCHEMA + intervals.SCHEMA)
             db.execute("INSERT OR IGNORE INTO interval_epoch VALUES (1,?)", (intervals.next_slot(self.now),))
+            db.execute("INSERT OR IGNORE INTO interval_epoch VALUES (2,?)", (intervals.next_slot(self.now),))
+            preview = db.execute("SELECT * FROM interval_previews WHERE start=?",
+                                 (intervals.next_entry(self.now),)).fetchone()
+            self.entry_preview = tuple(preview) if preview else None
             self._load_minute_prices(db)
             self._backfill(db)
             self._restore_current(db, self.now)
+            self.cooldown_until = self._wave_stats(db)["until"]
         self._review_cache = None
 
     def connect(self):
@@ -216,6 +225,7 @@ class BinanceContracts:
             model = self._model_probability(start)
             db.execute("INSERT OR IGNORE INTO rounds VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
                        (start, start+ROUND, price, at, None, None, None, model, self._side(model), None, "live", at))
+            self.cooldown_until = self._wave_stats(db)["until"]
             snap = self.pending
             if snap and 0 < start - snap[0] <= MAX_AGE and all(
                 0 < start - snap[1][key] <= MAX_AGE for key in ("at", "book_at")
@@ -224,7 +234,7 @@ class BinanceContracts:
                 reason = f["reason"]
                 if us_open(start):
                     reason = "us_open"
-                elif self._wave_stats(db)["until"] > start:
+                elif self.cooldown_until > start:
                     reason = "cooldown"
                 call = (captured, None if reason else f["side"], reason,
                         f["count"], f["wave"]["stage"])
@@ -238,7 +248,7 @@ class BinanceContracts:
     def capture(self, now):
         # Depth and candles arrive independently of the index. Keep the newest
         # synchronized snapshot without depending on a browser or a final tick.
-        end = intervals.next_slot(now)
+        end = intervals.next_capture(now)
         if end - now <= MAX_AGE:
             with self.lock:
                 self._capture(now, end)
@@ -250,36 +260,79 @@ class BinanceContracts:
         snap = self.spot.snapshot(now, self.macro(), 0, limit=0)
         if snap["fresh"] and all(0 < end - snap[k] <= MAX_AGE for k in ("at", "book_at")):
             self.pending = now, snap
+        else:
+            self.pending = None
 
     def _intervals(self, now):
-        key = intervals.slot(now-1)
+        key = int(now-1)//30
         if not self.interval_cache or self.interval_cache[0] != key:
             with closing(self.connect()) as db:
                 self.interval_cache = key, intervals.review(db, now)
         return self.interval_cache[1]
 
+    def _check_preview(self, now):
+        start = intervals.next_entry(now)
+        if not 0 <= now-(start-intervals.NOTICE) < 3:
+            return
+        if self.entry_preview and self.entry_preview[0] == start:
+            return
+        tick = self.tick
+        if not tick or not 0 <= now-tick[0] < MAX_AGE:
+            return
+        snap = self.spot.snapshot(now, self.macro(), 0, limit=0)
+        if not snap.get("fresh") or any(not 0 <= now-snap.get(k, 0) < MAX_AGE for k in ("at","book_at")):
+            return
+        minute = int(now)//60*60
+        baseline = self._side(self._model_probability(minute+60))
+        side,method = intervals.eligible(snap, baseline, tick[1], self.minute_prices.get(minute),
+                                         start, self.cooldown_until)
+        try:
+            with closing(self.connect()) as db, db:
+                if side and intervals.reversal_blocked(db, side, start):
+                    side = method = None
+                self.entry_preview = intervals.freeze_preview(db,start,now,side,method)
+        except sqlite3.Error as exc:
+            self.interval_error = str(exc)
+
     def _prepare_interval(self, now, end):
         if not self.tick or not 0 < end-now <= MAX_AGE or not 0 < end-self.tick[0] <= MAX_AGE:
             return
-        if self.interval_pending and now <= self.interval_pending[1]:
+        if self.prepared_at is not None and now <= self.prepared_at:
             return
+        # The last synchronized snapshot wins, even if it revokes an earlier entry.
+        self.prepared_at = now
+        self.interval_pending = self.observation = None
         f = self.pending[1] if self.pending and 0 < end-self.pending[0] <= MAX_AGE else {}
         if f and any(not 0 < end-f[k] <= MAX_AGE for k in ("at","book_at")):
             f = {}
         minute = (end-1)//60*60
-        model = self._side(self._model_probability(minute+60))
-        side, method = intervals.forecast(f, model, self.tick[1], self.minute_prices.get(minute))
+        reference = self.minute_prices.get(minute)
+        baseline = self._model_probability(minute+60)
+        candidate = direction.estimate(self.minute_prices, minute, f.get("direction_inputs"))
+        side, method = intervals.eligible(f, self._side(baseline), self.tick[1], reference,
+                                          end, self.cooldown_until)
         if side:
+            try:
+                with closing(self.connect()) as db:
+                    if intervals.reversal_blocked(db, side, end):
+                        side = method = None
+            except sqlite3.Error as exc:
+                self.interval_error = str(exc)
+        if intervals.slot(end) == end:
+            predicted, source = intervals.research(f, baseline, candidate, self.tick[1], reference)
+            if predicted:
+                reason = None if side else ("stale" if f.get("loc") is None else "location")
+                self.observation = (end, now, predicted, source, baseline, candidate,
+                                    direction.VERSION, f.get("loc"), reason)
+        if side and self.entry_preview and (end, side) == (self.entry_preview[0], self.entry_preview[2]):
             caution = f.get("reason", "stale")
             if method != "wave" and caution == "location":
                 # The non-wave candidate passed the extreme-zone gate; only the
                 # wave direction was away from its entry extreme.
                 caution = None
-            if us_open(end):
-                caution = "us_open"
-            elif self._review_cache and self._review_cache[1]["wave"]["until"] > end:
-                caution = "cooldown"
-            self.interval_pending = (end, now, side, method, f.get("count"), caution)
+            votes = f.get("votes")
+            support = votes.count(1 if side == "up" else -1) if votes else f.get("count")
+            self.interval_pending = (end, now, side, method, support, caution)
 
     def observe(self, at, price, received=None):
         at, price = float(at), float(price)
@@ -304,18 +357,20 @@ class BinanceContracts:
                         self._boundary(start, price, at)
                     except sqlite3.Error as exc:
                         self.error = f"币安轮次未保存（{exc}）"
-            slot = intervals.slot(at)
-            if at < slot+1:
+            second = int(at)
+            now = max(at, received if received is not None else at)
+            if (intervals.slot(at)==second or second%intervals.ENTRY_INTERVAL==0 or
+                    (second-intervals.DURATION)%intervals.ENTRY_INTERVAL==0):
                 try:
                     with closing(self.connect()) as db, db:
-                        intervals.record(db, slot, at, price, self.interval_pending)
+                        intervals.record(db, second, at, price, self.interval_pending, self.observation)
                     self.interval_cache = None
                     self.interval_error = None
                 except sqlite3.Error as exc:
                     self.interval_error = str(exc)
-            end = intervals.next_slot(at)
+            self._check_preview(now)
+            end = intervals.next_capture(at)
             if end-at <= MAX_AGE:
-                now = max(at, received if received is not None else at)
                 self._capture(now, end)
                 self._prepare_interval(now, end)
 
@@ -367,17 +422,30 @@ class BinanceContracts:
             sequence = self._intervals(now)
             latest = sequence["rows"][0] if sequence["rows"] else None
             expected = intervals.slot(now)
+            next_at = intervals.next_entry(now)
+            notice = self.entry_preview
+            if not notice or notice[0]!=next_at or not 0 < next_at-now <= intervals.NOTICE:
+                notice = None
             pending = self.interval_pending
-            schedule = dict(sequence, next_at=intervals.next_slot(now), slot=expected,
-                            pending=pending[2] if pending and pending[0]==intervals.next_slot(now) else None,
+            schedule = dict(sequence, next_at=next_at, slot=next_at-intervals.ENTRY_INTERVAL,
+                            pending=pending[2] if pending and pending[0]==next_at else None,
+                            preview=None,method=None,notice_at=notice[1] if notice and notice[2] else None,
                             error=self.interval_error,
-                            current=latest if latest and latest["start"] == expected else None)
+                            current=latest if latest and latest["start"]<=now<latest["end"] else None)
+            predictions = schedule["predictions"] = sequence["predictions"].copy()
+            head = next(iter(predictions["rows"]), None)
+            predictions["next_at"] = intervals.next_slot(now)
+            predictions["current"] = head if head and head["start"] == expected else None
             if compact:
                 schedule["rows"] = sequence["rows"][:12]
+                schedule["timeline"] = sequence.get("timeline", [])[:12]
+                predictions["rows"] = predictions["rows"][:12]
             tick = self.tick
             current = dict(self.current) if self.current else None
-            ref = self.minute_prices.get(int(now)//60*60)
-            baseline = self._side(self._model_probability(int(now)//60*60+60))
+            minute = int(now)//60*60
+            ref = self.minute_prices.get(minute)
+            baseline = self._model_probability(minute+60)
+            recent = {t:self.minute_prices[t] for t in range(minute-600, minute+1, 60) if t in self.minute_prices}
             error = self.error
         if current is not None and tick is not None:
             current["current"] = tick[1]
@@ -389,7 +457,14 @@ class BinanceContracts:
         wave = self.spot.snapshot(now, self.macro(), 3 if stats["until"] > now else 0,
                                   minutes, limit=55 if compact else 180)
         if current and current.get("fresh"):
-            schedule["preview"], schedule["method"] = intervals.forecast(wave, baseline, tick[1], ref)
+            if notice and notice[2] and wave.get("fresh"):
+                side, method = intervals.eligible(wave, self._side(baseline), tick[1], ref,
+                                                  next_at, stats["until"])
+                if side == notice[2]:
+                    schedule.update(preview=side,method=method)
+            candidate = direction.estimate(recent, minute, wave.get("direction_inputs"))
+            predictions["preview"], predictions["method"] = intervals.research(
+                wave, baseline, candidate, tick[1], ref)
         if compact:
             return dict(current=current, wave=wave, wave_review=stats, sequence=schedule)
         next_start = int(now) // ROUND * ROUND + ROUND

@@ -8,6 +8,8 @@ import time
 from urllib.request import urlopen
 from zoneinfo import ZoneInfo
 
+from .binance_direction import spot_features
+
 INTERVALS = (1, 3, 5, 15)
 STREAM = "wss://data-stream.binance.vision/stream?streams=" "btcusdt@kline_1m/btcusdt@depth20@1000ms"
 HISTORY = "https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1m&limit=1000"
@@ -194,6 +196,7 @@ def indicators(rows):
     loc = (xs[-1] - low30) / (high30 - low30) if high30 > low30 else 0.5
     return dict(
         wave=wave,
+        direction_inputs=spot_features(rows),
         ema=ema(xs, 7)[-1] - ema(xs, 25)[-1],
         ewo=osc,
         rsi6=short,
@@ -267,6 +270,7 @@ def decide(f, depth, now, macro, streak):
     bias = raw_bias if ((raw_bias > 0 and at_low) or (raw_bias < 0 and at_high)) else 0
     return dict(
         bias=bias,
+        raw_bias=raw_bias,
         votes=votes,
         count=count,
         reason=reason,
