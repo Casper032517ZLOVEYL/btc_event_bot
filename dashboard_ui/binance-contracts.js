@@ -59,10 +59,13 @@
     let side = "";
     let reason = state.error || "等待币安指数 tick";
     if (fresh) {
-      if (cur.model_side === "up" || cur.model_side === "down") {
+      if (cur.model_up == null) {
+        text = "等待模型";
+        reason = "模型概率尚未计算（接入预热或近 11 分钟指数不足，下一轮起补齐）";
+      } else if (cur.model_side === "up" || cur.model_side === "down") {
         text = cur.model_side === "up" ? "模型偏涨" : "模型偏跌";
         side = cur.model_side;
-        const confidence = cur.model_up == null ? null : Math.max(cur.model_up, 1 - cur.model_up);
+        const confidence = Math.max(cur.model_up, 1 - cur.model_up);
         reason = "模型概率 " + pct(confidence) + " · 决策 " + stamp(cur.start - 60) + " · 指数入场 "
           + (cur.entry == null ? "—" : usd.format(cur.entry));
       } else {
@@ -78,7 +81,9 @@
     display("bne-reason", reason);
     let model = "模型 —";
     if (cur.model_up != null) {
-      model = "模型 " + sideName(cur.model_side) + " " + pct(Math.max(cur.model_up, 1 - cur.model_up));
+      model = cur.model_side
+        ? "模型 " + sideName(cur.model_side) + " " + pct(Math.max(cur.model_up, 1 - cur.model_up))
+        : "模型 观望 " + pct(cur.model_up);
     }
     display("bne-model", model);
   }
