@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import UserNotifications
 
 @main
 struct BTCSignalApp: App {
@@ -33,6 +34,69 @@ struct AppStrings {
 
 private struct AppStringsKey: EnvironmentKey {
     static let defaultValue = AppStrings(language: "zh-Hans")
+}
+
+@MainActor
+final class EntryNotifier: NSObject, ObservableObject, UNUserNotificationCenterDelegate {
+    private let center = UNUserNotificationCenter.current()
+    private let identifier = "btc-wave-entry-1min"
+    private var scheduledNextAt: Double?
+    private var scheduledPreview: String?
+    private var authorized = false
+    private var prepared = false
+
+    override init() {
+        super.init()
+        center.delegate = self
+    }
+
+    func prepare() async {
+        guard !prepared else { return }
+        prepared = true
+        let settings = await center.notificationSettings()
+        switch settings.authorizationStatus {
+        case .notDetermined:
+            authorized = (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
+        case .authorized, .provisional, .ephemeral:
+            authorized = true
+        default:
+            authorized = false
+        }
+    }
+
+    func update(nextAt: Double?, preview: String?) {
+        guard authorized, let nextAt else { return }
+        let now = Date().timeIntervalSince1970
+        guard nextAt > now else { return }
+        guard nextAt - 60 - now > 1 else { return }
+        guard scheduledNextAt != nextAt || scheduledPreview != preview else { return }
+        scheduledNextAt = nextAt
+        scheduledPreview = preview
+        center.removePendingNotificationRequests(withIdentifiers: [identifier])
+
+        let content = UNMutableNotificationContent()
+        let side = preview == "up" ? "看涨" : preview == "down" ? "看跌" : nil
+        content.title = side == nil ? "币安 10 分钟 · 1 分钟后入场检查" : "币安 10 分钟 · 1 分钟后模拟入场"
+        content.body = side.map { "方向预览：\($0) · 预计 \(beijingTime(nextAt))" }
+            ?? "到达模拟入场检查点 · 打开 App 查看是否出现极值信号"
+        content.sound = .default
+        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: nextAt - 60 - now, repeats: false)
+        let request = UNNotificationRequest(identifier: identifier, content: content, trigger: trigger)
+        center.add(request) { _ in }
+    }
+
+    nonisolated func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        willPresent notification: UNNotification
+    ) async -> UNNotificationPresentationOptions {
+        [.banner, .sound]
+    }
+
+    private func beijingTime(_ at: Double) -> String {
+        let style = Date.FormatStyle(timeZone: TimeZone(secondsFromGMT: 8 * 3600) ?? .gmt)
+            .hour(.twoDigits(amPM: .omitted)).minute(.twoDigits).second(.twoDigits)
+        return Date(timeIntervalSince1970: at).formatted(style)
+    }
 }
 
 extension EnvironmentValues {
@@ -72,6 +136,7 @@ struct DashboardView: View {
     @State private var settings = false
     @State private var selectedTab = Tab.overview
     @StateObject private var market = MarketData()
+    @StateObject private var entryNotifier = EntryNotifier()
 
     private var server: Server? { Server(address: address, token: token) }
 
@@ -167,6 +232,16 @@ struct DashboardView: View {
         }
         .onOpenURL { if let server = Server.paired($0) { save(server) } }
         .task {
+            await entryNotifier.prepare()
+            scheduleEntryAlert()
+        }
+        .onChange(of: market.walk?.binanceWave?.sequence?.nextAt) { _, _ in
+            scheduleEntryAlert()
+        }
+        .onChange(of: market.walk?.binanceWave?.sequence?.preview) { _, _ in
+            scheduleEntryAlert()
+        }
+        .task {
             let env = ProcessInfo.processInfo.environment
             if let url = env["BTC_DASHBOARD_ADDRESS"], let code = env["BTC_DASHBOARD_TOKEN"],
                let config = Server(address: url, token: code) {
@@ -185,6 +260,11 @@ struct DashboardView: View {
             guard phase == .active, let server else { return }
             await market.watch(server)
         }
+    }
+
+    private func scheduleEntryAlert() {
+        let series = market.walk?.binanceWave?.sequence
+        entryNotifier.update(nextAt: series?.nextAt, preview: series?.preview)
     }
 
     @ViewBuilder
