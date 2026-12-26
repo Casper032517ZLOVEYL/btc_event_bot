@@ -118,6 +118,55 @@ struct WalkState: Decodable {
         let eventId, direction: String?
     }
 
+    struct WavePanel: Decodable {
+        struct Round: Decodable {
+            let current, currentAt, entry: Double?
+            let end: Double
+            let fresh: Bool?
+            let waveSide, waveReason: String?
+        }
+        struct Snapshot: Decodable {
+            struct Stage: Decodable {
+                let stage: String
+                let trend: Int
+                let failure: Bool
+                let invalid: Double?
+            }
+            struct Depth: Decodable {
+                let buy, spread: Double
+            }
+            let at, bookAt: Double
+            let fresh: Bool
+            let price, ewo, rsi6, rsi14, macd, cvd, atr, fib: Double?
+            let wave: Stage?
+            let depth: Depth?
+            let side, reason: String?
+            let count, bias: Int?
+            let bars: [[Double?]]
+        }
+        let current: Round?
+        let wave: Snapshot
+        struct Series: Decodable {
+            struct Call: Decodable, Identifiable {
+                let start, end, entry: Double
+                let side, method: String
+                let settle, accuracy: Double?
+                let actual, caution: String?
+                let hit: Int?
+                var id: Double { start }
+            }
+            let nextAt: Double
+            let preview: String?
+            let current: Call?
+            let rows: [Call]
+            let groups: [String: Binance.Score]
+            let accuracy: Double?
+            let hits, samples, skipped, missing: Int
+        }
+        let sequence: Series?
+        let waveReview: Binance.Score
+    }
+
     struct Binance: Decodable {
         let forecast: Forecast?
         struct Score: Decodable {
@@ -231,6 +280,7 @@ struct WalkState: Decodable {
     let swaps: [Swap]?
     let gateTwap: Twap?
     let binance: Binance?
+    let binanceWave: WavePanel?
     let updatedAt: Double?
     let research: Research?
     let macro: Macro?
@@ -241,6 +291,7 @@ struct WalkState: Decodable {
         trial = try? values.decode(Trial.self, forKey: .trial)
         swaps = try? values.decode([Swap].self, forKey: .swaps)
         gateTwap = try? values.decode(Twap.self, forKey: .gateTwap)
+        binanceWave = try? values.decode(WavePanel.self, forKey: .binanceWave)
         binance = try? values.decode(Binance.self, forKey: .binance)
         updatedAt = try values.decodeIfPresent(Double.self, forKey: .updatedAt)
         research = try? values.decode(Research.self, forKey: .research)
@@ -249,7 +300,7 @@ struct WalkState: Decodable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case hourly, trial, swaps, gateTwap, binance, updatedAt, research, macro
+        case hourly, trial, swaps, gateTwap, binance, binanceWave, updatedAt, research, macro
     }
 }
 

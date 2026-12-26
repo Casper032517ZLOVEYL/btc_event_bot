@@ -14,6 +14,8 @@
   const pct = value => value == null ? "—" : (value * 100).toFixed(1) + "%";
   const stamp = seconds => dateTime.format(new Date(seconds * 1000));
   const sideName = side => side === "up" ? "看涨" : side === "down" ? "看跌" : "—";
+  const direction = side => side === "up" ? 1 : side === "down" ? -1 : 0;
+  const directionLabel = n => n > 0 ? "▲ 看涨" : n < 0 ? "▼ 看跌" : "观望";
   const actualName = actual => actual === "up" ? "上涨" : actual === "down" ? "下跌" : actual === "tie" ? "平局" : "—";
   const hitName = hit => hit === 1 ? "✓" : hit === 0 ? "✗" : "—";
   const PAGE = 20;
@@ -26,68 +28,6 @@
   let reviewRows = [];
   let reviewPage = 1;
 
-  function showCurrent(state) {
-    const cur = state.current;
-    const tick = state.tick;
-    const now = Date.now() / 1000;
-    if (!cur) {
-      const next = state.next_start ? stamp(state.next_start) : "下一轮";
-      display("bne-round", "等待下一轮 · " + next + "（北京时间）");
-      display("bne-price", tick ? usd.format(tick.price) : "—");
-      display("bne-entry", "—");
-      display("bne-gap", "—");
-      display("bne-count", "--:--");
-      get("bne-progress").value = 0;
-      display("bne-signal", tick ? "等待本轮" : "等待指数");
-      get("bne-signal").dataset.side = "";
-      display("bne-reason", state.error || "等待币安指数 tick");
-      display("bne-model", "模型 —");
-      return;
-    }
-    const fresh = cur.fresh === true;
-    const price = cur.current == null ? cur.entry : cur.current;
-    display("bne-round", "本轮 " + stamp(cur.start) + "–" + stamp(cur.end) + "（北京时间）");
-    display("bne-price", price == null ? "—" : usd.format(price));
-    display("bne-entry", cur.entry == null ? "—" : usd.format(cur.entry));
-    display("bne-gap", cur.entry == null || price == null ? "—" : signed.format(price - cur.entry));
-    const remaining = Math.max(0, Math.ceil(cur.end - now));
-    display("bne-count", String(Math.floor(remaining / 60)).padStart(2, "0") + ":" + String(remaining % 60).padStart(2, "0"));
-    get("bne-progress").max = 600;
-    get("bne-progress").value = Math.max(0, Math.min(600, now - cur.start));
-
-    let text = "等待指数";
-    let side = "";
-    let reason = state.error || "等待币安指数 tick";
-    if (fresh) {
-      if (cur.model_up == null) {
-        text = "等待模型";
-        reason = "模型概率尚未计算（接入预热或近 11 分钟指数不足，下一轮起补齐）";
-      } else if (cur.model_side === "up" || cur.model_side === "down") {
-        text = cur.model_side === "up" ? "模型偏涨" : "模型偏跌";
-        side = cur.model_side;
-        const confidence = Math.max(cur.model_up, 1 - cur.model_up);
-        reason = "模型概率 " + pct(confidence) + " · 决策 " + stamp(cur.start - 60) + " · 指数入场 "
-          + (cur.entry == null ? "—" : usd.format(cur.entry));
-      } else {
-        text = "模型观望";
-        reason = "模型概率正好 50%，没有明确方向";
-      }
-      if (cur.entry_at != null && cur.entry_at - cur.start > 5) {
-        reason += " · 入场为接入后的迟到首条指数，仅供研究";
-      }
-    }
-    display("bne-signal", text);
-    get("bne-signal").dataset.side = side;
-    display("bne-reason", reason);
-    let model = "模型 —";
-    if (cur.model_up != null) {
-      model = cur.model_side
-        ? "模型 " + sideName(cur.model_side) + " " + pct(Math.max(cur.model_up, 1 - cur.model_up))
-        : "模型 观望 " + pct(cur.model_up);
-    }
-    display("bne-model", model);
-  }
-
   function renderReview() {
     const tbody = get("binance-review-rows");
     if (!tbody) return;
@@ -99,7 +39,7 @@
     if (!slice.length) {
       const tr = document.createElement("tr");
       const td = document.createElement("td");
-      td.colSpan = 7;
+      td.colSpan = 8;
       td.textContent = "暂无已结算轮次";
       tr.append(td);
       tbody.append(tr);
@@ -107,13 +47,14 @@
       for (const row of slice) {
         const tr = document.createElement("tr");
         const cells = [
-          "10m",
+          row.source === "archive" ? "归档" : "实时",
           stamp(row.start),
           row.entry == null ? "—" : usd.format(row.entry),
           row.settle == null ? "—" : usd.format(row.settle),
           row.model_side ? sideName(row.model_side) + " " + pct(row.model_up == null ? null : Math.max(row.model_up, 1 - row.model_up)) : "—",
-          actualName(row.actual),
-          hitName(row.model_hit),
+          row.wave_side ? sideName(row.wave_side) + " · " + row.wave_votes + "/8" : reasons[row.wave_reason] || "—",
+          row.actual ? actualName(row.actual) : row.end < Date.now()/1000 ? "缺结算" : "进行中",
+          hitName(row.model_hit) + " / " + hitName(row.wave_hit),
         ];
         for (const value of cells) {
           const td = document.createElement("td");
@@ -142,33 +83,328 @@
       parts.push("未达到 " + Math.round(review.target * 100) + "% 门槛");
     }
     if (!review.model_available) parts.push("无模型");
+    parts.push("波浪前瞻 " + score(review.wave), "边界缺失 " + review.missing + " 轮");
     display("binance-review-summary", parts.join(" · "));
     const coverage = review.coverage || {};
     const coverageNode = get("binance-review-coverage");
     if (coverage.start != null && coverage.end != null) {
       coverageNode.hidden = false;
-      display("binance-review-coverage-text", "回放覆盖 " + stamp(coverage.start) + " → " + stamp(coverage.end) + "；共 " + (review.total || 0) + " 轮（最近 " + (review.row_limit || 0) + " 轮表中显示）。");
+      display("binance-review-coverage-text", "记录范围 " + stamp(coverage.start) + " → " + stamp(coverage.end) + "，共 " + (review.total || 0) + " 轮（最近 " + (review.row_limit || 0) + " 轮表中显示）。");
     }
     renderReview();
   }
 
-  async function refresh() {
-    try {
-      const response = await fetch("/api/binance/contracts", {cache: "no-store", signal: AbortSignal.timeout(5000)});
-      if (!response.ok) throw new Error("unavailable");
-      const data = await response.json();
-      showCurrent(data);
-      showReview(data.review || {});
-    } catch {
-      display("binance-review-summary", "币安事件合约暂不可读取（本地服务或指数连接可能正在重连）");
-      display("bne-reason", "本地服务或币安指数连接可能正在重连");
-      display("bne-signal", "等待连接");
-      get("bne-signal").dataset.side = "";
-    }
+  const reasons = {
+    stale: "缺有效快照", news: "重要新闻冷静期", news_unknown: "新闻源未同步",
+    us_open: "美股开盘避让时段", cooldown: "连续失误冷却中", invalid: "波浪结构失效",
+    structure: "等待调整浪", volatility: "波幅超出范围", mixed: "方向或 RSI 未确认", boundary: "缺开盘指数"
+  };
+  const number = (x, n=2) => x == null ? "—" : x.toFixed(n);
+  const price = x => x == null ? "—" : usd.format(x);
+  const score = s => s?.samples ? pct(s.accuracy) + " · " + s.hits + "/" + s.samples : "暂无已判定样本";
+  const local = t => clock.format(t*1000);
+  const tone = n => n > 0 ? "up" : n < 0 ? "down" : "";
+  const put = (id, value, n=0) => {
+    display("bne-"+id, value);
+    get("bne-"+id).dataset.tone = tone(n);
+  };
+  const stages = ["启动","回撤","主推","整理","延伸","首反","反抽","终段"];
+  const steps = Array.from("12345ABC", (name, i) => {
+    const step = document.createElement("span");
+    const label = document.createElement("b");
+    label.textContent = name;
+    step.append(label, stages[i]);
+    get("bne-steps").append(step);
+    return {name,step};
+  });
+  const factors = ["EWO (5,35)", "RSI (6 / 14)", "MACD 柱 (12,26,9)", "10m 主动净额 · USDT", "ATR (14) · 扩张", "相邻波幅比"].map(label => {
+    const box = document.createElement("div");
+    const text = document.createElement("b");
+    const meter = document.createElement("progress");
+    meter.setAttribute("aria-label", label+" 相对幅度");
+    box.append(label,text,meter);
+    get("bne-factors").append(box);
+    return (value, ratio, direction=0) => {
+      text.textContent = value;
+      text.dataset.tone = tone(direction);
+      meter.value = Math.min(1, Math.abs(ratio || 0));
+      meter.style.setProperty("--fill", direction ? direction>0 ? "var(--green)" : "var(--red)" : "var(--cyan)");
+    };
+  });
+  const levels = Array.from({length:16}, (_,i) => {
+    const node = document.createElement("span");
+    if (!(i%2)) node.dataset.tone = i%4 ? "down" : "up";
+    get("bne-levels").append(node);
+    return node;
+  });
+  function flow(f) {
+    const book = f?.depth;
+    if (book) {
+      const unit = Math.max(f.atr, 0.0001);
+      factors[0](number(f.ewo), f.ewo/(unit*3), f.ewo);
+      factors[1](number(f.rsi6,1)+" / "+number(f.rsi14,1), f.rsi14/100, f.rsi6-f.rsi14);
+      factors[2](number(f.macd), f.macd/unit, f.macd);
+      factors[3](number(f.cvd/1e6)+"M", f.cvd/1e7, f.cvd);
+      factors[4](number(f.atr)+" · "+number(f.expansion)+"×", f.expansion/2);
+      factors[5](number(f.fib,3), f.fib/2);
+    } else factors.forEach(update => update("—",0));
+    put("buy","买 "+pct(book?.buy),1);
+    put("sell","卖 "+pct(book ? 1-book.buy : null),-1);
+    put("spread","价差 "+number(book?.spread));
+    get("bne-book").value = book?.buy || 0;
+    get("bne-book").hidden = !book;
+    levels.forEach((el,i) => {
+      const pair = book?.[i%4 < 2 ? "bids" : "asks"][i>>2];
+      el.textContent = i%2 ? number(pair?.[1],5) : price(pair?.[0]);
+    });
   }
 
-  get("binance-review-prev")?.addEventListener("click", () => { reviewPage -= 1; renderReview(); });
-  get("binance-review-next")?.addEventListener("click", () => { reviewPage += 1; renderReview(); });
+  const methods = {wave:"波浪确认",votes:"指标多数",index:"指数模型",momentum:"指数动量"};
+  let expanded=false, previousLog, sequence;
+  function renderCalls(seq) {
+    sequence=seq;
+    const rows=seq?.rows || [];
+    const key=JSON.stringify([expanded,rows[0],seq?.samples,seq?.missing,seq?.skipped,seq?.ties]);
+    if (key===previousLog) return;
+    previousLog=key;
+    const table=get("bne-history");
+    table.replaceChildren();
+    for (const r of rows.slice(0,expanded ? 100 : 3)) {
+      const tr=table.insertRow();
+      const result=r.hit===1 ? "命中" : r.hit===0 ? "未命中" : r.actual==="tie" ? "平局" :
+        r.end+1<=Date.now()/1000 ? "缺结算" : "待到期";
+      const cells=[stamp(r.start)+":"+local(r.start).slice(-2),directionLabel(direction(r.side)),price(r.entry),
+        local(r.end),price(r.settle),result,r.samples ? score(r) : "—",
+        methods[r.method]+(r.caution ? " · "+(reasons[r.caution] || r.caution) : "")];
+      for(const v of cells) tr.insertCell().textContent=v;
+      tr.cells[1].dataset.tone=r.side;
+      tr.cells[5].dataset.tone=r.hit===1 ? "up" : r.hit===0 ? "down" : "";
+    }
+    if(!rows.length){
+      const cell=table.insertRow().insertCell();
+      cell.colSpan=8;
+      cell.textContent=seq ? "等待下一次定时采样" : "正在连接本地服务";
+    }
+    get("bne-more").hidden=rows.length<=3;
+    get("bne-more").setAttribute("aria-expanded",String(expanded));
+    put("more",expanded ? "收起记录 ↑" : "展开最近 "+rows.length+" 笔 ↓");
+    put("breakdown",["开盘","+3:30","+7:00"].map((label,i)=>label+" "+score(seq?.groups?.[i*210])).join("　"));
+    put("quality",seq ? "平局 "+seq.ties+" · 缺入场 "+seq.skipped+" · 缺结算 "+seq.missing+" · 持仓时间重叠，仅模拟" : "等待同步");
+  }
+  get("bne-more").onclick=()=>{expanded=!expanded;renderCalls(sequence);};
+
+  function showCurrent(state) {
+    const cur = state.current;
+    const f = state.wave?.fresh ? state.wave : null;
+    const live = cur?.fresh && cur.current != null;
+    const w = f?.wave;
+    put("live", f && live ? "● 现货与指数在线" : !f && !live ? "等待行情" : !f ? "现货重连中" : "指数重连中", f && live ? 1 : 0);
+    put("age",live ? local(cur.current_at) : "未同步");
+    put("spot",price(f?.price));
+    const gap = live && cur.entry != null ? cur.current-cur.entry : null;
+    put("price",live ? price(cur.current) : "—",gap);
+    put("gap",gap == null ? "—" : signed.format(gap), gap);
+    put("entry",price(cur?.entry));
+    put("round",cur ? local(cur.start).slice(0,5)+" – "+local(cur.end).slice(0,5)+" · 北京" : "本轮剩余");
+    const left = Math.ceil(cur?.remaining ?? 0);
+    put("count",cur?.remaining == null ? "--:--" : [Math.floor(left/60),left%60].map(v=>String(v).padStart(2,"0")).join(":"));
+    get("bne-progress").value = cur?.elapsed || 0;
+    const active = cur?.remaining > 0;
+    const model = active ? direction(cur.model_side) : 0;
+    const seq=state.sequence, call=seq?.current;
+    const locked=direction(call?.side);
+    renderCalls(seq);
+    const bias = live && f ? f.bias : 0;
+    put("model",model ? directionLabel(model)+" "+pct(Math.max(cur.model_up,1-cur.model_up)) : "—", model);
+    put("bias",live && f ? (bias ? directionLabel(bias) : "多空持平") : "等待行情", bias);
+    put("locked",call ? local(call.start)+" · "+price(call.entry) : "尚未记录");
+    put("next",seq ? local(seq.next_at)+" · "+Math.max(0,Math.ceil(seq.next_at-Date.now()/1000))+" 秒" : "—");
+    put("score",score(seq));
+    const stage = w?.stage;
+    const index = steps.findIndex(x=>x.name===stage);
+    put("stage",index < 0 ? f ? "等待波段确认" : "等待现货快照" :
+      (w.trend > 0 ? "上行" : "下行")+" · "+stage+" 浪"+stages[index]+(w.failure ? "失效" : "候选"));
+    steps.forEach(({step},i)=>step.className = i===index ? w.failure ? "failed" : "active" : "");
+    const checks = w?.checks.length ? ["二浪回撤 "+pct(w.checks[0]),"三浪 / 一浪 "+number(w.checks[1])+"×"] : [];
+    if (index===3) checks.push(w.failure ? "四浪重叠" : "四浪未重叠");
+    if (!checks.length) checks.push(w?.points.length ? "已确认 "+w.points.length+" 个拐点" : "等待连续数据");
+    get("bne-checks").replaceChildren(...checks.map(text => {
+      const el = document.createElement("span");
+      el.textContent = text;
+      return el;
+    }));
+    put("zone","失效参考 "+price(w?.invalid)+(w?.targets.length ? "　五浪投射 "+w.targets.map(price).join(" – ") : ""));
+    const side=locked || (live ? direction(seq?.preview) : 0);
+    put("signal",side ? directionLabel(side)+(side>0 ? " CALL" : " PUT") : "等待有效行情",side);
+    get("bne-conflict").hidden=!(bias && locked && bias!==locked);
+    put("reason",call ? methods[call.method]+" · "+local(call.end)+" 到期"+(call.caution ? " · "+reasons[call.caution] : "") :
+        seq?.error ? "记录异常" : side ? "下次预测预览 · 尚未锁定" : "等待同步");
+    put("asof",call ? "已锁定 · 仅模拟" : "未入场");
+    put("vote",f ? f.count+"/8" : "—");
+    display("bne-majority", f ? (f.bias ? "同向指标" : "多空持平") : "待同步");
+    get("bne-arc").setAttribute("stroke-dasharray",(f?.count || 0)+" 8");
+    get("bne-arc").dataset.tone = tone(f?.bias);
+    const detail = f ? f.votes.map((v,i)=>["波浪","EMA","EWO","RSI","MACD","主动净额","深度","实体"][i]+(v>0 ? " ↑" : v<0 ? " ↓" : " —")).join("  ") : "";
+    get("bne-verdict").title = detail;
+    display("bne-explain",detail || "等待同步");
+    const stats = seq;
+    const ev = stats?.samples >= 40 ? "历史期望 "+pct(stats.accuracy*1.8-1) : "模拟样本不足 40 笔，暂不估算期望";
+    put("policy","研究规则 · 假设净支付 80% · 保本命中率 55.56% · "+ev);
+    flow(f);
+    entryIndex = live ? cur.entry : null;
+    bars = f?.bars || [];
+    draw();
+  }
+  const canvas = get("bne-chart");
+  const ctx = canvas.getContext("2d");
+  let entryIndex=null, bars=[], minutes=1, count=88, offset=0, cursor=null, drag=null, stride=7;
+  function draw() {
+    const width = canvas.clientWidth, height = canvas.clientHeight;
+    if (!width || !height) return;
+    const scale = window.devicePixelRatio || 1;
+    canvas.width = Math.round(width*scale);
+    canvas.height = Math.round(height*scale);
+    ctx.scale(scale,scale);
+    ctx.font = "11px monospace";
+    const muted="#899ab0", grid="#1b2636", green="#20d79a", red="#fb566d", gold="#ffc943";
+    function label(x,y,text,color=muted) { ctx.fillStyle=color; ctx.fillText(text,x,y); }
+    function line(x,y,x1,y1,color=grid) {
+      ctx.strokeStyle=color;
+      ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x1,y1);ctx.stroke();
+    }
+    if (!bars.length) {
+      put("legend","等待连续行情");
+      label(18,35,"暂无实时快照");
+      return;
+    }
+    const W=width-76,H=height*.69;
+    const n=Math.min(bars.length,Math.max(12,Math.round(count*Math.min(1,W/580))));
+    offset=Math.min(Math.max(0,offset),bars.length-n);
+    const visible=bars.slice(bars.length-offset-n,bars.length-offset);
+    const hi=Math.max(...visible.map(b=>Math.max(b[2],b[6],b[7])));
+    const lo=Math.min(...visible.map(b=>Math.min(b[3],b[6],b[7])));
+    const vol=Math.max(.001,...visible.map(b=>b[5]));
+    const osc=Math.max(.001,...visible.map(b=>Math.abs(b[8])));
+    const base=height*.85;
+    stride=(W-8)/n;
+    const x=i=>6+stride*(i+.5);
+    const y=v=>14+(hi-v)*(H-32)/Math.max(.001,hi-lo);
+    const barWidth=Math.max(1,stride*.72);
+    for (let i=0;i<5;i++) {
+      const v=lo+(hi-lo)*i/4;
+      line(0,y(v),W,y(v));
+      label(W+5,y(v)+4,price(v));
+    }
+    line(0,H+3,width,H+3);
+    line(0,base,W,base);
+    label(8,H+18,"EWO (5,35)");
+    label(W+5,base+4,"0");
+    visible.forEach((b,i)=>{
+      const px=x(i), color=b[4]>=b[1] ? green : red;
+      if (i%Math.ceil(n/Math.max(2,Math.floor(W/94)))===0) {
+        line(px,0,px,height-21);
+        label(Math.max(4,px-16),height-6,local(b[0]).slice(0,5));
+      }
+      line(px,y(b[2]),px,y(b[3]),color);
+      ctx.fillStyle=color;
+      ctx.fillRect(px-barWidth/2,y(Math.max(b[1],b[4])),barWidth,Math.max(1,Math.abs(y(b[1])-y(b[4]))));
+      ctx.fillStyle=color+"42";
+      ctx.fillRect(px-barWidth/2,H,barWidth,-height*.14*b[5]/vol);
+      if (b[8] != null) {
+        ctx.fillStyle=(b[8]>=0 ? green : red)+"b8";
+        ctx.fillRect(px-barWidth/2,base,barWidth,-height*.08*b[8]/osc);
+      }
+    });
+    [6,7].forEach(k=>{
+      ctx.strokeStyle=k===6 ? gold : "#b196ff";
+      ctx.lineWidth=1.5;
+      ctx.beginPath();
+      visible.forEach((b,i)=>ctx.lineTo(x(i),y(b[k])));
+      ctx.stroke();
+    });
+    ctx.lineWidth=1;
+    const last=visible.at(-1), color=last[4]>=last[1] ? green : red;
+    ctx.setLineDash([4,4]);
+    if (!offset && entryIndex != null && entryIndex >= lo && entryIndex <= hi) {
+      const ref=y(entryIndex);
+      line(0,ref,W,ref,gold);
+      ctx.fillStyle="#111a26";
+      ctx.fillRect(3,ref-15,132,15);
+      label(7,ref-4,"开盘指数 "+price(entryIndex),gold);
+    }
+    line(0,y(last[4]),W,y(last[4]),color);
+    ctx.fillStyle=color;
+    ctx.fillRect(W,y(last[4])-9,75,18);
+    label(W+5,y(last[4])+4,price(last[4]),"#07101a");
+    let b=last;
+    if (cursor) {
+      const index=Math.max(0,Math.min(n-1,Math.floor((cursor.x-6)/stride)));
+      b=visible[index];
+      line(x(index),0,x(index),height-18,muted);
+      line(0,cursor.y,W,cursor.y,muted);
+    }
+    put("legend",local(b[0]).slice(0,5)+"　O "+price(b[1])+"　H "+price(b[2])+"　L "+price(b[3])+"　C "+price(b[4])+"　VOL "+number(b[5])+"　EWO "+number(b[8]));
+  }
+  canvas.addEventListener("wheel", e=>{
+    e.preventDefault();
+    count=Math.max(18,Math.min(180,count+(e.deltaY>0 ? 8 : -8)));
+    draw();
+  },{passive:false});
+  canvas.onpointerdown=e=>{
+    drag={x:e.clientX,offset};
+    canvas.setPointerCapture(e.pointerId);
+  };
+  canvas.onpointermove=e=>{
+    cursor={x:e.offsetX,y:e.offsetY};
+    if (drag) offset=drag.offset+Math.round((e.clientX-drag.x)/stride);
+    draw();
+  };
+  canvas.onpointerleave=canvas.onpointercancel=canvas.onpointerup=()=>{cursor=drag=null;draw();};
+  new ResizeObserver(draw).observe(canvas);
+
+  let request, lastTable;
+  async function refresh() {
+    const page=document.body.dataset.page;
+    if (request || document.hidden || !["signals","research"].includes(page)) return;
+    const token=request=new AbortController();
+    const timer=setTimeout(()=>token.abort(),4000);
+    try {
+      const response=await fetch("/api/binance/contracts?minutes="+minutes,{cache:"no-store",signal:token.signal});
+      if (!response.ok) throw new Error("服务不可用");
+      const data=await response.json();
+      if (request!==token) return;
+      showCurrent(data);
+      const key=JSON.stringify([data.review.rows[0],data.review.scored,data.review.missing]);
+      if (lastTable!==key) {showReview(data.review);lastTable=key;}
+    } catch (error) {
+      if (request!==token) return;
+      showCurrent({});
+      display("binance-review-summary","本地服务连接中断，等待重新同步");
+      lastTable=null;
+      console.warn(error.message);
+    } finally {
+      clearTimeout(timer);
+      if (request===token) request=null;
+    }
+  }
+  function reload() {
+    if (document.hidden) showCurrent({});
+    request?.abort();
+    request=null;
+    void refresh();
+  }
+  get("bne-tabs").onclick=e=>{
+    if (e.target.tagName!=="BUTTON") return;
+    offset=0;count=88;cursor=null;
+    if (e.target.id==="bne-reset") {draw();return;}
+    minutes=parseInt(e.target.textContent,10);
+    get("bne-tabs").querySelectorAll("[aria-pressed]").forEach(el=>el.setAttribute("aria-pressed",String(el===e.target)));
+    bars=[];draw();reload();
+  };
+  get("binance-review-prev").onclick=()=>{reviewPage--;renderReview();};
+  get("binance-review-next").onclick=()=>{reviewPage++;renderReview();};
+  window.addEventListener("hashchange",reload);
+  document.addEventListener("visibilitychange",reload);
   void refresh();
-  setInterval(refresh, 2000);
+  setInterval(refresh,1000);
 })();

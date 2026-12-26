@@ -10,6 +10,8 @@
 
 **2026-12-25 更新：** V18 低频回测完成（12 个加密永续、1h、2× 成本、含资金费）：Turtle、VolatilitySystem、Supertrend-ADX 三个固定候选**全部未通过预注册门槛**，不调参、不上线；Turtle 仅验证段为正（dev −102.01 / val +58.63）但样本与稳健性不足，详见 [V18 报告](output/OKX-V18-report.md)。Gate `market_twap` 影子已到达 300 轮检查点，仍不显著/未通过含费入场门槛；Gate 继续 observe-only。观察模式账本保持无新开仓。
 
+**2026-12-26 更新** · [V19 入场验证](output/OKX-V19-report.md)沿用 V16 退出与风控。42 天开发期净收益 +24.43 USDT，随后独立选取的 4 天样本外历史成交 6 笔，净亏 0.57 USDT。未通过[冻结方案](OKX_V19_PLAN.md)，钱包保留观察模式。原 V16 回放使用旧版钱包源码哈希，查阅原结果请打开[已归档报告](output/OKX-V16-report.md)。
+
 ## 运行归档报告与测试
 
 按下方「从 GitHub 启动」克隆并安装基础依赖。研究程序从项目的上一级目录读取 `output/`。建议在空目录中克隆，在包含 `btc_event_bot` 的目录执行以下命令。复制时保留已有文件，请避免与旧版报告混用。
@@ -19,7 +21,7 @@ python3 -m pip install -r btc_event_bot/requirements-v7.txt
 mkdir -p output
 cp -Rn btc_event_bot/output/. output/
 python3 -m unittest discover -s btc_event_bot -t .
-python3 -m btc_event_bot.v16_report
+python3 -m btc_event_bot.v19_report
 ```
 
 仓库包含研究结果和参数快照。完整重跑回测还需另行采集历史行情、盘口与资金费数据。设备签名、配对令牌和运行中的钱包数据库仅保存在本地。
@@ -62,7 +64,7 @@ Mac 运行信号台后，在工作区根目录启动手机接口。
 python3 -m btc_event_bot.mobile_bridge --bind "$(ipconfig getifaddr en0)"
 ```
 
-让 iPhone 与 Mac 连接同一 Wi-Fi。在 App 的「设置」输入终端显示的地址和本机 `~/Library/Application Support/BTCSignal/mobile-token` 中的配对码，并允许 App 访问本地网络。Mac 须保持信号台和手机接口运行。App 默认打开「监控看板」。底栏可直接打开「OKX 模拟钱包」，「事件合约」内可查看信号及 Gate 命中率。设置支持深色、浅色、跟随系统，以及简体中文、英语、日语和韩语。
+让 iPhone 与 Mac 连接同一 Wi-Fi。在 App 的「设置」输入终端显示的地址和本机 `~/Library/Application Support/BTCSignal/mobile-token` 中的配对码，并允许 App 访问本地网络。Mac 须保持信号台和手机接口运行。App 默认打开「监控看板」。底栏可直接打开「OKX 模拟钱包」，「事件合约」内可查看信号及 Gate 命中率。**iPhone 1.1（build 2）** 起，「事件合约 → 信号」顶部显示 **币安波浪 · BTC 10 分钟** 卡片（当前指数、开盘指数、模拟方向、倒计时、K 线/EMA/EWO、指标与盘口）；「复盘」页显示币安波浪前瞻验证。设置支持深色、浅色、跟随系统，以及简体中文、英语、日语和韩语。
 
 ## 首页事件信号
 
@@ -205,14 +207,13 @@ Gate 网页的已结束轮次仍可能返回滚动的当前 TWAP。官方最终�
 
 ## 币安 BTCUSDT 10 分钟事件合约（指数研究面板）
 
-币安事件合约目前仅在 Binance App 内提供，**官方没有公开 API、公开盘口或下单接口**；本面板是只读指数研究，不是真实币安报价，也不能据此成交。它复用 Binance BTCUSDT 指数（markPrice 流中的 `i` 字段）和现有 10m 指数模型，按 UTC 10 分钟边界（:00、:10、:20…）构建事件轮次。
+在 [事件信号](http://127.0.0.1:18765/#signals) 查看盘中研究方向，在 [逐轮复盘](http://127.0.0.1:18765/#binance-review) 对照指数模型与波浪规则。网页调用 `/api/binance/contracts?minutes=1`，图表可切到 3、5、15 分钟。手机端使用 `binance_wave` 中的 55 根一分钟线。两个界面都从本地服务获取行情，关闭页面不影响采样。
 
-- 网页：`#signals` 顶部新增 **币安 · BTCUSDT 10 分钟事件合约** 当前轮卡片；`#research` 新增 **币安事件合约 · 10 分钟逐轮复盘**（与 Gate 复盘相同的表格/分页布局）。两者读取 `/api/binance/contracts`。
-- 轮次口径：入场价用边界时刻之后的首条指数 tick；结算价用到期末尾之后的首条指数 tick；历史归档用对应分钟的开盘指数。`上涨/下跌/平局` 按结算价相对入场价判定；平局不计为命中、不计入分母，并单独计数。当前轮在服务重启时若已有不完整记录，会恢复入场价；迟到接入的轮次会标注“迟到首条指数”。
-- 模型方向：`btc-index.binance.json` 原有 10m 指数模型在轮次开始前 1 分钟（`start-60`）用当时可得数据计算概率；不使用入场后数据。**该模型原有验证仅 54.25% 命中、远低于 90% 门槛**；全轮历史回放约 51%，页面会明确显示“未达到 90% 门槛”。
-- 支付率：Binance 实际约 80%–85% 且动态变化，当前不可从公开接口读取；页面/README 中的 **80% 仅为保守研究假设**，不用于真实成交或收益承诺。
-- 回填与数据范围：`binance-index-archives` 的 1m 指数归档（本次回放覆盖 2026-12-13 至 12-24）；12-25 日归档缺失，实时采集从 2026-12-26 开始。回放/轮次保存在 `btc-index.binance-contracts.sqlite3`，不读写钱包、不下单、不读密钥。
-- 测试：`python3 -m unittest btc_event_bot.test_binance_contracts`。面板与 Gate 的“逐样本命中率”结构一致，但**没有盘口概率/盘口基准列**，因为币安无公开事件合约盘口；不伪造该数据。
+- 价格和时间。现货 K 线、主动成交额与前 20 档深度来自[币安公开行情](https://developers.binance.com/docs/binance-spot-api-docs/faqs/market_data_only)。每 10 分钟按 UTC 切分，开盘与到期使用指数流的首秒价格。历史归档用分钟开盘指数。接入迟到不补写，平局、边界缺失及无方向轮次不计命中率。
+- 候选形态。用已收盘的一分钟收盘价做 ZigZag，反向运动至少 1.5 倍 ATR 且达到价格的 0.04% 才确认拐点。检查二浪是否守住起点、四浪是否与一浪重叠，五浪延伸时再检查三浪是否最短。投射区间用于描述结构，不进入收益计算。
+- 方向。只研究 2、4、A、C 调整浪。波浪、EMA 差、EWO、双 RSI 差、MACD 柱、近十分钟主动净额、买卖量差、K 线实体至少 6 项同向，且 RSI 差与调整方向一致。波幅比须在 0.6 到 2 之间。纽约时间周一至周五 09:20 到 09:50 暂停，包含节假日。已有 RSS 源仅覆盖部分新闻，失联或重要新闻发布后 30 分钟暂停。连续三次判断错误后冷却 30 分钟。
+- 前瞻。仅在开盘前 6 秒内保留最后有效的同步快照，开盘后锁定结果。原指数模型使用截至开盘前一分钟的指数。每日精选模型与波浪统计分开。指数轮次写入 `btc-index.binance-contracts.sqlite3` 的 `rounds`，波浪方向写入 `wave_calls`，不事后补造预测。历史期望只在至少 40 次有效波浪预测后展示，以净支付 80% 假设计算，不含实际费用或官方结算。
+- 测试。运行 `python3 -m unittest btc_event_bot.test_binance_contracts btc_event_bot.test_binance_wave`。本模块不读密钥、不改钱包、不下单。
 
 ## 5 分钟和 10 分钟方向提醒
 

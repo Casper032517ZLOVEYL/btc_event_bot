@@ -73,6 +73,14 @@ def feed_items(raw, source):
 
 
 def fetch_feed(source):
+    # Retry a transient transport failure once without relaxing TLS validation.
+    try:
+        return _read_feed(source)
+    except OSError:
+        return _read_feed(source)
+
+
+def _read_feed(source):
     request = Request(SOURCES[source][1], headers={
         "User-Agent": "BTCEventBot/1.0", "Accept": "application/rss+xml, application/xml",
     })
@@ -151,7 +159,8 @@ class GateMacro:
             news = db.execute("""SELECT source,title,url,published_at,first_seen_at,eligible
                 FROM (SELECT *, row_number() OVER (PARTITION BY source ORDER BY published_at DESC) AS rank
                       FROM gate_macro_events WHERE published_at<=?)
-                WHERE rank<=2 ORDER BY published_at DESC, source""", (now,)).fetchall()
+                WHERE rank<=2 OR (eligible=1 AND published_at>=? AND first_seen_at<=?)
+                ORDER BY published_at DESC, source""", (now, now-EVENT_WINDOW, now)).fetchall()
             forecasts = db.execute("""SELECT f.*, r.official_outcome FROM gate_macro_forecasts f
                 JOIN gate_public_rounds r USING(event_id)
                 WHERE r.official_outcome IN ('Up','Down') AND r.settled_at BETWEEN r.start+? AND ?""",

@@ -170,6 +170,7 @@ def serve(path: Path, port: int):
                                on_settlement=gate_paper.request_refresh)
 
     macro = gate_macro.state()
+    binance_contracts.macro = lambda: macro
 
     def refresh_macro():
         nonlocal macro
@@ -184,6 +185,7 @@ def serve(path: Path, port: int):
         for row in quotes:
             row.pop("v3", None)  # strategy features are internal, not part of the mobile API
         return {"hourly": hourly_review(), "trial": trial.state(), "swaps": quotes, "gate_twap": tape.state(), "binance": binance.state(), "macro": macro,
+                "binance_wave": binance_contracts.state(compact=True),
                 "refresh_seconds": 1, "updated_at": int(time.time())}
 
     def restart_paper_trial(payload):
@@ -228,7 +230,11 @@ def serve(path: Path, port: int):
                 self.send_json(gate_mt_shadow.report(mt_shadow))
                 return
             if route == "/api/binance/contracts":
-                self.send_json(binance_contracts.state())
+                periods = parse_qs(url.query, keep_blank_values=True).get("minutes", ["1"])
+                if len(periods) != 1 or periods[0] not in ("1", "3", "5", "15"):
+                    self.send_error(400)
+                    return
+                self.send_json(binance_contracts.state(minutes=int(periods[0])))
                 return
             if route == "/api/gate/walk-forward":
                 self.send_json(walk_state())
@@ -347,7 +353,8 @@ def serve(path: Path, port: int):
         threading.Thread(target=trial.run, args=(swaps, monitor.stop), name="okx-paper", daemon=True).start()
         for worker in (swaps.run, swaps.refresh):
             threading.Thread(target=worker, args=(monitor.stop,), name="okx-" + worker.__name__, daemon=True).start()
-        threading.Thread(target=binance.run, args=(monitor.stop,), name="binance-index", daemon=True).start()
+        threading.Thread(target=binance.run, args=(monitor.stop, binance_contracts.observe), name="binance-index", daemon=True).start()
+        threading.Thread(target=binance_contracts.spot.run, args=(monitor.stop, binance_contracts.capture), name="binance-spot", daemon=True).start()
         threading.Thread(target=binance_contracts.run, args=(monitor.stop,), name="binance-event-contracts", daemon=True).start()
         threading.Thread(target=refresh_macro, name="gate-macro-cache", daemon=True).start()
         for venue in SPOT_VENUES:

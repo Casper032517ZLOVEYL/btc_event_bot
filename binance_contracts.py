@@ -18,6 +18,8 @@ from contextlib import closing
 from pathlib import Path
 
 from . import binance_events as bn
+from . import binance_intervals as intervals
+from .binance_wave import Spot, MAX_AGE, us_open
 from .signals import DIRECTIONS, MIN_SAMPLES, TARGET, accuracy
 
 ROUND = 600
@@ -44,6 +46,16 @@ CREATE TABLE IF NOT EXISTS rounds(
  updated_at REAL
 );
 CREATE INDEX IF NOT EXISTS rounds_end ON rounds(end);
+CREATE TABLE IF NOT EXISTS wave_calls(
+ start INTEGER PRIMARY KEY, captured REAL, side TEXT, reason TEXT, votes INTEGER, stage TEXT
+);
+CREATE VIEW IF NOT EXISTS aligned_rounds AS
+ SELECT r.*, w.side AS wave_side, w.reason AS wave_reason, w.captured AS wave_at,
+        w.votes AS wave_votes, w.stage AS wave_stage,
+        CASE WHEN r.actual IN ('up','down') AND w.side IS NOT NULL THEN r.actual=w.side END AS wave_hit
+ FROM rounds r LEFT JOIN wave_calls w USING(start)
+ WHERE r.entry_at>=r.start AND r.entry_at<r.start+1
+   AND (r.settle_at IS NULL OR (r.settle_at>=r.end AND r.settle_at<r.end+1));
 """
 
 
@@ -59,6 +71,12 @@ class BinanceContracts:
         self.model_path = path.with_suffix(".binance.json")
         self.archives = Path(archives) if archives is not None else path.parent / "binance-index-archives"
         self.lock = threading.Lock()
+        self.spot = Spot()
+        self.macro = lambda: {}
+        self.pending = None
+        self.interval_pending = None
+        self.interval_cache = None
+        self.interval_error = None
         self.tick = None
         self.minute_prices = {}
         self.current = None
@@ -68,7 +86,8 @@ class BinanceContracts:
         self.now = time.time() if now is None else now
         self._load_model()
         with closing(self.connect()) as db, db:
-            db.executescript(SCHEMA)
+            db.executescript(SCHEMA + intervals.SCHEMA)
+            db.execute("INSERT OR IGNORE INTO interval_epoch VALUES (1,?)", (intervals.next_slot(self.now),))
             self._load_minute_prices(db)
             self._backfill(db)
             self._restore_current(db, self.now)
@@ -166,15 +185,100 @@ class BinanceContracts:
     def _restore_current(self, db, now=None):
         now = self.now if now is None else now
         row = db.execute(
-            "SELECT * FROM rounds WHERE end>? ORDER BY start DESC LIMIT 1", (now,)
+            "SELECT * FROM aligned_rounds WHERE start<=? AND end>? LIMIT 1", (now, now)
         ).fetchone()
-        if row is not None and row["entry"] is not None:
+        if row is not None:
             self.current = dict(row)
 
-    def observe(self, at, price):
-        """Consume one index tick; first tick at/after a UTC 10m boundary is the open."""
-        at = float(at)
-        price = float(price)
+    @staticmethod
+    def _wave_stats(db):
+        samples, hits = db.execute(
+            "SELECT count(wave_hit),coalesce(sum(wave_hit),0) FROM aligned_rounds"
+        ).fetchone()
+        stats = accuracy(samples, hits)
+        recent = db.execute(
+            "SELECT end,wave_hit FROM aligned_rounds WHERE wave_hit IS NOT NULL ORDER BY end DESC LIMIT 3"
+        ).fetchall()
+        until = recent[0][0] + 1800 if len(recent) == 3 and all(not r[1] for r in recent) else 0
+        return dict(samples=samples, hits=hits, accuracy=stats.accuracy, lower=stats.lower, until=until)
+
+    def _boundary(self, start, price, at):
+        # Settlement and next open share exactly the same index observation.
+        with closing(self.connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            prev = db.execute("SELECT * FROM aligned_rounds WHERE end=? AND settle IS NULL", (start,)).fetchone()
+            if prev:
+                actual = self._actual(prev["entry"], price)
+                side = prev["model_side"]
+                hit = None if actual == "tie" or not side else int(side == actual)
+                db.execute("UPDATE rounds SET settle=?,settle_at=?,actual=?,model_hit=?,updated_at=? WHERE start=?",
+                           (price, at, actual, hit, at, prev["start"]))
+            model = self._model_probability(start)
+            db.execute("INSERT OR IGNORE INTO rounds VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                       (start, start+ROUND, price, at, None, None, None, model, self._side(model), None, "live", at))
+            snap = self.pending
+            if snap and 0 < start - snap[0] <= MAX_AGE and all(
+                0 < start - snap[1][key] <= MAX_AGE for key in ("at", "book_at")
+            ):
+                captured, f = snap
+                reason = f["reason"]
+                if us_open(start):
+                    reason = "us_open"
+                elif self._wave_stats(db)["until"] > start:
+                    reason = "cooldown"
+                call = (captured, None if reason else f["side"], reason,
+                        f["count"], f["wave"]["stage"])
+            else:
+                call = (None, None, "stale", None, None)
+            db.execute("INSERT OR IGNORE INTO wave_calls VALUES (?,?,?,?,?,?)", (start, *call))
+            current = db.execute("SELECT * FROM aligned_rounds WHERE start=?", (start,)).fetchone()
+        self._review_cache = None
+        self.current = dict(current) if current else None
+
+    def capture(self, now):
+        # Depth and candles arrive independently of the index. Keep the newest
+        # synchronized snapshot without depending on a browser or a final tick.
+        end = intervals.next_slot(now)
+        if end - now <= MAX_AGE:
+            with self.lock:
+                self._capture(now, end)
+                self._prepare_interval(now, end)
+
+    def _capture(self, now, end):
+        if now >= end or (self.pending and self.pending[0] >= now):
+            return
+        snap = self.spot.snapshot(now, self.macro(), 0, limit=0)
+        if snap["fresh"] and all(0 < end - snap[k] <= MAX_AGE for k in ("at", "book_at")):
+            self.pending = now, snap
+
+    def _intervals(self, now):
+        key = intervals.slot(now-1)
+        if not self.interval_cache or self.interval_cache[0] != key:
+            with closing(self.connect()) as db:
+                self.interval_cache = key, intervals.review(db, now)
+        return self.interval_cache[1]
+
+    def _prepare_interval(self, now, end):
+        if not self.tick or not 0 < end-now <= MAX_AGE or not 0 < end-self.tick[0] <= MAX_AGE:
+            return
+        if self.interval_pending and now <= self.interval_pending[1]:
+            return
+        f = self.pending[1] if self.pending and 0 < end-self.pending[0] <= MAX_AGE else {}
+        if f and any(not 0 < end-f[k] <= MAX_AGE for k in ("at","book_at")):
+            f = {}
+        minute = (end-1)//60*60
+        model = self._side(self._model_probability(minute+60))
+        side, method = intervals.forecast(f, model, self.tick[1], self.minute_prices.get(minute))
+        if side:
+            caution = f.get("reason", "stale")
+            if us_open(end):
+                caution = "us_open"
+            elif self._review_cache and self._review_cache[1]["wave"]["until"] > end:
+                caution = "cooldown"
+            self.interval_pending = (end, now, side, method, f.get("count"), caution)
+
+    def observe(self, at, price, received=None):
+        at, price = float(at), float(price)
         if not math.isfinite(price) or price <= 0 or not math.isfinite(at):
             return
         with self.lock:
@@ -183,68 +287,46 @@ class BinanceContracts:
             self.tick = (at, price)
             self.error = None
             minute = int(at) // 60 * 60
-            if minute not in self.minute_prices:
+            if at < minute+1 and minute not in self.minute_prices:
                 self.minute_prices[minute] = price
-                keep = minute - 800 * 60
-                self.minute_prices = {t: p for t, p in self.minute_prices.items() if t >= keep}
+                self.minute_prices = {t: p for t, p in self.minute_prices.items() if t >= minute-800*60}
             start = int(at) // ROUND * ROUND
-            if self.current is None or start > int(self.current["start"]):
-                if self.current is not None and at >= int(self.current["end"]) and self.current.get("settle") is None:
-                    self._settle(self.current, price, at)
-                entry = self.minute_prices.get(start, price)
-                entry_at = float(start) if start in self.minute_prices else at
-                model_up = self._model_probability(start)
-                side = self._side(model_up)
-                self.current = dict(start=start, end=start + ROUND, entry=float(entry),
-                                    entry_at=entry_at, settle=None, settle_at=None, actual=None,
-                                    model_up=model_up, model_side=side, model_hit=None,
-                                    source="live", updated_at=at)
+            if self.current is None or start > self.current["start"]:
+                self.current = dict(start=start, end=start+ROUND, entry=None, entry_at=None,
+                                    model_up=None, model_side=None, wave_reason="boundary")
+                self._review_cache = None
+                if at < start+1:
+                    try:
+                        self._boundary(start, price, at)
+                    except sqlite3.Error as exc:
+                        self.error = f"币安轮次未保存（{exc}）"
+            slot = intervals.slot(at)
+            if at < slot+1:
                 try:
                     with closing(self.connect()) as db, db:
-                        db.execute("BEGIN IMMEDIATE")
-                        db.execute(
-                            """INSERT OR IGNORE INTO rounds
-                               (start,end,entry,entry_at,settle,settle_at,actual,model_up,model_side,
-                                model_hit,source,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
-                            (start, start + ROUND, float(entry), entry_at, None, None, None,
-                             model_up, side, None, "live", at),
-                        )
-                        db.commit()
-                    self._review_cache = None
+                        intervals.record(db, slot, at, price, self.interval_pending)
+                    self.interval_cache = None
+                    self.interval_error = None
                 except sqlite3.Error as exc:
-                    self.error = f"币安轮次保存重试（{exc}）"
-
-    def _settle(self, current, price, at):
-        entry = float(current["entry"])
-        actual = self._actual(entry, price)
-        side = current.get("model_side")
-        hit = None if actual == "tie" or side is None else int(side == actual)
-        current.update(settle=float(price), settle_at=float(at), actual=actual,
-                       model_hit=hit, updated_at=float(at))
-        try:
-            with closing(self.connect()) as db, db:
-                db.execute("BEGIN IMMEDIATE")
-                db.execute(
-                    "UPDATE rounds SET settle=?,settle_at=?,actual=?,model_hit=?,updated_at=? WHERE start=?",
-                    (float(price), float(at), actual, hit, float(at), int(current["start"])),
-                )
-                db.commit()
-            self._review_cache = None
-        except sqlite3.Error as exc:
-            self.error = f"币安轮次结算重试（{exc}）"
+                    self.interval_error = str(exc)
+            end = intervals.next_slot(at)
+            if end-at <= MAX_AGE:
+                now = max(at, received if received is not None else at)
+                self._capture(now, end)
+                self._prepare_interval(now, end)
 
     def _review(self, db, now):
-        total = db.execute("SELECT count(*) FROM rounds").fetchone()[0]
+        total = db.execute("SELECT count(*) FROM aligned_rounds").fetchone()[0]
         scored = db.execute(
-            """SELECT count(*),coalesce(sum(model_hit),0) FROM rounds
+            """SELECT count(*),coalesce(sum(model_hit),0) FROM aligned_rounds
                WHERE actual IN ('up','down') AND model_hit IS NOT NULL"""
         ).fetchone()
-        ties = db.execute("SELECT count(*) FROM rounds WHERE actual='tie'").fetchone()[0]
-        resolved = db.execute("SELECT count(*) FROM rounds WHERE actual IN ('up','down')").fetchone()[0]
+        ties = db.execute("SELECT count(*) FROM aligned_rounds WHERE actual='tie'").fetchone()[0]
+        resolved = db.execute("SELECT count(*) FROM aligned_rounds WHERE actual IN ('up','down')").fetchone()[0]
         by_side = {}
         for side in DIRECTIONS:
             n, h = db.execute(
-                """SELECT count(*),coalesce(sum(model_hit),0) FROM rounds
+                """SELECT count(*),coalesce(sum(model_hit),0) FROM aligned_rounds
                    WHERE actual IN ('up','down') AND model_hit IS NOT NULL AND model_side=?""",
                 (side,),
             ).fetchone()
@@ -252,9 +334,11 @@ class BinanceContracts:
             by_side[side] = {"samples": int(n), "hits": int(h), "accuracy": a.accuracy,
                              "lower": a.lower}
         a = accuracy(int(scored[0]), int(scored[1]))
-        rows = db.execute("SELECT * FROM rounds ORDER BY start DESC LIMIT ?", (ROWS_LIMIT,)).fetchall()
-        first, last = db.execute("SELECT min(start),max(end) FROM rounds").fetchone()
+        rows = db.execute("SELECT * FROM aligned_rounds ORDER BY start DESC LIMIT ?", (ROWS_LIMIT,)).fetchall()
+        first, last = db.execute("SELECT min(start),max(end) FROM aligned_rounds").fetchone()
         return {
+            "wave": self._wave_stats(db),
+            "missing": db.execute("SELECT count(*) FROM rounds WHERE end<=? AND (settle_at IS NULL OR entry_at IS NULL OR entry_at<start OR entry_at>=start+1 OR settle_at<end OR settle_at>=end+1)", (now,)).fetchone()[0],
             "total": int(total), "resolved": int(resolved), "ties": int(ties),
             "scored": int(scored[0]), "hits": int(scored[1]),
             "accuracy": a.accuracy, "lower": a.lower,
@@ -268,20 +352,42 @@ class BinanceContracts:
             "source": "index-only research; no public Binance event-contract quote API",
         }
 
-    def state(self, now=None):
+    def state(self, now=None, minutes=1, compact=False):
         now = time.time() if now is None else now
         with self.lock:
-            with closing(self.connect()) as db:
-                review = self._review(db, now)
+            bucket = int(now)//ROUND
+            if not self._review_cache or self._review_cache[0] != bucket:
+                with closing(self.connect()) as db:
+                    self._review_cache = bucket, self._review(db, now)
+            review = self._review_cache[1]
+            sequence = self._intervals(now)
+            latest = sequence["rows"][0] if sequence["rows"] else None
+            expected = intervals.slot(now)
+            pending = self.interval_pending
+            schedule = dict(sequence, next_at=intervals.next_slot(now), slot=expected,
+                            pending=pending[2] if pending and pending[0]==intervals.next_slot(now) else None,
+                            error=self.interval_error,
+                            current=latest if latest and latest["start"] == expected else None)
+            if compact:
+                schedule["rows"] = sequence["rows"][:12]
             tick = self.tick
             current = dict(self.current) if self.current else None
+            ref = self.minute_prices.get(int(now)//60*60)
+            baseline = self._side(self._model_probability(int(now)//60*60+60))
             error = self.error
         if current is not None and tick is not None:
             current["current"] = tick[1]
             current["current_at"] = tick[0]
             current["remaining"] = max(0.0, float(current["end"]) - now)
             current["elapsed"] = max(0.0, min(float(ROUND), now - float(current["start"])))
-            current["fresh"] = -1 <= now - tick[0] < FRESH
+            current["fresh"] = not error and -1 <= now - tick[0] < FRESH and now < current["end"]
+        stats = review["wave"]
+        wave = self.spot.snapshot(now, self.macro(), 3 if stats["until"] > now else 0,
+                                  minutes, limit=55 if compact else 180)
+        if current and current.get("fresh"):
+            schedule["preview"], schedule["method"] = intervals.forecast(wave, baseline, tick[1], ref)
+        if compact:
+            return dict(current=current, wave=wave, wave_review=stats, sequence=schedule)
         next_start = int(now) // ROUND * ROUND + ROUND
         return {
             "symbol": "BTCUSDT", "duration": ROUND,
@@ -292,9 +398,9 @@ class BinanceContracts:
             "tick": None if tick is None else {"at": tick[0], "price": tick[1]},
             "current": current,
             "next_start": next_start,
-            "review": review,
+            "review": review, "sequence": schedule, "wave": wave, "wave_review": stats,
             "note": "币安事件合约官方仅 App、无公开 API/盘口；本页用 Binance BTCUSDT 指数与 UTC 10 分钟边界做研究。"
-                    "支付率 80% 为保守研究假设（实际约 80%–85%），不是真实报价。",
+                    "支付率 80% 为研究假设，不是真实报价。",
         }
 
     def run(self, stop):
@@ -311,11 +417,12 @@ class BinanceContracts:
                 while not stop.is_set():
                     packet = json.loads(conn.recv())
                     at, price = bn.parse_tick(packet, time.time())
-                    self.observe(at, price)
+                    self.observe(at, price, time.time())
                     delay = 1
             except (websocket.WebSocketException, ValueError, TypeError, KeyError, OSError, ArithmeticError):
                 with self.lock:
-                    self.error = "币安指数连接中断，正在重连"
+                    if not self.tick or time.time() - self.tick[0] >= FRESH:
+                        self.error = "币安指数连接中断，正在重连"
                 stop.wait(delay)
                 delay = min(delay * 2, 30)
             finally:

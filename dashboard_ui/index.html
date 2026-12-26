@@ -141,37 +141,77 @@
       </div>
     </div>
     <div id="signals" class="workspace-view signals-grid" data-view="signals">
-    <section class="panel validation workspace-card live-card" id="binance-event" aria-labelledby="bne-title">
-      <div class="validation-head">
-        <div>
-          <h2 id="bne-title">币安 · BTCUSDT 10 分钟事件合约</h2>
-          <p id="bne-round">等待本轮指数</p>
-        </div>
-        <span class="signal-period">10 分钟 · 指数研究</span>
+    <section id="binance-event" aria-labelledby="bne-title">
+      <header class="pulse-head">
+        <div class="pulse-line"><span class="pulse-logo">₿</span><h2 id="bne-title">BTC/USDT</h2><b>币安事件 · 10M</b></div>
+        <nav class="pulse-line"><a href="#bne-log">逐轮命中 ↗</a><a href="#gate-twap">Gate 5 分钟 ↓</a><span id="bne-live">连接行情中</span></nav>
+      </header>
+      <div class="pulse-summary">
+        <article class="pulse-wave">
+          <div class="pulse-line"><h3>波浪结构</h3><small>1m · ZigZag</small></div>
+          <strong id="bne-stage">等待已收盘 K 线</strong>
+          <div class="pulse-line" id="bne-checks"></div>
+          <div id="bne-zone">等待确认拐点</div>
+          <div id="bne-steps" aria-label="波浪候选阶段"></div>
+        </article>
+        <article class="pulse-call">
+          <div class="pulse-line"><h3>10 分钟模拟预测</h3><small id="bne-asof"></small></div>
+          <div class="pulse-line" id="bne-verdict">
+            <div><strong id="bne-signal" role="status">同步中</strong><div id="bne-reason">等待现货与指数</div></div>
+            <div class="pulse-dial"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="35"/><circle id="bne-arc" cx="40" cy="40" r="35" pathLength="8" stroke-dasharray="0 8"/></svg><b id="bne-vote">—</b><small id="bne-majority">同向</small></div>
+          </div>
+          <div class="pulse-line pulse-direction"><span>指标倾向</span><b id="bne-bias">—</b></div>
+          <div class="pulse-line pulse-direction"><span>模拟入场</span><b id="bne-locked">—</b></div>
+          <div id="bne-conflict" role="status" hidden>当前指标与锁定方向相反</div>
+          <div class="pulse-line"><span>下次入场</span><b id="bne-next">—</b></div>
+          <div class="pulse-line"><span>逐笔命中率</span><b id="bne-score">等待样本</b></div>
+        </article>
+        <article class="pulse-index">
+          <div class="pulse-line"><h3>BTCUSDT 指数</h3><small id="bne-age"></small></div>
+          <div class="pulse-line"><strong id="bne-price">—</strong><b id="bne-gap">—</b></div>
+          <div class="pulse-line"><span id="bne-round">本轮剩余</span><b id="bne-count">--:--</b></div>
+          <progress id="bne-progress" value="0" max="600" aria-label="本轮已过秒数"></progress>
+          <div class="pulse-line"><span>本轮开盘指数</span><b id="bne-entry">—</b></div>
+          <div class="pulse-line"><span>原指数模型</span><b id="bne-model">—</b></div>
+        </article>
       </div>
-      <dl class="tape-values">
-        <div><dt>当前指数 · USDT</dt><dd id="bne-price">—</dd></div>
-        <div><dt>本轮入场指数</dt><dd id="bne-entry">—</dd></div>
-        <div><dt>距入场</dt><dd id="bne-gap">—</dd></div>
-        <div><dt>剩余时间</dt><dd id="bne-count">--:--</dd></div>
-      </dl>
-      <progress id="bne-progress" value="0" max="600" aria-label="币安 10 分钟轮次已过秒数"></progress>
-      <div class="tape-reference">
-        <div>
-          <strong role="status" id="bne-signal">等待指数</strong>
-          <p id="bne-reason">正在连接币安指数</p>
-        </div>
-        <div>
-          <span class="signal-period">研究支付率 80%（区间 80–85%）</span>
-          <p id="bne-model">模型 —</p>
-        </div>
+      <article id="bne-log">
+        <div class="pulse-line"><h3>逐笔模拟 · 持有 10 分钟</h3><small id="bne-breakdown">开盘 / +3:30 / +7:00</small></div>
+        <div class="validation-table"><table><thead><tr><th>模拟入场 · 北京</th><th>预测方向</th><th>入场指数</th><th>到期时间</th><th>到期指数</th><th>结果</th><th>累计命中率</th><th>依据</th></tr></thead><tbody id="bne-history"></tbody></table></div>
+        <div class="pulse-line"><small id="bne-quality"></small><button id="bne-more" aria-expanded="false">展开记录 ↓</button></div>
+      </article>
+      <div class="pulse-detail">
+        <article class="pulse-plot">
+          <div class="pulse-line">
+            <h3>币安现货 <b id="bne-spot">—</b></h3>
+            <div id="bne-tabs"><button aria-pressed="true">1m</button><button aria-pressed="false">3m</button><button aria-pressed="false">5m</button><button aria-pressed="false">15m</button><button id="bne-reset">最新 ↻</button></div>
+          </div>
+          <div id="bne-legend"></div>
+          <canvas id="bne-chart" aria-label="BTC 现货 K 线、成交量、EMA 7/25 与 EWO 5/35"></canvas>
+          <div class="pulse-line"><span><i>EMA 7</i>　<em>EMA 25</em>　VOL　EWO (5,35)</span><small>滚轮缩放 · 拖动平移</small></div>
+        </article>
+        <article class="pulse-flow">
+          <div class="pulse-line"><h3>技术指标与订单流</h3><small>已收盘 1m · 实时深度</small></div>
+          <div id="bne-factors"></div>
+          <div class="pulse-book">
+            <div class="pulse-line"><b>现货深度 · 前 20 档</b><small id="bne-spread">价差 —</small></div>
+            <progress id="bne-book" value="0" max="1" aria-label="买量占比"></progress>
+            <div class="pulse-line"><b data-tone="up" id="bne-buy">买 —</b><b data-tone="down" id="bne-sell">卖 —</b></div>
+            <div id="bne-levels"></div>
+          </div>
+        </article>
       </div>
-      <p class="validation-foot">币安事件合约当前仅 App 可用，无公开 API/盘口。此卡以 Binance BTCUSDT 指数、UTC :00/:10/:20… 边界和 10 分钟到期构建研究轮次；模型方向来自原有 10m 指数模型（未达到原 90% 验证门槛）。支付率 80% 只作保守研究假设，不是真实报价。</p>
+      <details><summary id="bne-policy">研究规则与支付假设</summary>
+        <p id="bne-explain"></p>
+        <p>每个整 10 分钟的第 0 秒、3 分 30 秒、7 分钟模拟入场，每笔独立持有 600 秒。入场前 6 秒内取最新有效预测，到点后用首秒指数锁价。已锁定的方向不跟随盘中变化。平局、缺失和未到期不计分，持有区间有重叠。</p>
+        <p>优先采用通过筛选的波浪方向，其次取八项指标多数，平票时参考原指数模型或短线动量。信号不足、新闻或冷却期间仅记录模拟预测，保留原风险提示和每日精选门槛。无有效数据不补录。</p>
+        <p>现货图表切换周期不改变研究周期。按赢时净付 80%、输时损失本金估算，保本命中率 55.56%。指标同向数不代表胜率，指数复盘不代表官方结算或实际收益。仅供观察。</p>
+      </details>
     </section>
     <section class="panel validation workspace-card live-card" aria-labelledby="bn-title">
       <div class="validation-head">
         <div>
-          <h2 id="bn-title">币安 · BTCUSDT</h2>
+          <h2 id="bn-title">币安 · 每日精选模型</h2>
           <p id="walk-bn-age">等待指数报价</p>
         </div>
         <span class="signal-period" id="walk-bn-filter">10 分钟</span>
@@ -274,11 +314,11 @@
       </div>
       <div class="gate-collector" id="binance-review-coverage" hidden>
         <p id="binance-review-coverage-text"></p>
-        <p class="muted">归档回放 2026-12-13 至 12-24；12-25 的归档缺失，实时采集从 2026-12-26 开始。指数按 UTC 10 分钟边界取入场/结算，首条边界 tick（历史用分钟开盘价）代替精确到秒的官方指数；不是官方成交回报。</p>
+        <p class="muted">实时轮次取边界首秒指数，归档使用分钟开盘指数。波浪只统计上线后在开盘前锁定的方向，未采集的历史轮次不补预测。</p>
       </div>
       <div class="validation-table">
         <table aria-label="币安 10 分钟事件合约逐轮复盘">
-          <thead><tr><th scope="col">轮次</th><th scope="col">入场时间</th><th scope="col">入场指数</th><th scope="col">结算指数</th><th scope="col">模型方向</th><th scope="col">实际结果</th><th scope="col">判定</th></tr></thead>
+          <thead><tr><th scope="col">轮次</th><th scope="col">入场时间</th><th scope="col">入场指数</th><th scope="col">结算指数</th><th scope="col">指数方向</th><th scope="col">波浪锁定</th><th scope="col">指数结果</th><th scope="col">指数 / 波浪</th></tr></thead>
           <tbody id="binance-review-rows"></tbody>
         </table>
       </div>
@@ -287,7 +327,7 @@
         <span id="binance-review-page" class="muted">1 / 1 页</span>
         <button type="button" class="outline-btn" id="binance-review-next" disabled>下一页</button>
       </div>
-      <p class="validation-foot">币安事件合约目前仅 App 可用，无公开 API/盘口。本表用 Binance BTCUSDT 指数按 UTC :00/:10/:20… 边界模拟 10 分钟涨跌，方向来自原有 10m 指数模型；不包含盘口概率、真实成交或真实支付率。模型历史全轮命中率约 51%，远低于原 90% 验证门槛；仅用于研究，不构成交易提示。</p>
+      <p class="validation-foot">以上为 BTCUSDT 指数研究，非官方成交或支付记录。平局、未预测和缺失轮次不计命中率。</p>
     </section>
     <section class="panel validation" aria-labelledby="validation-heading">
       <div class="validation-head">

@@ -421,7 +421,7 @@ class BinanceEvents:
                 state["reason"] = "等待通过验证的同向候选"
             return state
 
-    def run(self, stop):
+    def run(self, stop, on_index=None):
         try:
             import websocket
         except ImportError:
@@ -433,7 +433,10 @@ class BinanceEvents:
                 conn = websocket.create_connection(STREAM, timeout=5)
                 while not stop.is_set():
                     packet = json.loads(conn.recv())
-                    self.observe(packet, time.time())
+                    received = time.time()
+                    if on_index:
+                        on_index(*parse_tick(packet, received), received)
+                    self.observe(packet, received)
                     delay = 1
             except (websocket.WebSocketException, ValueError, TypeError, KeyError, OSError, ArithmeticError):
                 with self.lock:

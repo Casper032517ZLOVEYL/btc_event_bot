@@ -9,7 +9,7 @@ const workspaceSubtitles = {
   board: "OKX 永续行情 · 永续模拟钱包",
   swaps: "OKX · USDT 本位永续合约",
   signals: "币安 BTCUSDT 10 分钟 · Gate BTC 5 分钟",
-  research: "Gate 逐轮预测与宏观事件对照",
+  research: "币安与 Gate 逐轮预测 · 宏观事件对照",
 };
 
 function showWorkspace() {

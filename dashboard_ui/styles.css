@@ -473,3 +473,111 @@ body[data-page=board] .workspace-nav { margin-bottom:12px; }
 .model-readout progress { grid-column: 1 / -1; margin: 2px 0; }
 .model-readout progress::-webkit-progress-value { background: var(--green); }
 #walk-hourly-verdict { color: var(--gold); }
+
+/* Binance event workspace */
+body[data-page=signals] main { width:calc(100% - 30px); max-width:1850px; padding-top:2px }
+body[data-page=signals] .heading {display:none}
+body[data-page=signals] .workspace-nav {margin-bottom:12px}
+#binance-event {
+  --cyan:#50dfec; --gold:#ffc943; --green:#21d99b; --red:#ff586c; --line:#243040;
+  --muted:#98a8bd; display:grid; gap:12px; min-width:0; font-size:13px; color:var(--muted)
+}
+#binance-event :is(h2,h3,strong,b) {color:#eef4fc;margin:0}
+#binance-event h2 {font:750 19px var(--mono)}
+#binance-event h3 {font-size:15px; display:flex; gap:9px; align-items:center}
+#binance-event h3:before {content:"";height:14px;width:3px;border-radius:1px;background:var(--cyan)}
+#binance-event strong {display:block;font:750 clamp(21px,1.65vw,31px)/1.32 var(--font); margin:10px 0}
+#binance-event b {font-family:var(--mono);font-variant-numeric:tabular-nums}
+#binance-event small {font-size:11.5px}
+#binance-event a {color:var(--muted);text-decoration:none}
+#binance-event a:hover {color:var(--cyan)}
+#binance-event :is(article,.pulse-head,details) {border:1px solid var(--line);border-radius:12px;background:#0d141e;padding:16px 18px;min-width:0}
+#binance-event .pulse-head,.pulse-line {display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+#binance-event .pulse-head {padding:11px 17px; background:#0c121c}
+.pulse-logo {display:grid; place-items:center; width:32px; height:32px; font:bold 23px var(--font); background:var(--gold);border-radius:9px;color:#0d141e}
+#binance-event .pulse-head b,#bne-live {font-size:12px; color:var(--gold);padding:3px 8px; border-radius:6px;border:1px solid currentColor}
+.pulse-head nav {gap:18px}
+.pulse-summary,.pulse-detail {display:grid;gap:12px;grid-template-columns:1.4fr 1fr 1fr}
+.pulse-detail {grid-template-columns:minmax(0,1.75fr) minmax(400px,1fr)}
+#binance-event article {display:flex; flex-direction:column;gap:9px}
+#binance-event .pulse-wave {background:linear-gradient(115deg,#0c1c23,#10151e);border-color:#225253}
+#binance-event .pulse-wave strong {margin:3px 0}
+#bne-checks {justify-content:start;font-size:12px}
+#bne-checks span {padding:2px 7px;border-radius:5px;background:#132b35;color:var(--cyan)}
+#bne-zone {font-size:12px}
+#bne-steps {display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin-top:auto}
+#bne-steps span {display:grid;text-align:center;background:#131e2a;padding:4px 0;border-radius:6px;border:1px solid #243040;font-size:11px}
+#bne-steps b {font-size:15px;color:inherit}
+#bne-steps .active {color:var(--cyan);background:#11303b;border-color:currentColor}
+#bne-steps .failed {color:var(--red);border-color:currentColor}
+#bne-verdict {flex:1;flex-wrap:nowrap}
+#bne-verdict strong {margin:0 0 4px;color:var(--gold)}
+.pulse-dial {display:grid;position:relative;justify-items:center;align-content:center;flex:none;width:80px;height:80px}
+.pulse-dial svg {position:absolute;inset:0;transform:rotate(-90deg);fill:none;stroke-width:6;stroke:#1e2b3c}
+#bne-arc {stroke:currentColor;stroke-linecap:round;transition:stroke-dasharray .3s}
+#bne-vote {font-size:18px}
+#bne-reason {font-size:12px}
+#binance-event #bne-count {font-size:21px;color:var(--gold)}
+#binance-event #bne-price {font-family:var(--mono);margin:4px 0}
+#binance-event progress {width:100%;height:5px;display:block;border:0;border-radius:4px;overflow:hidden;appearance:none;background:var(--track,#273342)}
+#binance-event progress::-webkit-progress-bar {background:var(--track,#273342)}
+#binance-event progress::-webkit-progress-value {background:var(--fill,linear-gradient(90deg,var(--cyan),var(--gold)))}
+#binance-event progress::-moz-progress-bar {background:var(--fill,var(--cyan))}
+#bne-tabs {display:flex;gap:4px}
+#bne-tabs button {padding:4px 9px;background:#151f2e;border:1px solid transparent;border-radius:6px;font-size:12px}
+#bne-tabs button[aria-pressed=true],#bne-tabs button:hover {color:var(--gold);border-color:#655327}
+#bne-legend,.pulse-book,#bne-factors>div {background:#121c29;border:1px solid var(--line);border-radius:8px;padding:9px 11px}
+#bne-legend {font:12px/1.5 var(--mono);min-height:38px}
+#bne-chart {display:block;width:100%;height:clamp(326px,39vh,530px);flex:auto;min-height:0;touch-action:pan-y;cursor:crosshair;border-radius:7px;background:#080e17}
+.pulse-plot i,.pulse-plot em {font-style:normal;color:var(--gold)}
+.pulse-plot em {color:#ae95ff}
+#bne-factors {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;flex:auto;font-size:12px}
+#bne-factors b {display:block;font-size:17px;margin:4px 0}
+#bne-factors progress {height:3px;--fill:var(--cyan)}
+#bne-book {--track:var(--red);--fill:var(--green);margin:8px 0 5px}
+#bne-levels {display:grid;grid-template-columns:repeat(4,1fr);gap:5px 12px;font:12px var(--mono);margin-top:8px}
+#bne-levels span:nth-child(even) {text-align:right}
+#binance-event details {padding:10px 16px;font-size:12px}
+#binance-event summary {cursor:pointer}
+@media(max-width:1170px) {
+  .pulse-summary {grid-template-columns:1fr 1fr}
+  #binance-event .pulse-wave {grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr}
+  #bne-steps {grid-column:1/-1}
+  #binance-event .pulse-wave strong {font-size:18px;text-align:right}
+  .pulse-detail {grid-template-columns: minmax(0,1fr) 350px}
+}
+@media(max-width:920px) {
+  .pulse-detail {grid-template-columns:minmax(0,1fr)}
+  #bne-factors {grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:660px) {
+  body[data-page=signals] main {width:calc(100% - 18px)}
+  #binance-event :is(article,.pulse-head,details) {padding:12px}
+  .pulse-summary {grid-template-columns:minmax(0,1fr)}
+  #binance-event .pulse-wave {display:flex;order:2}
+  #binance-event .pulse-wave strong {text-align:left}
+  #binance-event .pulse-head .pulse-line {width:100%;gap:5px}
+  #binance-event .pulse-head b,#bne-live {font-size:11px}
+  #bne-steps {gap:3px}
+  #bne-factors {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #bne-factors b {font-size:15px}
+  #bne-levels {gap:5px;font-size:11px}
+  #bne-tabs button {padding:4px 7px}
+  #bne-chart {height:300px}
+}
+#binance-event #bne-signal {font-size:clamp(23px,1.9vw,32px);color:var(--gold);margin:0 0 4px}
+#binance-event .pulse-direction b {font:650 14px/1.45 var(--font);color:var(--gold);padding:3px 9px;border-radius:6px;background:#ffc9430f}
+#binance-event .pulse-direction b[data-tone=up] {background:#21d99b1a}
+#binance-event .pulse-direction b[data-tone=down] {background:#ff586c1a}
+#bne-conflict {color:var(--gold);font-size:12px}
+#binance-event .pulse-index {justify-content:space-between}
+#binance-event #bne-log {gap:5px}
+#bne-log table {font-variant-numeric:tabular-nums}
+#bne-log th,#bne-log td {padding:5px 12px 5px 0}
+#bne-log .validation-table {max-height:355px}
+#bne-log th {position:sticky;top:0;background:#0d141e}
+#bne-more {border:0;background:none;font-size:12px;color:var(--cyan)}
+#binance-event #bne-locked {color:var(--text);background:var(--soft)}
+#binance-event #bne-next {color:var(--gold)}
+#binance-event .pulse-wave {justify-content:space-between}
+#binance-event #bne-steps {margin-top:0}

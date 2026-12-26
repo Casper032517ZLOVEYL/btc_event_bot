@@ -192,6 +192,7 @@ struct DashboardView: View {
         switch eventTab {
         case .signals:
             content {
+                if let panel = market.walk?.binanceWave { waveCard(panel) }
                 binanceCard(market.walk?.binance)
                 tapeCard(market.walk?.gateTwap)
             }
@@ -199,6 +200,16 @@ struct DashboardView: View {
             GateReviewView(server: server)
         case .validation:
             content {
+                if let score = market.walk?.binanceWave?.waveReview {
+                    card {
+                        Text(l("币安波浪 · 前瞻验证")).font(.headline)
+                        HStack {
+                            metric(l("波浪命中"), value: scoreLine(score))
+                            metric(l("95% 下限"), value: rate(score.lower))
+                        }
+                        Text(l("仅统计开盘前锁定的方向，按指数判定。")).font(.caption).foregroundStyle(Palette.detail)
+                    }
+                }
                 if let research = market.walk?.research {
                     card { disclosure(l("Gate 成交压力测试与自检")) { researchRows(research) } }
                 }
@@ -329,6 +340,173 @@ struct DashboardView: View {
 
     private var rulesToCompare: [(String, String)] { [("current", l("当前规则")), ("skip_congestion", l("跳过粘连")),
                                   ("avoid_countertrend", l("单边时跳过逆势"))] }
+
+    private func waveLabel(_ side: String?, _ reason: String?) -> String {
+        if side == "up" { return "▲ " + l("看涨") }
+        if side == "down" { return "▼ " + l("看跌") }
+        let labels = ["mixed":"方向分歧", "invalid":"结构失效", "structure":"等待调整浪",
+                      "volatility":"波动异常", "news":"新闻避让", "news_unknown":"新闻源未同步",
+                      "us_open":"美股开盘避让", "cooldown":"连续失误冷却", "stale":"缺有效快照",
+                      "boundary":"缺开盘指数"]
+        guard let key = labels[reason ?? ""] else { return l("观望") }
+        return l(key)
+    }
+
+    private func waveColor(_ side: String?) -> Color {
+        side == "up" ? Palette.mint : side == "down" ? Palette.rose : Palette.amber
+    }
+
+    @ViewBuilder
+    private func intervalSummary(_ s: WalkState.WavePanel.Series, now: Double, online: Bool) -> some View {
+        let call = s.nextAt > now ? s.current : nil
+        let side = call?.side ?? (online && s.nextAt > now ? s.preview : nil)
+        HStack {
+            metric(call == nil ? l("预测预览") : l("模拟方向"),
+                   value: side == nil ? "—" : waveLabel(side,nil), color: waveColor(side))
+            metric(l("下次模拟入场"), value: s.nextAt > now ? clock(s.nextAt) : "—", color: Palette.amber)
+        }
+        if let call {
+            HStack {
+                metric(l("模拟入场"), value: clock(call.start) + " · " + money(call.entry))
+                metric(l("到期时间"), value: clock(call.end))
+            }
+            if let reason = call.caution {
+                Text(l("仅模拟") + " · " + waveLabel(nil,reason))
+                    .font(.caption).foregroundStyle(Palette.amber)
+            }
+        }
+        Text(l("逐笔命中率") + "  " + rate(s.accuracy) + "  (\(s.hits)/\(s.samples))")
+            .font(.subheadline.bold().monospacedDigit())
+        disclosure(l("最近模拟记录")) {
+            ForEach(s.rows) { row in
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack {
+                        Text(clock(row.start) + " → " + clock(row.end))
+                        Spacer()
+                        Text(waveLabel(row.side,nil)).foregroundStyle(waveColor(row.side))
+                    }
+                    HStack {
+                        Text(money(row.entry) + " → " + (row.settle.map(money) ?? "—"))
+                        Spacer()
+                        Text(intervalResult(row,now:now))
+                        Text(rate(row.accuracy))
+                    }
+                }.font(.caption.monospacedDigit())
+            }
+            Text(l("缺入场") + " \(s.skipped) · " + l("缺结算") + " \(s.missing)")
+                .font(.caption).foregroundStyle(Palette.detail)
+        }
+    }
+
+    private func intervalResult(_ row: WalkState.WavePanel.Series.Call, now: Double) -> String {
+        if let hit = row.hit { return hit == 1 ? l("命中") : l("未命中") }
+        if row.actual == "tie" { return l("平局") }
+        return now >= row.end+1 ? l("缺结算") : l("待到期")
+    }
+
+    private func waveCard(_ panel: WalkState.WavePanel) -> some View {
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            let now = context.date.timeIntervalSince1970
+            let snap = panel.wave
+            let cur = panel.current
+            let fresh = market.error == nil && snap.fresh && now - min(snap.at, snap.bookAt) < 6
+                && now + 1 >= max(snap.at, snap.bookAt)
+            let indexTime = cur?.currentAt ?? 0
+            let online = cur?.fresh == true && now - indexTime < 6 && now + 1 >= indexTime
+                && now < (cur?.end ?? 0) && market.error == nil
+            let deadline = panel.sequence?.current?.end ?? cur?.end ?? 0
+            let remain = Int(ceil(min(600, max(0, deadline - now))))
+            card {
+                HStack {
+                    Text(l("币安波浪 · BTC 10 分钟")).font(.headline)
+                    Spacer()
+                    Text(online ? String(format: "%02d:%02d", remain/60, remain%60) : "--:--")
+                        .font(.headline.monospacedDigit()).foregroundStyle(Palette.amber)
+                }
+                ProgressView(value: online ? Double(600-remain)/600 : 0).tint(Palette.amber)
+                HStack {
+                    metric(l("当前指数"), value: online ? cur?.current.map(money) ?? "—" : "—")
+                    metric(l("开盘指数"), value: cur?.entry.map(money) ?? "—")
+                }
+                if let series = panel.sequence {
+                    intervalSummary(series, now: now, online: online)
+                } else {
+                    Text(l("等待信号台更新")).foregroundStyle(Palette.detail)
+                }
+                if fresh { waveIndicators(snap) }
+                else { Text(l("等待信号台更新")).font(.caption).foregroundStyle(Palette.detail) }
+                Text(l("波浪命中") + "  " + scoreLine(panel.waveReview))
+                    .font(.subheadline.monospacedDigit())
+                Text(l("同向数不代表胜率。仅供指数研究。")).font(.caption).foregroundStyle(Palette.detail)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func waveIndicators(_ snap: WalkState.WavePanel.Snapshot) -> some View {
+        if let w = snap.wave {
+            HStack {
+                let trend = w.trend == 0 ? "" : w.trend > 0 ? "↗ " : "↘ "
+                Text(trend + l("候选浪") + " " + w.stage).foregroundStyle(w.failure ? Palette.rose : Palette.blue)
+                Spacer()
+                Text(l("同向指标") + " " + String(snap.count ?? 0) + "/8")
+            }.font(.subheadline.bold())
+        }
+        Text(l("现货") + " " + (snap.price.map(money) ?? "—") + "  ·  1m   EMA 7/25   EWO")
+            .font(.caption.monospacedDigit()).foregroundStyle(Palette.detail)
+        waveChart(snap.bars)
+        disclosure(l("指标与盘口")) {
+            HStack {
+                metric("RSI 6 / 14", value: (snap.rsi6.map(money) ?? "—") + " / " + (snap.rsi14.map(money) ?? "—"))
+                metric("EWO", value: snap.ewo.map(money) ?? "—")
+            }
+            HStack {
+                metric("MACD", value: snap.macd.map(money) ?? "—")
+                metric("CVD 10m · USDT", value: snap.cvd.map(money) ?? "—")
+            }
+            HStack {
+                metric("ATR 14", value: snap.atr.map(money) ?? "—")
+                metric("Fib", value: snap.fib.map(money) ?? "—")
+            }
+            if let depth = snap.depth {
+                Text(l("前 20 档买量") + " " + rate(depth.buy)).font(.caption)
+                ProgressView(value: depth.buy).tint(Palette.mint)
+            }
+        }
+    }
+
+    private func waveChart(_ raw: [[Double?]]) -> some View {
+        let bars = raw.filter { $0.count == 9 && !$0.prefix(8).contains(nil) }
+        return Canvas { ctx, size in
+            guard let low = bars.compactMap({ $0[3] }).min(),
+                  let high = bars.compactMap({ $0[2] }).max(), high > low else { return }
+            let step = size.width / CGFloat(bars.count)
+            let maxOsc = max(0.001, bars.compactMap { $0[8].map(abs) }.max() ?? 0)
+            func y(_ v: Double) -> CGFloat { CGFloat((high-v)/(high-low)) * size.height * 0.73 }
+            var fast = Path(), slow = Path()
+            for (i,b) in bars.enumerated() {
+                let x = (CGFloat(i)+0.5)*step
+                let color = b[4]! >= b[1]! ? Palette.mint : Palette.rose
+                var wick = Path()
+                wick.move(to: CGPoint(x:x, y:y(b[2]!)))
+                wick.addLine(to: CGPoint(x:x, y:y(b[3]!)))
+                ctx.stroke(wick, with: .color(color), lineWidth: 0.8)
+                let top = y(max(b[1]!, b[4]!))
+                let height = max(1,abs(y(b[1]!)-y(b[4]!)))
+                ctx.fill(Path(CGRect(x:x-step*0.34, y:top, width:step*0.68, height:height)), with:.color(color))
+                let a = CGPoint(x:x,y:y(b[6]!)), z = CGPoint(x:x,y:y(b[7]!))
+                if i == 0 { fast.move(to:a); slow.move(to:z) }
+                else { fast.addLine(to:a); slow.addLine(to:z) }
+                if let value = b[8] {
+                    let h = CGFloat(value/maxOsc)*size.height*0.105
+                    let bar = CGRect(x:x-step*0.34, y:size.height*0.89-max(0,h), width:step*0.68, height:abs(h))
+                    ctx.fill(Path(bar), with:.color(value >= 0 ? Palette.mint : Palette.rose))
+                }
+            }
+            ctx.stroke(fast,with:.color(Palette.amber))
+            ctx.stroke(slow,with:.color(.purple))
+        }.frame(height:160).clipped()
+    }
 
     private func binanceCard(_ event: WalkState.Binance?) -> some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
