@@ -12,6 +12,7 @@ from urllib.parse import parse_qs, urlsplit
 from .okx_swaps import SwapMonitor
 from .swap_paper import Paper
 from .binance_events import BinanceEvents
+from .binance_contracts import BinanceContracts
 from .gate_api import GatePublicIndex
 from .gate_macro import GateMacro
 from . import gate_mt_shadow
@@ -116,6 +117,7 @@ FILES = {
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
     "/gate.js": ("gate.js", "text/javascript; charset=utf-8"),
     "/gate-walk-forward.js": ("gate-walk-forward.js", "text/javascript; charset=utf-8"),
+    "/binance-contracts.js": ("binance-contracts.js", "text/javascript; charset=utf-8"),
     "/chart.js": ("chart.js", "text/javascript; charset=utf-8"),
     "/chart_data.js": ("chart_data.js", "text/javascript; charset=utf-8"),
 }
@@ -145,6 +147,7 @@ def serve(path: Path, port: int):
     tape = WalletTape(gate_paper.shadow)
     gate_paper.request_refresh()
     binance = BinanceEvents(path)
+    binance_contracts = BinanceContracts(path)
     approved = path.with_suffix(".v3-approved.json")
     if approved.exists():
         from .v3_live import approved_trial, monitor_for
@@ -223,6 +226,9 @@ def serve(path: Path, port: int):
                 return
             if route == "/api/gate/mt-shadow":
                 self.send_json(gate_mt_shadow.report(mt_shadow))
+                return
+            if route == "/api/binance/contracts":
+                self.send_json(binance_contracts.state())
                 return
             if route == "/api/gate/walk-forward":
                 self.send_json(walk_state())
@@ -342,6 +348,7 @@ def serve(path: Path, port: int):
         for worker in (swaps.run, swaps.refresh):
             threading.Thread(target=worker, args=(monitor.stop,), name="okx-" + worker.__name__, daemon=True).start()
         threading.Thread(target=binance.run, args=(monitor.stop,), name="binance-index", daemon=True).start()
+        threading.Thread(target=binance_contracts.run, args=(monitor.stop,), name="binance-event-contracts", daemon=True).start()
         threading.Thread(target=refresh_macro, name="gate-macro-cache", daemon=True).start()
         for venue in SPOT_VENUES:
             threading.Thread(target=gate_paper.shadow.spot.run, args=(venue, monitor.stop),

@@ -220,6 +220,8 @@ progress::-moz-progress-bar { background: #758d9f; border-radius: 4px; }
 }
 
 .signals-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
+#binance-event { grid-column: 1 / -1; }
+#bne-price { color: var(--gold); }
 .signal-period {
   color: var(--gold); background: #f6be6310; border: 1px solid #f6be6333; padding: 5px 9px;
   border-radius: 7px; font: 600 12px var(--font); white-space: nowrap;

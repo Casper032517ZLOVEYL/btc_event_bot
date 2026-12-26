@@ -10,6 +10,7 @@
   <script src="/app.js" defer></script>
   <script src="/gate.js" defer></script>
   <script src="/gate-walk-forward.js" defer></script>
+  <script src="/binance-contracts.js" defer></script>
 </head>
 <body>
   <header class="top">
@@ -140,6 +141,33 @@
       </div>
     </div>
     <div id="signals" class="workspace-view signals-grid" data-view="signals">
+    <section class="panel validation workspace-card live-card" id="binance-event" aria-labelledby="bne-title">
+      <div class="validation-head">
+        <div>
+          <h2 id="bne-title">币安 · BTCUSDT 10 分钟事件合约</h2>
+          <p id="bne-round">等待本轮指数</p>
+        </div>
+        <span class="signal-period">10 分钟 · 指数研究</span>
+      </div>
+      <dl class="tape-values">
+        <div><dt>当前指数 · USDT</dt><dd id="bne-price">—</dd></div>
+        <div><dt>本轮入场指数</dt><dd id="bne-entry">—</dd></div>
+        <div><dt>距入场</dt><dd id="bne-gap">—</dd></div>
+        <div><dt>剩余时间</dt><dd id="bne-count">--:--</dd></div>
+      </dl>
+      <progress id="bne-progress" value="0" max="600" aria-label="币安 10 分钟轮次已过秒数"></progress>
+      <div class="tape-reference">
+        <div>
+          <strong role="status" id="bne-signal">等待指数</strong>
+          <p id="bne-reason">正在连接币安指数</p>
+        </div>
+        <div>
+          <span class="signal-period">研究支付率 80%（区间 80–85%）</span>
+          <p id="bne-model">模型 —</p>
+        </div>
+      </div>
+      <p class="validation-foot">币安事件合约当前仅 App 可用，无公开 API/盘口。此卡以 Binance BTCUSDT 指数、UTC :00/:10/:20… 边界和 10 分钟到期构建研究轮次；模型方向来自原有 10m 指数模型（未达到原 90% 验证门槛）。支付率 80% 只作保守研究假设，不是真实报价。</p>
+    </section>
     <section class="panel validation workspace-card live-card" aria-labelledby="bn-title">
       <div class="validation-head">
         <div>
@@ -235,6 +263,31 @@
         </div>
       </div>
       <p class="validation-foot">进度只统计 2026-12-24 12:25（UTC+8）冻结之后、已经结算的新轮次；100 轮/阶段是初筛观察窗，不是放行门槛。即使进度满，也必须通过每方向 ≥40 笔含费成交、95% 置信下限 ≥60%、Brier/log-loss 优于盘口等现有验收条件；未通过前不改变 Gate 模型或模拟钱包。</p>
+    </section>
+    <section class="panel validation workspace-card" id="binance-review" aria-labelledby="binance-review-heading">
+      <div class="validation-head">
+        <div>
+          <h2 id="binance-review-heading">币安事件合约 · BTCUSDT 10 分钟逐轮复盘</h2>
+          <p id="binance-review-summary" aria-live="polite">等待载入币安轮次</p>
+        </div>
+        <span class="muted">指数研究 · 无公开盘口</span>
+      </div>
+      <div class="gate-collector" id="binance-review-coverage" hidden>
+        <p id="binance-review-coverage-text"></p>
+        <p class="muted">归档回放 2026-12-13 至 12-24；12-25 的归档缺失，实时采集从 2026-12-26 开始。指数按 UTC 10 分钟边界取入场/结算，首条边界 tick（历史用分钟开盘价）代替精确到秒的官方指数；不是官方成交回报。</p>
+      </div>
+      <div class="validation-table">
+        <table aria-label="币安 10 分钟事件合约逐轮复盘">
+          <thead><tr><th scope="col">轮次</th><th scope="col">入场时间</th><th scope="col">入场指数</th><th scope="col">结算指数</th><th scope="col">模型方向</th><th scope="col">实际结果</th><th scope="col">判定</th></tr></thead>
+          <tbody id="binance-review-rows"></tbody>
+        </table>
+      </div>
+      <div class="gate-review-pager">
+        <button type="button" class="outline-btn" id="binance-review-prev" disabled>上一页</button>
+        <span id="binance-review-page" class="muted">1 / 1 页</span>
+        <button type="button" class="outline-btn" id="binance-review-next" disabled>下一页</button>
+      </div>
+      <p class="validation-foot">币安事件合约目前仅 App 可用，无公开 API/盘口。本表用 Binance BTCUSDT 指数按 UTC :00/:10/:20… 边界模拟 10 分钟涨跌，方向来自原有 10m 指数模型；不包含盘口概率、真实成交或真实支付率。模型历史全轮命中率约 51%，远低于原 90% 验证门槛；仅用于研究，不构成交易提示。</p>
     </section>
     <section class="panel validation" aria-labelledby="validation-heading">
       <div class="validation-head">
