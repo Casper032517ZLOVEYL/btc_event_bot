@@ -97,7 +97,8 @@
   const reasons = {
     stale: "缺有效快照", news: "重要新闻冷静期", news_unknown: "新闻源未同步",
     us_open: "美股开盘避让时段", cooldown: "连续失误冷却中", invalid: "波浪结构失效",
-    structure: "等待调整浪", volatility: "波幅超出范围", mixed: "方向或 RSI 未确认", boundary: "缺开盘指数"
+    structure: "等待调整浪", location: "未到区间极值", volatility: "波幅超出范围",
+    mixed: "方向或 RSI 未确认", boundary: "缺开盘指数"
   };
   const number = (x, n=2) => x == null ? "—" : x.toFixed(n);
   const price = x => x == null ? "—" : usd.format(x);
@@ -233,7 +234,8 @@
       el.textContent = text;
       return el;
     }));
-    put("zone","失效参考 "+price(w?.invalid)+(w?.targets.length ? "　五浪投射 "+w.targets.map(price).join(" – ") : ""));
+    put("zone","失效参考 "+price(w?.invalid)+(w?.targets.length ? "　五浪投射 "+w.targets.map(price).join(" – ") : "")
+      + (f?.loc == null ? "" : "　区间位置 "+pct(f.loc)));
     const side=locked || (live ? direction(seq?.preview) : 0);
     put("signal",side ? directionLabel(side)+(side>0 ? " CALL" : " PUT") : "等待有效行情",side);
     get("bne-conflict").hidden=!(bias && locked && bias!==locked);
@@ -249,7 +251,7 @@
     display("bne-explain",detail || "等待同步");
     const stats = seq;
     const ev = stats?.samples >= 40 ? "历史期望 "+pct(stats.accuracy*1.8-1) : "模拟样本不足 40 笔，暂不估算期望";
-    put("policy","研究规则 · 假设净支付 80% · 保本命中率 55.56% · "+ev);
+    put("policy","研究规则 · 只在近 30 分钟区间底部 20% 做多、顶部 20% 做空 · 假设净支付 80% · 保本命中率 55.56% · "+ev);
     flow(f);
     entryIndex = live ? cur.entry : null;
     bars = f?.bars || [];

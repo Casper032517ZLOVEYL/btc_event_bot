@@ -137,7 +137,7 @@ struct WalkState: Decodable {
             }
             let at, bookAt: Double
             let fresh: Bool
-            let price, ewo, rsi6, rsi14, macd, cvd, atr, fib: Double?
+            let price, ewo, rsi6, rsi14, macd, cvd, atr, fib, loc: Double?
             let wave: Stage?
             let depth: Depth?
             let side, reason: String?

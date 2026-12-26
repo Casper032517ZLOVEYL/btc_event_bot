@@ -13,6 +13,8 @@ STREAM = "wss://data-stream.binance.vision/stream?streams=" "btcusdt@kline_1m/bt
 HISTORY = "https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1m&limit=1000"
 NY = ZoneInfo("America/New_York")
 MAX_AGE = 6
+LOW_ZONE = 0.20
+HIGH_ZONE = 0.80
 
 
 def candle(t, o, h, l, c, volume, quote, active):
@@ -186,6 +188,10 @@ def indicators(rows):
         a, b, c = [v for t, v in points[-3:]]
         if a != b:
             fib = abs((c - b) / (b - a))
+    recent = rows[-30:]
+    low30 = min(r[3] for r in recent)
+    high30 = max(r[2] for r in recent)
+    loc = (xs[-1] - low30) / (high30 - low30) if high30 > low30 else 0.5
     return dict(
         wave=wave,
         ema=ema(xs, 7)[-1] - ema(xs, 25)[-1],
@@ -197,6 +203,7 @@ def indicators(rows):
         atr=atr,
         expansion=atr / baseline if baseline else None,
         fib=fib,
+        loc=loc,
         bar=xs[-1] - rows[-1][1],
         asof=rows[-1][0] + 60,
     )
@@ -227,6 +234,10 @@ def decide(f, depth, now, macro, streak):
     w = f["wave"]
     # Study the developing correction, not a forecast of the next impulse.
     d = -w["trend"] if w["stage"] in ("2", "4", "A", "C") else 0
+    loc = f.get("loc")
+    at_low = loc is not None and loc <= LOW_ZONE
+    at_high = loc is not None and loc >= HIGH_ZONE
+    wave_at_extreme = (d > 0 and at_low) or (d < 0 and at_high)
     votes = [
         d,
         sign(f["ema"]),
@@ -246,12 +257,16 @@ def decide(f, depth, now, macro, streak):
             reason = "invalid"
         elif not d:
             reason = "structure"
+        elif not wave_at_extreme:
+            reason = "location"
         elif not f["expansion"] or not 0.6 <= f["expansion"] <= 2:
             reason = "volatility"
         elif votes[3] != d or votes.count(d) < 6:
             reason = "mixed"
+    raw_bias = sign(sum(votes))
+    bias = raw_bias if ((raw_bias > 0 and at_low) or (raw_bias < 0 and at_high)) else 0
     return dict(
-        bias=sign(sum(votes)),
+        bias=bias,
         votes=votes,
         count=count,
         reason=reason,

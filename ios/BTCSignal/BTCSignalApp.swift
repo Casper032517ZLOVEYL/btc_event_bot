@@ -345,7 +345,7 @@ struct DashboardView: View {
         if side == "up" { return "▲ " + l("看涨") }
         if side == "down" { return "▼ " + l("看跌") }
         let labels = ["mixed":"方向分歧", "invalid":"结构失效", "structure":"等待调整浪",
-                      "volatility":"波动异常", "news":"新闻避让", "news_unknown":"新闻源未同步",
+                      "location":"未到区间极值", "volatility":"波动异常", "news":"新闻避让", "news_unknown":"新闻源未同步",
                       "us_open":"美股开盘避让", "cooldown":"连续失误冷却", "stale":"缺有效快照",
                       "boundary":"缺开盘指数"]
         guard let key = labels[reason ?? ""] else { return l("观望") }
@@ -437,6 +437,8 @@ struct DashboardView: View {
                 else { Text(l("等待信号台更新")).font(.caption).foregroundStyle(Palette.detail) }
                 Text(l("波浪命中") + "  " + scoreLine(panel.waveReview))
                     .font(.subheadline.monospacedDigit())
+                Text(l("只在近 30 分钟区间底部 20% 做多、顶部 20% 做空；未到极值不发布。"))
+                    .font(.caption).foregroundStyle(Palette.detail)
                 Text(l("同向数不代表胜率。仅供指数研究。")).font(.caption).foregroundStyle(Palette.detail)
             }
         }
@@ -465,6 +467,7 @@ struct DashboardView: View {
                 metric("CVD 10m · USDT", value: snap.cvd.map(money) ?? "—")
             }
             HStack {
+                metric(l("区间位置"), value: snap.loc.map { String(format: "%.1f%%", $0 * 100) } ?? "—")
                 metric("ATR 14", value: snap.atr.map(money) ?? "—")
                 metric("Fib", value: snap.fib.map(money) ?? "—")
             }

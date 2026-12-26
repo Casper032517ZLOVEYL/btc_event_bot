@@ -90,12 +90,16 @@ class WaveTests(unittest.TestCase):
             cvd=-50,
             bar=-10,
             expansion=1,
+            loc=0.9,
         )
         depth = dict(buy=0.3)
         self.assertEqual(wave.decide(f, depth, S, context(S), 0)["side"], "down")
         self.assertEqual(wave.decide(dict(f, rsi6=70), depth, S, context(S), 0)["reason"], "mixed")
         self.assertEqual(wave.decide(f, depth, S, {}, 0)["reason"], "news_unknown")
         self.assertEqual(wave.decide(f, depth, S, context(S), 3)["reason"], "cooldown")
+        self.assertEqual(wave.decide(dict(f, loc=0.5), depth, S, context(S), 0)["reason"], "location")
+        self.assertIsNone(wave.decide(dict(f, loc=0.5), depth, S, context(S), 0)["side"])
+        self.assertEqual(wave.decide(dict(f, loc=0.5), depth, S, context(S), 0)["bias"], 0)
         macro = context(S)
         macro["events"] = [dict(eligible=True, published_at=S - 10, first_seen_at=S + 1)]
         self.assertIsNone(wave.caution(S, macro))

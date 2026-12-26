@@ -25,6 +25,7 @@ class IntervalTests(TestCase):
             bias=bias,
             side=None,
             count=5,
+            loc=0.1 if bias > 0 else 0.9 if bias < 0 else 0.5,
             wave={"stage": "2"},
         )
         with patch.object(self.c.spot, "snapshot", return_value=f):
@@ -77,6 +78,10 @@ class IntervalTests(TestCase):
         self.assertLess(r["captured"], S)
 
     def test_tiebreaks_and_missing_data(self):
-        self.assertEqual(bi.forecast({"bias": 0}, "up", 90, 100), ("up", "index"))
-        self.assertEqual(bi.forecast({}, None, 90, 100), ("down", "momentum"))
+        self.assertEqual(bi.forecast({"bias": 0, "loc": 0.1}, "up", 90, 100), ("up", "index"))
+        self.assertEqual(bi.forecast({"loc": 0.9}, None, 90, 100), ("down", "momentum"))
+        self.assertEqual(bi.forecast({}, None, 90, 100), (None, None))
         self.assertEqual(bi.forecast({}, None, 90, None), (None, None))
+        self.assertEqual(bi.forecast({"bias": 1, "loc": 0.5}, "up", 90, 100), (None, None))
+        self.assertEqual(bi.forecast({"bias": 1, "loc": 0.1}, "up", 90, 100), ("up", "votes"))
+        self.assertEqual(bi.forecast({"bias": -1, "loc": 0.9}, None, 90, 100), ("down", "votes"))

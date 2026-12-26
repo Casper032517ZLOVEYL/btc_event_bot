@@ -1,6 +1,7 @@
 """Independent forward-only BTC index forecasts. No wallet or orders."""
 
 from .signals import accuracy
+from .binance_wave import HIGH_ZONE, LOW_ZONE
 
 DURATION = 600
 OFFSETS = (0, 210, 420)
@@ -37,15 +38,28 @@ def next_slot(at):
 def forecast(snapshot, model_side, price, reference):
     # Qualified wave first. Weak directional calls remain visibly flagged.
     f = snapshot or {}
+    loc = f.get("loc")
+    if loc is None:
+        return None, None
+
+    def at_extreme(side):
+        return (side == "up" and loc <= LOW_ZONE) or (side == "down" and loc >= HIGH_ZONE)
+
     bias = f.get("bias")
     if f.get("side"):
-        return f["side"], "wave"
+        if at_extreme(f["side"]):
+            return f["side"], "wave"
     if bias:
-        return ("up" if bias > 0 else "down"), "votes"
+        side = "up" if bias > 0 else "down"
+        if at_extreme(side):
+            return side, "votes"
     if model_side:
-        return model_side, "index"
+        if at_extreme(model_side):
+            return model_side, "index"
     if reference and price != reference:
-        return ("up" if price > reference else "down"), "momentum"
+        side = "up" if price > reference else "down"
+        if at_extreme(side):
+            return side, "momentum"
     return None, None
 
 
