@@ -38,7 +38,7 @@ python3 -m btc_event_bot dashboard
 
 ## iPhone 信号台
 
-在 Xcode 打开 [BTCSignal.xcodeproj](ios/BTCSignal.xcodeproj)，选择 `BTCSignal` 和 iPhone。真机运行需在 Signing & Capabilities 选择开发团队。设备版本当前为 **2.0（build 11）**。
+在 Xcode 打开 [BTCSignal.xcodeproj](ios/BTCSignal.xcodeproj)，选择 `BTCSignal` 和 iPhone。真机运行需在 Signing & Capabilities 选择开发团队。设备版本当前为 **2.1（build 12）**。
 
 Mac 运行信号台后，在工作区根目录启动手机接口：
 
@@ -90,6 +90,10 @@ xcodebuild -project ios/BTCSignal.xcodeproj -scheme BTCSignal -configuration Rel
   -destination 'platform=iOS,id=00008150-001C54593A38C01C' \
   -derivedDataPath /tmp/btcsignal-device -allowProvisioningUpdates build
 ```
+
+## 现货图表技术指标
+
+Web「币安现货」与 iPhone 波浪卡片的现货图都支持一键切换技术指标：**EMA 7 / EMA 25 / EMA 99**、**布林带 BOLL(20,2)**、**KDJ(9,3,3) 副图**。默认显示三条 EMA 与 KDJ 副图，BOLL 默认关闭；点击图表上方各指标 chip 可分别开关，关闭 KDJ 后画布会自动收起副图。Web 端保留成交量与 EWO 5/35 附图，并在图例中显示当前所选 K 线的 EMA、BOLL 上中下轨与 K/D/J 数值；iPhone 端同样使用服务器返回的 120 根已收盘 K 线计算，EMA99 有足够预热数据。手机版本为 **2.1（build 12）**。
 
 ## 币安 BTCUSDT 10 分钟事件合约
 

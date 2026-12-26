@@ -104,8 +104,15 @@
             <div id="bne-tabs"><button aria-pressed="true">1m</button><button aria-pressed="false">3m</button><button aria-pressed="false">5m</button><button aria-pressed="false">15m</button><button id="bne-reset">最新 ↻</button></div>
           </div>
           <div id="bne-legend"></div>
-          <canvas id="bne-chart" aria-label="BTC 现货 K 线、成交量、EMA 7/25 与 EWO 5/35"></canvas>
-          <div class="pulse-line"><span><i>EMA 7</i>　<em>EMA 25</em>　VOL　EWO (5,35)</span><small>滚轮缩放 · 拖动平移</small></div>
+          <div id="bne-indicators" class="indicator-bar" role="group" aria-label="技术指标切换">
+            <button type="button" data-indicator="ema7" aria-pressed="true"><i></i>EMA 7</button>
+            <button type="button" data-indicator="ema25" aria-pressed="true"><i></i>EMA 25</button>
+            <button type="button" data-indicator="ema99" aria-pressed="true"><i></i>EMA 99</button>
+            <button type="button" data-indicator="boll" aria-pressed="false"><i></i>BOLL 20,2</button>
+            <button type="button" data-indicator="kdj" aria-pressed="true"><i></i>KDJ 副图</button>
+          </div>
+          <canvas id="bne-chart" aria-label="BTC 现货 K 线、成交量、EMA 7/25/99、布林带、EWO 与 KDJ 副图"></canvas>
+          <div class="pulse-line"><span id="bne-indicator-legend">EMA 7 · EMA 25 · EMA 99 · KDJ (9,3,3)　VOL　EWO (5,35)</span><small>滚轮缩放 · 拖动平移</small></div>
         </article>
         <article class="pulse-flow">
           <div class="pulse-line"><h3>技术指标与订单流</h3><small>已收盘 1m · 实时深度</small></div>

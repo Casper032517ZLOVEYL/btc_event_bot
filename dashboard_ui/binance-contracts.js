@@ -341,6 +341,47 @@
   const canvas = get("bne-chart");
   const ctx = canvas.getContext("2d");
   let entryIndex=null, bars=[], minutes=1, count=88, offset=0, cursor=null, drag=null, stride=7;
+  const indicatorState={ema7:true, ema25:true, ema99:true, boll:false, kdj:true};
+  const indicatorButtons=[...document.querySelectorAll("#bne-indicators [data-indicator]")];
+  function syncIndicatorButtons(){
+    indicatorButtons.forEach(button=>button.setAttribute("aria-pressed",String(Boolean(indicatorState[button.dataset.indicator]))));
+  }
+  indicatorButtons.forEach(button=>button.addEventListener("click",()=>{
+    const key=button.dataset.indicator;
+    indicatorState[key]=!indicatorState[key];
+    syncIndicatorButtons();
+    draw();
+  }));
+  syncIndicatorButtons();
+
+  function emaValues(values, period) {
+    if (!values.length) return [];
+    const out=[values[0]], k=2/(period+1);
+    for (let i=1;i<values.length;i++) out.push(out[i-1]+k*(values[i]-out[i-1]));
+    return out;
+  }
+  function bollingerValues(values, period=20, mult=2) {
+    return values.map((_,i)=>{
+      if (i<period-1) return {mid:null,up:null,low:null};
+      let sum=0, sq=0;
+      for (let q=i-period+1;q<=i;q++){sum+=values[q]; sq+=values[q]*values[q];}
+      const mid=sum/period, variance=Math.max(0,sq/period-mid*mid), sd=Math.sqrt(variance);
+      return {mid,up:mid+mult*sd,low:mid-mult*sd};
+    });
+  }
+  function kdjValues(highs, lows, closes, period=9) {
+    const k=[], d=[], j=[]; let pk=50, pd=50;
+    for (let i=0;i<closes.length;i++) {
+      if (i<period-1){k.push(null); d.push(null); j.push(null); continue;}
+      let hi=-Infinity, lo=Infinity;
+      for (let q=i-period+1;q<=i;q++){hi=Math.max(hi,highs[q]); lo=Math.min(lo,lows[q]);}
+      const rsv=hi>lo ? (closes[i]-lo)/(hi-lo)*100 : 50;
+      pk=(2*pk+rsv)/3; pd=(2*pd+pk)/3;
+      k.push(pk); d.push(pd); j.push(3*pk-2*pd);
+    }
+    return {k,d,j};
+  }
+
   function draw() {
     const width = canvas.clientWidth, height = canvas.clientHeight;
     if (!width || !height) return;
@@ -350,6 +391,7 @@
     ctx.scale(scale,scale);
     ctx.font = "11px monospace";
     const muted="#899ab0", grid="#1b2636", green="#20d79a", red="#fb566d", gold="#ffc943";
+    const cyan="#50dfec", violet="#b196ff", blue="#74b9ff", pink="#ff9c93";
     function label(x,y,text,color=muted) { ctx.fillStyle=color; ctx.fillText(text,x,y); }
     function line(x,y,x1,y1,color=grid) {
       ctx.strokeStyle=color;
@@ -360,28 +402,42 @@
       label(18,35,"暂无实时快照");
       return;
     }
-    const W=width-76,H=height*.69;
+    const showKdj=indicatorState.kdj;
+    const mainH=height*(showKdj ? 0.53 : 0.69);
+    const volHeight=height*(showKdj ? 0.08 : 0.14);
+    const ewoBase=height*(showKdj ? 0.71 : 0.85);
+    const ewoHeight=height*(showKdj ? 0.07 : 0.08);
+    const kdjTop=height*0.77, kdjBottom=height*0.955;
+    const W=width-76;
     const n=Math.min(bars.length,Math.max(12,Math.round(count*Math.min(1,W/580))));
     offset=Math.min(Math.max(0,offset),bars.length-n);
-    const visible=bars.slice(bars.length-offset-n,bars.length-offset);
-    const hi=Math.max(...visible.map(b=>Math.max(b[2],b[6],b[7])));
-    const lo=Math.min(...visible.map(b=>Math.min(b[3],b[6],b[7])));
+    const startIndex=bars.length-offset-n;
+    const visible=bars.slice(startIndex,bars.length-offset);
+    const closes=bars.map(b=>b[4]);
+    const ema7=emaValues(closes,7), ema25=emaValues(closes,25), ema99=emaValues(closes,99);
+    const boll=bollingerValues(closes,20,2);
+    const kdj=kdjValues(bars.map(b=>b[2]),bars.map(b=>b[3]),closes,9);
+    const range=[];
+    visible.forEach(b=>range.push(b[2],b[3],b[4]));
+    if (indicatorState.ema7) range.push(...ema7.slice(startIndex,startIndex+n));
+    if (indicatorState.ema25) range.push(...ema25.slice(startIndex,startIndex+n));
+    if (indicatorState.ema99) range.push(...ema99.slice(startIndex,startIndex+n));
+    if (indicatorState.boll) boll.slice(startIndex,startIndex+n).forEach(v=>{if(v.up!=null) range.push(v.up,v.low,v.mid);});
+    const hi=Math.max(...range), lo=Math.min(...range);
     const vol=Math.max(.001,...visible.map(b=>b[5]));
-    const osc=Math.max(.001,...visible.map(b=>Math.abs(b[8])));
-    const base=height*.85;
+    const osc=Math.max(.001,...visible.map(b=>Math.abs(b[8]||0)));
     stride=(W-8)/n;
     const x=i=>6+stride*(i+.5);
-    const y=v=>14+(hi-v)*(H-32)/Math.max(.001,hi-lo);
+    const y=v=>14+(hi-v)*(mainH-32)/Math.max(.001,hi-lo);
     const barWidth=Math.max(1,stride*.72);
     for (let i=0;i<5;i++) {
       const v=lo+(hi-lo)*i/4;
       line(0,y(v),W,y(v));
       label(W+5,y(v)+4,price(v));
     }
-    line(0,H+3,width,H+3);
-    line(0,base,W,base);
-    label(8,H+18,"EWO (5,35)");
-    label(W+5,base+4,"0");
+    line(0,mainH+2,width,mainH+2);
+    label(8,mainH+volHeight+11,"VOL",muted);
+    label(8,ewoBase-5,"EWO (5,35)",muted);
     visible.forEach((b,i)=>{
       const px=x(i), color=b[4]>=b[1] ? green : red;
       if (i%Math.ceil(n/Math.max(2,Math.floor(W/94)))===0) {
@@ -392,19 +448,40 @@
       ctx.fillStyle=color;
       ctx.fillRect(px-barWidth/2,y(Math.max(b[1],b[4])),barWidth,Math.max(1,Math.abs(y(b[1])-y(b[4]))));
       ctx.fillStyle=color+"42";
-      ctx.fillRect(px-barWidth/2,H,barWidth,-height*.14*b[5]/vol);
+      ctx.fillRect(px-barWidth/2,mainH+2,barWidth,-volHeight*b[5]/vol);
       if (b[8] != null) {
         ctx.fillStyle=(b[8]>=0 ? green : red)+"b8";
-        ctx.fillRect(px-barWidth/2,base,barWidth,-height*.08*b[8]/osc);
+        ctx.fillRect(px-barWidth/2,ewoBase,barWidth,-ewoHeight*b[8]/osc);
       }
     });
-    [6,7].forEach(k=>{
-      ctx.strokeStyle=k===6 ? gold : "#b196ff";
-      ctx.lineWidth=1.5;
-      ctx.beginPath();
-      visible.forEach((b,i)=>ctx.lineTo(x(i),y(b[k])));
-      ctx.stroke();
-    });
+    function strokeSeries(series, color, mapper, dash=[]) {
+      ctx.save(); ctx.strokeStyle=color; ctx.lineWidth=1.45; ctx.setLineDash(dash); ctx.beginPath();
+      let started=false;
+      for (let i=0;i<n;i++) {
+        const value=series[startIndex+i];
+        if (value==null || !Number.isFinite(value)) { started=false; continue; }
+        const px=x(i), py=mapper(value);
+        if (!started) { ctx.moveTo(px,py); started=true; } else ctx.lineTo(px,py);
+      }
+      ctx.stroke(); ctx.restore();
+    }
+    if (indicatorState.ema7) strokeSeries(ema7,gold,y);
+    if (indicatorState.ema25) strokeSeries(ema25,violet,y);
+    if (indicatorState.ema99) strokeSeries(ema99,cyan,y);
+    if (indicatorState.boll) {
+      strokeSeries(boll.map(v=>v.up),blue,y,[4,3]);
+      strokeSeries(boll.map(v=>v.low),blue,y,[4,3]);
+      strokeSeries(boll.map(v=>v.mid),blue,v=>y(v),[]);
+    }
+    if (showKdj) {
+      const ky=v=>kdjTop+(100-Math.max(-20,Math.min(120,v)))*(kdjBottom-kdjTop)/120;
+      line(0,kdjTop,W,kdjTop,grid);
+      [20,50,80].forEach(v=>{ line(0,ky(v),W,ky(v),v===50?"#26364a":grid); label(W+4,ky(v)+4,String(v),muted); });
+      label(8,kdjTop+12,"KDJ (9,3,3)",pink);
+      strokeSeries(kdj.k,gold,ky);
+      strokeSeries(kdj.d,violet,ky);
+      strokeSeries(kdj.j,pink,ky);
+    }
     ctx.lineWidth=1;
     const last=visible.at(-1), color=last[4]>=last[1] ? green : red;
     ctx.setLineDash([4,4]);
@@ -419,14 +496,28 @@
     ctx.fillStyle=color;
     ctx.fillRect(W,y(last[4])-9,75,18);
     label(W+5,y(last[4])+4,price(last[4]),"#07101a");
-    let b=last;
+    let b=last, index=n-1;
     if (cursor) {
-      const index=Math.max(0,Math.min(n-1,Math.floor((cursor.x-6)/stride)));
+      index=Math.max(0,Math.min(n-1,Math.floor((cursor.x-6)/stride)));
       b=visible[index];
       line(x(index),0,x(index),height-18,muted);
       line(0,cursor.y,W,cursor.y,muted);
     }
-    put("legend",local(b[0]).slice(0,5)+"　O "+price(b[1])+"　H "+price(b[2])+"　L "+price(b[3])+"　C "+price(b[4])+"　VOL "+number(b[5])+"　EWO "+number(b[8]));
+    const at=startIndex+index;
+    const legendParts=[];
+    if (indicatorState.ema7) legendParts.push("EMA7 "+number(ema7[at]));
+    if (indicatorState.ema25) legendParts.push("EMA25 "+number(ema25[at]));
+    if (indicatorState.ema99) legendParts.push("EMA99 "+number(ema99[at]));
+    if (indicatorState.boll && boll[at]?.mid != null) legendParts.push("BOLL "+number(boll[at].up)+"/"+number(boll[at].mid)+"/"+number(boll[at].low));
+    if (showKdj) legendParts.push("K "+number(kdj.k[at],1)+" D "+number(kdj.d[at],1)+" J "+number(kdj.j[at],1));
+    put("legend",local(b[0]).slice(0,5)+"　O "+price(b[1])+"　H "+price(b[2])+"　L "+price(b[3])+"　C "+price(b[4])+"　VOL "+number(b[5])+"　EWO "+number(b[8])+"　"+legendParts.join(" "));
+    const active=[];
+    if (indicatorState.ema7) active.push("EMA 7");
+    if (indicatorState.ema25) active.push("EMA 25");
+    if (indicatorState.ema99) active.push("EMA 99");
+    if (indicatorState.boll) active.push("BOLL (20,2)");
+    if (showKdj) active.push("KDJ (9,3,3)");
+    put("indicator-legend",active.join(" · ")+"　VOL　EWO (5,35)");
   }
   canvas.addEventListener("wheel", e=>{
     e.preventDefault();

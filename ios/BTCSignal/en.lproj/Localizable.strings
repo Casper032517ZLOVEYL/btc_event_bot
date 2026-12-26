@@ -313,3 +313,4 @@
 "未达入场条件" = "Entry conditions not met";
 "今日入场 / 上限" = "Today's entries / cap";
 "只在近 30 分钟最高/最低 10% 极值区入场；每日最多 25 次，不足不补单。" = "Entries only in the top/bottom 10% tail of the 30-minute range; at most 25 per day, with no forced fill.";
+"KDJ 副图" = "KDJ panel";

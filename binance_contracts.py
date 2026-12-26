@@ -457,7 +457,7 @@ class BinanceContracts:
             current["fresh"] = not error and -1 <= now - tick[0] < FRESH and now < current["end"]
         stats = review["wave"]
         wave = self.spot.snapshot(now, self.macro(), 3 if stats["until"] > now else 0,
-                                  minutes, limit=55 if compact else 180)
+                                  minutes, limit=120 if compact else 180)
         if current and current.get("fresh"):
             if notice and notice[2] and wave.get("fresh"):
                 side, method = intervals.eligible(wave, self._side(baseline), tick[1], ref,

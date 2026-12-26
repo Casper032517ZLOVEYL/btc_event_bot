@@ -163,6 +163,11 @@ struct DashboardView: View {
     @State private var token = PairingToken.load()
     @State private var settings = false
     @State private var selectedTab = Tab.signals
+    @State private var chartEma7 = true
+    @State private var chartEma25 = true
+    @State private var chartEma99 = true
+    @State private var chartBoll = false
+    @State private var chartKdj = true
     @StateObject private var market = MarketData()
     @StateObject private var reminders = PredictionNotifier()
     @AppStorage("predictionReminders") private var remindersEnabled = true
@@ -668,9 +673,19 @@ struct DashboardView: View {
                 Text(l(bias > 0 ? "看涨" : bias < 0 ? "看跌" : "多空持平") + " " + String(snap.count ?? 0) + "/8")
             }.font(.subheadline.bold())
         }
-        Text(l("现货") + " " + (snap.price.map(money) ?? "—") + "  ·  1m   EMA 7/25   EWO")
+        Text(l("现货") + " " + (snap.price.map(money) ?? "—") + "  ·  1m   EMA / BOLL / KDJ")
             .font(.caption.monospacedDigit()).foregroundStyle(Palette.detail)
-        waveChart(snap.bars)
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 5) {
+                indicatorChip("EMA7", isOn: $chartEma7, color: Palette.amber)
+                indicatorChip("EMA25", isOn: $chartEma25, color: .purple)
+                indicatorChip("EMA99", isOn: $chartEma99, color: Palette.blue)
+                indicatorChip("BOLL", isOn: $chartBoll, color: Palette.blue)
+                indicatorChip("KDJ", isOn: $chartKdj, color: Palette.rose)
+            }
+        }
+        waveChart(snap.bars, ema7: chartEma7, ema25: chartEma25, ema99: chartEma99,
+                  boll: chartBoll, showKdj: chartKdj)
         disclosure(l("指标与盘口")) {
             HStack {
                 metric("RSI 6 / 14", value: (snap.rsi6.map(money) ?? "—") + " / " + (snap.rsi14.map(money) ?? "—"))
@@ -692,37 +707,159 @@ struct DashboardView: View {
         }
     }
 
-    private func waveChart(_ raw: [[Double?]]) -> some View {
+    private func indicatorChip(_ title: String, isOn: Binding<Bool>, color: Color) -> some View {
+        let on = isOn.wrappedValue
+        return Button {
+            isOn.wrappedValue.toggle()
+        } label: {
+            HStack(spacing: 5) {
+                Circle().fill(color).frame(width: 6, height: 6)
+                Text(title).font(.caption2.bold().monospacedDigit())
+            }
+            .padding(.horizontal, 7).padding(.vertical, 5)
+            .foregroundStyle(on ? Color.primary : Palette.detail)
+            .background(on ? color.opacity(0.13) : Color.clear, in: Capsule())
+            .overlay(Capsule().strokeBorder(on ? color.opacity(0.55) : Palette.border.opacity(0.55), lineWidth: 0.7))
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? .isSelected : [])
+        .accessibilityLabel(title + (on ? " on" : " off"))
+    }
+
+    private func emaSeries(_ values: [Double], _ period: Int) -> [Double] {
+        guard let first = values.first else { return [] }
+        var out = [first]
+        let k = 2.0 / Double(period + 1)
+        for value in values.dropFirst() {
+            out.append(out[out.count - 1] + k * (value - out[out.count - 1]))
+        }
+        return out
+    }
+
+    private func bollingerSeries(_ values: [Double], period: Int = 20, mult: Double = 2) -> [[Double?]] {
+        var out = Array(repeating: [Double?](repeating: nil, count: 3), count: values.count)
+        guard values.count >= period else { return out }
+        for i in (period - 1)..<values.count {
+            let window = values[(i - period + 1)...i]
+            let mean = window.reduce(0, +) / Double(period)
+            let variance = window.reduce(0) { $0 + ($1 - mean) * ($1 - mean) } / Double(period)
+            let sd = variance.squareRoot()
+            out[i] = [mean, mean + mult * sd, mean - mult * sd]
+        }
+        return out
+    }
+
+    private func kdjSeries(_ highs: [Double], _ lows: [Double], _ closes: [Double], period: Int = 9) -> (k: [Double?], d: [Double?], j: [Double?]) {
+        var k = [Double?](repeating: nil, count: closes.count)
+        var d = [Double?](repeating: nil, count: closes.count)
+        var j = [Double?](repeating: nil, count: closes.count)
+        var pk = 50.0, pd = 50.0
+        guard closes.count >= period else { return (k, d, j) }
+        for i in (period - 1)..<closes.count {
+            let hi = (i - period + 1...i).map { highs[$0] }.max() ?? highs[i]
+            let lo = (i - period + 1...i).map { lows[$0] }.min() ?? lows[i]
+            let rsv = hi > lo ? (closes[i] - lo) / (hi - lo) * 100 : 50
+            pk = (2 * pk + rsv) / 3
+            pd = (2 * pd + pk) / 3
+            k[i] = pk
+            d[i] = pd
+            j[i] = 3 * pk - 2 * pd
+        }
+        return (k, d, j)
+    }
+
+    private func waveChart(_ raw: [[Double?]], ema7: Bool, ema25: Bool, ema99: Bool,
+                           boll: Bool, showKdj: Bool) -> some View {
         let bars = raw.filter { $0.count == 9 && !$0.prefix(8).contains(nil) }
         return Canvas { ctx, size in
-            guard let low = bars.compactMap({ $0[3] }).min(),
-                  let high = bars.compactMap({ $0[2] }).max(), high > low else { return }
-            let step = size.width / CGFloat(bars.count)
-            let maxOsc = max(0.001, bars.compactMap { $0[8].map(abs) }.max() ?? 0)
-            func y(_ v: Double) -> CGFloat { CGFloat((high-v)/(high-low)) * size.height * 0.73 }
-            var fast = Path(), slow = Path()
-            for (i,b) in bars.enumerated() {
-                let x = (CGFloat(i)+0.5)*step
-                let color = b[4]! >= b[1]! ? Palette.mint : Palette.rose
-                var wick = Path()
-                wick.move(to: CGPoint(x:x, y:y(b[2]!)))
-                wick.addLine(to: CGPoint(x:x, y:y(b[3]!)))
-                ctx.stroke(wick, with: .color(color), lineWidth: 0.8)
-                let top = y(max(b[1]!, b[4]!))
-                let height = max(1,abs(y(b[1]!)-y(b[4]!)))
-                ctx.fill(Path(CGRect(x:x-step*0.34, y:top, width:step*0.68, height:height)), with:.color(color))
-                let a = CGPoint(x:x,y:y(b[6]!)), z = CGPoint(x:x,y:y(b[7]!))
-                if i == 0 { fast.move(to:a); slow.move(to:z) }
-                else { fast.addLine(to:a); slow.addLine(to:z) }
-                if let value = b[8] {
-                    let h = CGFloat(value/maxOsc)*size.height*0.105
-                    let bar = CGRect(x:x-step*0.34, y:size.height*0.89-max(0,h), width:step*0.68, height:abs(h))
-                    ctx.fill(Path(bar), with:.color(value >= 0 ? Palette.mint : Palette.rose))
+            guard bars.count > 2 else { return }
+            let closes = bars.map { $0[4]! }
+            let highs = bars.map { $0[2]! }
+            let lows = bars.map { $0[3]! }
+            let visible = Array(bars.suffix(min(84, bars.count)))
+            let n = visible.count
+            let offset = bars.count - n
+            let e7 = emaSeries(closes, 7)
+            let e25 = emaSeries(closes, 25)
+            let e99 = emaSeries(closes, 99)
+            let bands = bollingerSeries(closes)
+            let kdj = kdjSeries(highs, lows, closes)
+            let mainH = size.height * (showKdj ? 0.57 : 0.78)
+            let ewoBase = size.height * (showKdj ? 0.72 : 0.92)
+            let ewoHeight = size.height * (showKdj ? 0.065 : 0.09)
+            let kdjTop = size.height * 0.77
+            let kdjBottom = size.height * 0.955
+            var values = visible.flatMap { [$0[2]!, $0[3]!, $0[4]!] }
+            if ema7 { values += Array(e7.suffix(n)) }
+            if ema25 { values += Array(e25.suffix(n)) }
+            if ema99 { values += Array(e99.suffix(n)) }
+            if boll {
+                for row in bands.suffix(n) {
+                    if let upper = row[1], let lower = row[2] { values += [upper, lower] }
                 }
             }
-            ctx.stroke(fast,with:.color(Palette.amber))
-            ctx.stroke(slow,with:.color(.purple))
-        }.frame(height:160).clipped()
+            guard let high = values.max(), let low = values.min(), high > low else { return }
+            let step = size.width / CGFloat(n)
+            func py(_ value: Double) -> CGFloat {
+                CGFloat((high - value) / (high - low)) * (mainH - 18) + 8
+            }
+            func strokeSeries(_ series: [Double?], color: Color, map: (Double) -> CGFloat,
+                              dash: [CGFloat] = []) {
+                var path = Path()
+                var started = false
+                for (i, value) in series.enumerated() {
+                    guard let value else { started = false; continue }
+                    let point = CGPoint(x: (CGFloat(i) + 0.5) * step, y: map(value))
+                    if started { path.addLine(to: point) } else { path.move(to: point); started = true }
+                }
+                ctx.stroke(path, with: .color(color), style: StrokeStyle(lineWidth: 1.3, dash: dash))
+            }
+            func horizontal(_ y: CGFloat, _ color: Color) {
+                var path = Path()
+                path.move(to: CGPoint(x: 0, y: y))
+                path.addLine(to: CGPoint(x: size.width, y: y))
+                ctx.stroke(path, with: .color(color), lineWidth: 0.6)
+            }
+            let maxOsc = max(0.001, visible.compactMap { $0[8] }.map(abs).max() ?? 0)
+            for (i, bar) in visible.enumerated() {
+                let x = (CGFloat(i) + 0.5) * step
+                let color = bar[4]! >= bar[1]! ? Palette.mint : Palette.rose
+                var wick = Path()
+                wick.move(to: CGPoint(x: x, y: py(bar[2]!)))
+                wick.addLine(to: CGPoint(x: x, y: py(bar[3]!)))
+                ctx.stroke(wick, with: .color(color), lineWidth: 0.8)
+                let top = py(max(bar[1]!, bar[4]!))
+                let height = max(1, abs(py(bar[1]!) - py(bar[4]!)))
+                ctx.fill(Path(CGRect(x: x - step * 0.34, y: top, width: step * 0.68, height: height)),
+                         with: .color(color))
+                if let value = bar[8] {
+                    let h = CGFloat(abs(value) / maxOsc) * ewoHeight
+                    let rect = CGRect(x: x - step * 0.34, y: ewoBase - (value >= 0 ? h : 0),
+                                      width: step * 0.68, height: max(1, h))
+                    ctx.fill(Path(rect), with: .color(value >= 0 ? Palette.mint : Palette.rose))
+                }
+            }
+            if ema7 { strokeSeries(e7.suffix(n).map { Optional($0) }, color: Palette.amber, map: py) }
+            if ema25 { strokeSeries(e25.suffix(n).map { Optional($0) }, color: .purple, map: py) }
+            if ema99 { strokeSeries(e99.suffix(n).map { Optional($0) }, color: Palette.blue, map: py) }
+            if boll {
+                let rows = Array(bands.suffix(n))
+                strokeSeries(rows.map { $0[1] }, color: Palette.blue, map: py, dash: [4, 3])
+                strokeSeries(rows.map { $0[2] }, color: Palette.blue, map: py, dash: [4, 3])
+                strokeSeries(rows.map { $0[0] }, color: Palette.blue.opacity(0.8), map: py)
+            }
+            if showKdj {
+                let ky: (Double) -> CGFloat = { value in
+                    kdjTop + CGFloat((100 - min(120, max(-20, value))) / 120) * (kdjBottom - kdjTop)
+                }
+                for level in [20.0, 50.0, 80.0] {
+                    horizontal(ky(level), level == 50 ? Palette.border : Palette.border.opacity(0.55))
+                }
+                strokeSeries(kdj.k.suffix(n).map { $0 }, color: Palette.amber, map: ky)
+                strokeSeries(kdj.d.suffix(n).map { $0 }, color: .purple, map: ky)
+                strokeSeries(kdj.j.suffix(n).map { $0 }, color: Palette.rose, map: ky)
+            }
+        }.frame(height: showKdj ? 292 : 190).clipped()
     }
 
     private func binanceCard(_ event: WalkState.Binance?) -> some View {
