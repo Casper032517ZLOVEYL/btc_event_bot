@@ -192,7 +192,10 @@ struct DashboardView: View {
         switch eventTab {
         case .signals:
             content {
-                if let panel = market.walk?.binanceWave { waveCard(panel) }
+                if let panel = market.walk?.binanceWave {
+                    waveCard(panel)
+                    if let series = panel.sequence { recentCallsCard(series) }
+                }
                 binanceCard(market.walk?.binance)
                 tapeCard(market.walk?.gateTwap)
             }
@@ -377,24 +380,59 @@ struct DashboardView: View {
         }
         Text(l("逐笔命中率") + "  " + rate(s.accuracy) + "  (\(s.hits)/\(s.samples))")
             .font(.subheadline.bold().monospacedDigit())
-        disclosure(l("最近模拟记录")) {
-            ForEach(s.rows) { row in
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack {
-                        Text(clock(row.start) + " → " + clock(row.end))
-                        Spacer()
-                        Text(waveLabel(row.side,nil)).foregroundStyle(waveColor(row.side))
+    }
+
+    private func recentCallsCard(_ s: WalkState.WavePanel.Series) -> some View {
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            let now = context.date.timeIntervalSince1970
+            card {
+                HStack(alignment: .firstTextBaseline) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(l("最近模拟记录")).font(.headline)
+                        Text(l("逐笔命中率") + "  " + rate(s.accuracy) + "  (\(s.hits)/\(s.samples))")
+                            .font(.subheadline.bold().monospacedDigit())
+                            .foregroundStyle(s.samples > 0 ? Palette.amber : Palette.detail)
                     }
-                    HStack {
-                        Text(money(row.entry) + " → " + (row.settle.map(money) ?? "—"))
-                        Spacer()
-                        Text(intervalResult(row,now:now))
-                        Text(rate(row.accuracy))
+                    Spacer()
+                    Text("\(min(s.rows.count, 12))")
+                        .font(.headline.monospacedDigit())
+                        .foregroundStyle(Palette.detail)
+                }
+                if s.rows.isEmpty {
+                    Text(l("暂无记录")).font(.subheadline).foregroundStyle(Palette.detail)
+                } else {
+                    ForEach(Array(s.rows.prefix(12).enumerated()), id: \.element.id) { index, row in
+                        VStack(alignment: .leading, spacing: 5) {
+                            HStack(alignment: .firstTextBaseline) {
+                                Text(clock(row.start) + " → " + clock(row.end))
+                                    .font(.subheadline.bold().monospacedDigit())
+                                Spacer()
+                                Text(waveLabel(row.side, nil))
+                                    .font(.subheadline.bold())
+                                    .foregroundStyle(waveColor(row.side))
+                            }
+                            HStack(alignment: .firstTextBaseline) {
+                                Text(l("模拟入场") + " " + money(row.entry) + " → " + (row.settle.map(money) ?? "—"))
+                                    .font(.caption.monospacedDigit())
+                                Spacer()
+                                Text(intervalResult(row, now: now))
+                                    .font(.caption.bold())
+                                    .foregroundStyle(row.hit == 1 ? Palette.mint : row.hit == 0 ? Palette.rose : Palette.detail)
+                                Text(rate(row.accuracy))
+                                    .font(.caption.monospacedDigit())
+                                    .foregroundStyle(Palette.detail)
+                            }
+                            if let caution = row.caution {
+                                Text(l("仅模拟") + " · " + waveLabel(nil, caution))
+                                    .font(.caption).foregroundStyle(Palette.amber)
+                            }
+                        }
+                        if index < min(s.rows.count, 12) - 1 { Divider().opacity(0.45) }
                     }
-                }.font(.caption.monospacedDigit())
+                }
+                Text(l("缺入场") + " \(s.skipped) · " + l("缺结算") + " \(s.missing)")
+                    .font(.caption).foregroundStyle(Palette.detail)
             }
-            Text(l("缺入场") + " \(s.skipped) · " + l("缺结算") + " \(s.missing)")
-                .font(.caption).foregroundStyle(Palette.detail)
         }
     }
 
