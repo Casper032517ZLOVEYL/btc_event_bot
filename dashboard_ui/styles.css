@@ -562,3 +562,29 @@ body[data-page=signals] main { width:calc(100% - 30px); max-width:1850px; paddin
 #bne-alert[aria-pressed=true] {color:var(--cyan);background:#103339;border-color:#245155}
 #bne-reminder {background:#111d2b;padding:10px 16px;border:1px solid #314357;border-radius:9px;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
 #bne-alert[hidden],#bne-reminder[hidden] {display:none}
+
+/* Binance event module bottom dock */
+body[data-page="signals"] main { padding-bottom: 96px; }
+.module-dock {
+  position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); z-index: 40;
+  transform: translateX(-50%); display: flex; align-items: stretch; gap: 2px; padding: 6px;
+  width: max-content; max-width: calc(100% - 24px); border: 1px solid #2b4057; border-radius: 20px;
+  background: rgba(9,16,28,.92); box-shadow: 0 14px 36px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.04);
+  backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+}
+.module-dock button {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  min-width: 62px; padding: 7px 11px 6px; border: 0; border-radius: 14px; background: transparent;
+  color: #8fa7be; transition: color .15s ease, background .15s ease;
+}
+.module-dock button svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.module-dock button b { font: 600 11px/1.1 var(--font); letter-spacing: .03em; }
+.module-dock button:hover { color: #dcecfb; background: #132235; }
+.module-dock button[aria-pressed="true"] { color: var(--cyan); background: #11303b; box-shadow: inset 0 0 0 1px #245a64; }
+body:not([data-page="signals"]) .module-dock { display: none; }
+#bne-log, #binance-event, #bne-policy { scroll-margin-top: 18px; }
+@media (max-width: 660px) {
+  .module-dock { width: calc(100% - 20px); max-width: none; justify-content: space-between; gap: 0; bottom: 10px; border-radius: 18px; }
+  .module-dock button { flex: 1; min-width: 0; min-height: 50px; padding: 7px 4px 6px; }
+  .module-dock button b { font-size: 11px; }
+}

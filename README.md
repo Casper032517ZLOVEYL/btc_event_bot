@@ -30,7 +30,7 @@ python3 -m btc_event_bot dashboard
 
 | 视图 | 内容 |
 |---|---|
-| `#signals` 事件信号 | 币安 BTC 10 分钟逐轮预测、同轮对照、筛选模拟记录、币安每日精选模型、Gate BTC 5 分钟 TWAP |
+| `#signals` 事件信号 | 币安 BTC 10 分钟逐轮预测、同轮对照、筛选模拟记录、币安每日精选模型、Gate BTC 5 分钟 TWAP；**币安事件模块底部固定 dock**：波浪 / 预测 / 入场 / 提醒 / 规则（入场只筛符合入场条件的记录；其他模块不显示此 dock） |
 | `#gate` Gate 命中率 | Gate market_twap 影子进度、Gate 逐样本命中率、宏观事件对照 |
 | `#review` 复盘 | 币安事件合约逐轮复盘、波浪前瞻验证、Gate 研究自检 |
 

@@ -124,6 +124,23 @@
         <p>按波浪、指标多数、指数模型、动量的顺序判断。只在近 30 分钟区间最高/最低 10% 极值区入场（底部 ≤10% 看涨、顶部 ≥90% 看跌），每天最多 25 次，不足 25 次不强行补单。上一笔未到期时遇到反向信号跳过。以入场和 600 秒后的首秒指数核对结果。累计命中率保留旧版已筛选记录，平局、未到期和缺结算不计分。</p>
         <p>现货图表切换周期不改变研究周期。按赢时净付 80%、输时损失本金估算，保本命中率 55.56%。指标同向数不代表胜率，指数复盘不代表官方结算或实际收益。仅供观察。</p>
       </details>
+      <nav class="module-dock" id="bne-dock" aria-label="币安事件模块快捷栏">
+        <button type="button" data-bne-dock="wave" aria-label="波浪顶部">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12c2.2-5 4.8-5 7 0s4.8 5 7 0 4.8-5 7 0"/></svg><b>波浪</b>
+        </button>
+        <button type="button" data-bne-dock="forecast" aria-pressed="true" aria-label="每轮预测">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><b>预测</b>
+        </button>
+        <button type="button" data-bne-dock="entry" aria-pressed="false" aria-label="筛选入场">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l4 4L19 6"/></svg><b>入场</b>
+        </button>
+        <button type="button" data-bne-dock="alert" aria-label="提醒">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17h12l-2-3V9a4 4 0 00-8 0v5l-2 3z"/><path d="M10 20h4"/></svg><b>提醒</b>
+        </button>
+        <button type="button" data-bne-dock="rules" aria-label="规则">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9"/></svg><b>规则</b>
+        </button>
+      </nav>
     </section>
     <section class="panel validation workspace-card live-card" aria-labelledby="bn-title">
       <div class="validation-head">

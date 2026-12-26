@@ -161,12 +161,13 @@
   }
 
   const methods = {spot_index:"现货＋指数",wave:"波浪确认",votes:"指标多数",index:"指数模型",momentum:"指数动量"};
-  let expanded=false, previousLog, sequence;
+  let expanded=false, entryOnly=false, previousLog, sequence;
 
   function renderCalls(seq) {
     sequence=seq;
-    const rows=seq?.timeline || seq?.rows || [];
-    const key=JSON.stringify([expanded, rows, seq?.samples, seq?.missing, seq?.ties]);
+    const allRows=seq?.timeline || seq?.rows || [];
+    const rows=entryOnly ? allRows.filter(r=>r.kind==="entry") : allRows;
+    const key=JSON.stringify([expanded, entryOnly, rows, seq?.samples, seq?.missing, seq?.ties]);
     if (key===previousLog) return;
     previousLog=key;
     const table=get("bne-history");
@@ -193,15 +194,54 @@
     if(!rows.length){
       const cell=table.insertRow().insertCell();
       cell.colSpan=9;
-      cell.textContent=seq ? "暂无预测数据" : "正在连接本地服务";
+      cell.textContent=seq ? (entryOnly ? "暂无符合条件的入场" : "暂无预测数据") : "正在连接本地服务";
     }
     get("bne-more").hidden=rows.length<=3;
     get("bne-more").setAttribute("aria-expanded",String(expanded));
     put("more",expanded ? "收起记录 ↑" : "展开最近 "+rows.length+" 笔 ↓");
-    put("total",seq ? "预测 "+score(seq.predictions)+" · 入场 "+score(seq) : "—");
-    put("quality",seq ? "平局 "+seq.ties+" · 缺结算 "+seq.missing+" · 每 3.5 分钟预测，7.5 分钟入场检查，仅模拟" : "等待同步");
+    put("total",seq ? (entryOnly ? "筛选入场 "+score(seq) : "预测 "+score(seq.predictions)+" · 入场 "+score(seq)) : "—");
+    put("quality",seq ? (entryOnly ? "仅显示符合入场条件的记录" : "平局 "+seq.ties+" · 缺结算 "+seq.missing+" · 每 3.5 分钟预测，7.5 分钟入场检查，仅模拟") : "等待同步");
   }
   get("bne-more").onclick=()=>{expanded=!expanded;renderCalls(sequence);};
+
+  const dock=get("bne-dock");
+  const dockButtons=[...dock.querySelectorAll("[data-bne-dock]")];
+  function setDockFilter(name) {
+    dockButtons.forEach(button => {
+      if (["forecast","entry"].includes(button.dataset.bneDock)) {
+        button.setAttribute("aria-pressed", String(button.dataset.bneDock===name));
+      }
+    });
+  }
+  function scrollToBne(id, block="start") {
+    const node=get(id);
+    if (node) node.scrollIntoView({behavior:"smooth", block});
+  }
+  dockButtons.forEach(button => button.addEventListener("click", () => {
+    const action=button.dataset.bneDock;
+    if (action==="forecast" || action==="entry") {
+      entryOnly=action==="entry";
+      expanded=true;
+      setDockFilter(action);
+      renderCalls(sequence);
+      scrollToBne("bne-log");
+    } else if (action==="wave") {
+      scrollToBne("binance-event");
+    } else if (action==="rules") {
+      const details=get("bne-policy")?.closest("details");
+      if (details) { details.open=true; details.scrollIntoView({behavior:"smooth", block:"start"}); }
+    } else if (action==="alert") {
+      const reminder=get("bne-reminder");
+      if (reminder && !reminder.hidden) reminder.scrollIntoView({behavior:"smooth", block:"center"});
+      else {
+        const button=get("bne-alert");
+        if (button && !button.hidden) {
+          button.scrollIntoView({behavior:"smooth", block:"center"});
+          button.focus({preventScroll:true});
+        } else scrollToBne("binance-event");
+      }
+    }
+  }));
 
   const alertButton=get("bne-alert");
   function renderAlert(setting) {
