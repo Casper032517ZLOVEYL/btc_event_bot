@@ -288,7 +288,8 @@ class BinanceContracts:
                                          start, self.cooldown_until)
         try:
             with closing(self.connect()) as db, db:
-                if side and intervals.reversal_blocked(db, side, start):
+                if side and (intervals.reversal_blocked(db, side, start)
+                             or intervals.daily_cap_reached(db, start)):
                     side = method = None
                 self.entry_preview = intervals.freeze_preview(db,start,now,side,method)
         except sqlite3.Error as exc:
@@ -314,7 +315,8 @@ class BinanceContracts:
         if side:
             try:
                 with closing(self.connect()) as db:
-                    if intervals.reversal_blocked(db, side, end):
+                    if (intervals.reversal_blocked(db, side, end)
+                            or intervals.daily_cap_reached(db, end)):
                         side = method = None
             except sqlite3.Error as exc:
                 self.interval_error = str(exc)

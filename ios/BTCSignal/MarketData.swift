@@ -158,6 +158,7 @@ struct WalkState: Decodable {
             let predictions: Predictions?
             let timeline: [Call]?
             let filtered, legacyUnknown: Int?
+            let dailyEntries, dailyCap: Int?
             let nextAt: Double
             let preview: String?
             let noticeAt: Double?

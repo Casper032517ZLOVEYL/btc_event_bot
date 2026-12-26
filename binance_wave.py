@@ -15,8 +15,10 @@ STREAM = "wss://data-stream.binance.vision/stream?streams=" "btcusdt@kline_1m/bt
 HISTORY = "https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1m&limit=1000"
 NY = ZoneInfo("America/New_York")
 MAX_AGE = 6
-LOW_ZONE = 0.20
-HIGH_ZONE = 0.80
+# "30-minute high/low" is operationalised as the extreme 10% tail. Exact
+# tick highs/lows are too rare for a usable entry cadence.
+LOW_ZONE = 0.10
+HIGH_ZONE = 0.90
 
 
 def candle(t, o, h, l, c, volume, quote, active):

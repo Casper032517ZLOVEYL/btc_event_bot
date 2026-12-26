@@ -260,6 +260,7 @@
     put("position",pct(f?.loc));
     put("expiry",call ? local(call.end) : "—");
     put("locked",call ? local(call.start)+" · "+price(call.entry) : "—");
+    put("next",seq ? String(seq.daily_entries ?? "—")+" / "+String(seq.daily_cap ?? 25) : "—");
     put("score",score(seq));
     const stage = w?.stage;
     const index = steps.findIndex(x=>x.name===stage);
@@ -291,7 +292,7 @@
     display("bne-explain",detail || "等待同步");
     const stats = seq;
     const ev = stats?.samples >= 40 ? "历史期望 "+pct(stats.accuracy*1.8-1) : "模拟样本不足 40 笔，暂不估算期望";
-    put("policy","筛选模拟 · 近 30 分钟底部 20% 看涨、顶部 20% 看跌 · 假设净支付 80% · 保本命中率 55.56% · "+ev);
+    put("policy","筛选模拟 · 近 30 分钟最高/最低 10% 区 · 每日最多 25 次 · 假设净支付 80% · 保本命中率 55.56% · "+ev);
     flow(f);
     entryIndex = live ? base.entry : null;
     bars = f?.bars || [];

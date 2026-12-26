@@ -311,3 +311,5 @@
 "指数动量" = "Index momentum";
 "每 3.5 分钟锁定一次预测；每 7.5 分钟才检查一次入场。入场行直接标在预测列表中。" = "Forecasts lock every 3.5 minutes; entries are checked every 7.5 minutes. Entry rows are marked inline in the forecast list.";
 "未达入场条件" = "Entry conditions not met";
+"今日入场 / 上限" = "Today's entries / cap";
+"只在近 30 分钟最高/最低 10% 极值区入场；每日最多 25 次，不足不补单。" = "Entries only in the top/bottom 10% tail of the 30-minute range; at most 25 per day, with no forced fill.";

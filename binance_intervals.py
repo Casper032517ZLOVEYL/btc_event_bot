@@ -7,6 +7,7 @@ from .binance_wave import HIGH_ZONE, LOW_ZONE
 DURATION = 600
 ENTRY_INTERVAL = 450
 NOTICE = 60
+DAILY_ENTRY_CAP = 25
 OFFSETS = (0, 210, 420)
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS interval_epoch(id INTEGER PRIMARY KEY, first_slot INTEGER NOT NULL);
@@ -106,6 +107,24 @@ def next_entry(at):
 
 def next_capture(at):
     return min(next_slot(at), next_entry(at))
+
+
+def day_bounds(at):
+    """Beijing-day bounds for an entry start (UTC+8, no DST)."""
+    shift = 8 * 3600
+    start = ((int(at) + shift) // 86400) * 86400 - shift
+    return start, start + 86400
+
+
+def daily_entries(db, at):
+    start, end = day_bounds(at)
+    return db.execute(
+        "SELECT count(*) FROM interval_calls WHERE start>=? AND start<?", (start, end)
+    ).fetchone()[0]
+
+
+def daily_cap_reached(db, at, cap=DAILY_ENTRY_CAP):
+    return daily_entries(db, at) >= cap
 
 
 def eligible(snapshot, model_side, price, reference, start, cooldown_until):
@@ -307,6 +326,8 @@ def review(db, now):
         **selected,
         unconfirmed=missed_entries,
         entry_interval=ENTRY_INTERVAL,
+        daily_entries=daily_entries(db, now),
+        daily_cap=DAILY_ENTRY_CAP,
         predictions=all_slots,
         timeline=merged,
         skipped=absent + stale,

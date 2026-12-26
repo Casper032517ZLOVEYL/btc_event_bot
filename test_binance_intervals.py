@@ -75,6 +75,26 @@ class IntervalTests(TestCase):
         self.enter(S + 900, 130, -1)
         self.assertEqual([r["start"] - S for r in self.c.state(S + 901)["sequence"]["rows"]], [900, 0])
 
+    def test_thirty_minute_extreme_zone_is_top_bottom_ten_percent(self):
+        self.assertEqual(bi.forecast({"bias": 1, "loc": 0.11}, "up", 90, 100), (None, None))
+        self.assertEqual(bi.forecast({"bias": 1, "loc": 0.10}, "up", 90, 100), ("up", "votes"))
+        self.assertEqual(bi.forecast({"bias": -1, "loc": 0.89}, "up", 90, 100), (None, None))
+        self.assertEqual(bi.forecast({"bias": -1, "loc": 0.90}, "up", 90, 100), ("down", "votes"))
+
+    def test_daily_cap_blocks_the_26th_entry(self):
+        with self.c.connect() as db, db:
+            for i in range(1, 26):
+                db.execute(
+                    "INSERT INTO interval_calls VALUES (?,?,?,?,?,?,?,?,?,?)",
+                    (S - 450 * i, S - 450 * i - 1, "up", "votes", 7, "mixed", 100.0, S - 450 * i, None, None),
+                )
+        before = self.c.state(S - 1)["sequence"]
+        self.assertEqual((before["daily_entries"], before["daily_cap"]), (25, 25))
+        self.enter(S, 100, 1)
+        rows = self.c.state(S + 1)["sequence"]["rows"]
+        self.assertEqual(len(rows), 25)
+        self.assertEqual(self.c.state(S + 1)["sequence"]["daily_entries"], 25)
+
     def test_rejection_persists_on_restart_and_reversal_is_never_entered(self):
         self.snapshot(S-60,100,0)
         self.c = BinanceContracts(self.path,now=S-59)

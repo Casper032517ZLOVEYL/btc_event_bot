@@ -77,7 +77,7 @@
           <div class="pulse-line pulse-direction"><span>区间位置</span><b id="bne-position">—</b></div>
           <div class="pulse-line pulse-direction"><span>锁定指数</span><b id="bne-locked">—</b></div>
           <div id="bne-conflict" role="status" hidden>当前指标与锁定方向相反</div>
-          <div class="pulse-line"><span>最短间隔</span><b id="bne-next">7 分 30 秒</b></div>
+          <div class="pulse-line"><span>今日入场 / 上限</span><b id="bne-next">—</b></div>
           <div class="pulse-line"><span>入场命中率</span><b id="bne-score">等待样本</b></div>
         </article>
         <article class="pulse-index">
@@ -121,7 +121,7 @@
       <details><summary id="bne-policy">研究规则与支付假设</summary>
         <p id="bne-explain"></p>
         <p>每 3.5 分钟记录一次预测；每隔 7 分 30 秒才检查一次模拟入场。提前 1 分钟冻结入场预览，入场前用最新同步行情复核；方向不一致、行情缺失或处于避让期时跳过，不补录。上一笔尚未到期时遇到反向信号，直接跳过，等下一检查点或到期后重新评估。</p>
-        <p>按波浪、指标多数、指数模型、动量的顺序判断。近 30 分钟区间底部 20% 才看涨，顶部 20% 才看跌。以入场和 600 秒后的首秒指数核对结果。累计命中率保留旧版已筛选记录，平局、未到期和缺结算不计分。</p>
+        <p>按波浪、指标多数、指数模型、动量的顺序判断。只在近 30 分钟区间最高/最低 10% 极值区入场（底部 ≤10% 看涨、顶部 ≥90% 看跌），每天最多 25 次，不足 25 次不强行补单。上一笔未到期时遇到反向信号跳过。以入场和 600 秒后的首秒指数核对结果。累计命中率保留旧版已筛选记录，平局、未到期和缺结算不计分。</p>
         <p>现货图表切换周期不改变研究周期。按赢时净付 80%、输时损失本金估算，保本命中率 55.56%。指标同向数不代表胜率，指数复盘不代表官方结算或实际收益。仅供观察。</p>
       </details>
     </section>

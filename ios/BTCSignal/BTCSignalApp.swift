@@ -469,6 +469,7 @@ struct DashboardView: View {
         HStack {
             metric(l("入场筛选"), value: entryPreview == nil ? l("仅预测") : l("符合入场条件"),
                    color: entryPreview == nil ? Palette.detail : Palette.mint)
+            metric(l("今日入场 / 上限"), value: "\(s.dailyEntries ?? 0) / \(s.dailyCap ?? 25)")
             metric(l("下次入场"), value: s.nextAt > now ? clock(s.nextAt) : "—", color: Palette.amber)
         }
         if let call {
@@ -649,7 +650,7 @@ struct DashboardView: View {
                 else { Text(l("等待信号台更新")).font(.caption).foregroundStyle(Palette.detail) }
                 Text(l("波浪命中") + "  " + scoreLine(panel.waveReview))
                     .font(.subheadline.monospacedDigit())
-                Text(l("每轮预测仅用于验证。模拟入场仍限近 30 分钟底部 20% 看涨、顶部 20% 看跌。"))
+                Text(l("只在近 30 分钟最高/最低 10% 极值区入场；每日最多 25 次，不足不补单。"))
                     .font(.caption).foregroundStyle(Palette.detail)
                 Text(l("同向数不代表胜率。仅供指数研究。")).font(.caption).foregroundStyle(Palette.detail)
             }
