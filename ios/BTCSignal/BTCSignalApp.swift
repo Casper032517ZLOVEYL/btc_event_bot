@@ -65,24 +65,35 @@ final class EntryNotifier: NSObject, ObservableObject, UNUserNotificationCenterD
     }
 
     func update(nextAt: Double?, preview: String?) {
-        guard authorized, let nextAt else { return }
+        let side = preview == "up" ? "看涨" : preview == "down" ? "看跌" : nil
+        guard authorized, let nextAt, let side, nextAt > Date().timeIntervalSince1970 else {
+            clearPending()
+            return
+        }
         let now = Date().timeIntervalSince1970
-        guard nextAt > now else { return }
-        guard nextAt - 60 - now > 1 else { return }
+        if scheduledNextAt != nextAt {
+            clearPending()
+            scheduledNextAt = nil
+            scheduledPreview = nil
+        }
+        let delay = nextAt - 60 - now
+        guard delay > 1 else { return }
         guard scheduledNextAt != nextAt || scheduledPreview != preview else { return }
         scheduledNextAt = nextAt
-        scheduledPreview = preview
-        center.removePendingNotificationRequests(withIdentifiers: [identifier])
+        scheduledPreview = side
+        clearPending()
 
         let content = UNMutableNotificationContent()
-        let side = preview == "up" ? "看涨" : preview == "down" ? "看跌" : nil
-        content.title = side == nil ? "币安 10 分钟 · 1 分钟后入场检查" : "币安 10 分钟 · 1 分钟后模拟入场"
-        content.body = side.map { "方向预览：\($0) · 预计 \(beijingTime(nextAt))" }
-            ?? "到达模拟入场检查点 · 打开 App 查看是否出现极值信号"
+        content.title = "币安逐笔模拟 · 1 分钟后入场"
+        content.body = "方向预览：\(side) · 预计 \(beijingTime(nextAt))（北京时间）"
         content.sound = .default
-        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: nextAt - 60 - now, repeats: false)
+        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: delay, repeats: false)
         let request = UNNotificationRequest(identifier: identifier, content: content, trigger: trigger)
         center.add(request) { _ in }
+    }
+
+    private func clearPending() {
+        center.removePendingNotificationRequests(withIdentifiers: [identifier])
     }
 
     nonisolated func userNotificationCenter(
@@ -550,6 +561,19 @@ struct DashboardView: View {
                     intervalSummary(series, now: now, online: online)
                 } else {
                     Text(l("等待信号台更新")).foregroundStyle(Palette.detail)
+                }
+                if let series = panel.sequence, let preview = series.preview,
+                   series.nextAt > now, series.nextAt - now <= 60 {
+                    HStack(spacing: 6) {
+                        Image(systemName: "bell.fill")
+                        Text(l("下次模拟入场") + " · " + l("1 分钟后") + " · " + waveLabel(preview, nil))
+                        Spacer()
+                        Text(clock(series.nextAt))
+                    }
+                    .font(.subheadline.bold())
+                    .foregroundStyle(Palette.amber)
+                    .padding(10)
+                    .background(Palette.amber.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
                 }
                 if fresh { waveIndicators(snap) }
                 else { Text(l("等待信号台更新")).font(.caption).foregroundStyle(Palette.detail) }
