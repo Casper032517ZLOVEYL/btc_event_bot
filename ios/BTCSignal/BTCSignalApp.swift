@@ -137,15 +137,13 @@ enum Palette {
 
 struct DashboardView: View {
     @Environment(\.appStrings) private var l
-    private enum Tab { case overview, swaps, trial, events }
-    private enum EventTab { case signals, gate, validation }
-    @State private var eventTab = EventTab.signals
+    private enum Tab { case signals, gate, review }
 
     @Environment(\.scenePhase) private var phase
     @AppStorage("dashboardAddress") private var address = ""
     @State private var token = PairingToken.load()
     @State private var settings = false
-    @State private var selectedTab = Tab.overview
+    @State private var selectedTab = Tab.signals
     @StateObject private var market = MarketData()
     @StateObject private var entryNotifier = EntryNotifier()
 
@@ -154,88 +152,31 @@ struct DashboardView: View {
     var body: some View {
         TabView(selection: $selectedTab) {
             NavigationStack {
-                content {
-                    if server == nil {
-                        card {
-                            Text(l("连接 Mac 信号台")).font(.headline)
-                            Text(l("连接同一个 Wi-Fi 后，填写手机接口地址和配对码。"))
-                            Button(l("设置连接"), systemImage: "link") { settings = true }
-                                .buttonStyle(.bordered)
-                        }
-                    } else {
-                        SwapView(rows: market.walk?.swaps ?? [], connected: market.error == nil && phase == .active,
-                                 trial: market.walk?.trial, onSelect: { wallet in
-                                selectedTab = wallet ? .trial : .swaps
-                            })
-                    }
-                }
-                .navigationTitle(l("监控看板"))
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar { settingsButton }
+                signalsPage
+                    .navigationTitle(l("事件信号"))
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar { settingsButton }
             }
-            .tabItem { Label(l("监控看板"), systemImage: "square.grid.2x2.fill") }
-            .tag(Tab.overview)
+            .tabItem { Label(l("信号"), systemImage: "waveform.path.ecg") }
+            .tag(Tab.signals)
 
             NavigationStack {
-                content {
-                    if server == nil {
-                        card {
-                            Text(l("连接 Mac 信号台")).font(.headline)
-                            Text(l("连接同一个 Wi-Fi 后，填写手机接口地址和配对码。"))
-                            Button(l("设置连接"), systemImage: "link") { settings = true }
-                                .buttonStyle(.bordered)
-                        }
-                    } else {
-                        SwapView(rows: market.walk?.swaps ?? [], connected: market.error == nil && phase == .active)
-                    }
-                }
-                .navigationTitle(l("OKX 永续"))
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar { settingsButton }
+                gatePage
+                    .navigationTitle(l("Gate 命中率"))
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar { settingsButton }
             }
-            .tabItem { Label(l("OKX 永续"), systemImage: "chart.xyaxis.line") }
-            .tag(Tab.swaps)
+            .tabItem { Label(l("Gate 命中率"), systemImage: "target") }
+            .tag(Tab.gate)
 
             NavigationStack {
-                content {
-                    if let t = market.walk?.trial {
-                        TrialWallet(t: t, hourly: market.walk?.hourly)
-                    } else {
-                        Text(l("等待信号台更新"))
-                    }
-                }
-                .navigationTitle(l("OKX 模拟钱包"))
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar { settingsButton }
+                reviewPage
+                    .navigationTitle(l("复盘"))
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar { settingsButton }
             }
-            .tabItem { Label(l("OKX 模拟钱包"), systemImage: "wallet.bifold") }
-            .tag(Tab.trial)
-
-            NavigationStack {
-                VStack(spacing: 0) {
-                    Picker(l("事件合约"), selection: $eventTab) {
-                        Text(l("信号")).tag(EventTab.signals)
-                        Text(l("Gate 命中率")).tag(EventTab.gate)
-                        Text(l("复盘")).tag(EventTab.validation)
-                    }.pickerStyle(.segmented).padding(.horizontal, 16).padding(.vertical, 8)
-                    if server == nil {
-                        content {
-                            card {
-                                Text(l("连接 Mac 信号台")).font(.headline)
-                                Button(l("设置连接"), systemImage: "link") { settings = true }
-                            }
-                        }
-                    } else {
-                        eventPage
-                    }
-                }
-                .background(Palette.background)
-                .navigationTitle(l("事件合约"))
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar { settingsButton }
-            }
-            .tabItem { Label(l("事件合约"), systemImage: "waveform.path.ecg") }
-            .tag(Tab.events)
+            .tabItem { Label(l("复盘"), systemImage: "clock.arrow.circlepath") }
+            .tag(Tab.review)
         }
         .tint(Palette.mint)
         .sheet(isPresented: $settings) {
@@ -259,11 +200,13 @@ struct DashboardView: View {
                 save(config)
             }
             #if DEBUG
-            if env["BTC_DASHBOARD_INITIAL_PAGE"] == "trial" { selectedTab = .trial }
-            if env["BTC_DASHBOARD_INITIAL_PAGE"] == "signals" { selectedTab = .events }
-            if env["BTC_DASHBOARD_INITIAL_PAGE"] == "review" {
-                selectedTab = .events
-                eventTab = .gate
+            if let initial = env["BTC_DASHBOARD_INITIAL_PAGE"] {
+                switch initial {
+                case "signals": selectedTab = .signals
+                case "gate": selectedTab = .gate
+                case "review": selectedTab = .review
+                default: break
+                }
             }
             #endif
         }
@@ -278,10 +221,22 @@ struct DashboardView: View {
         entryNotifier.update(nextAt: series?.nextAt, preview: series?.preview)
     }
 
+    private var connectPage: some View {
+        content {
+            card {
+                Text(l("连接 Mac 信号台")).font(.headline)
+                Text(l("连接同一个 Wi-Fi 后，填写手机接口地址和配对码。"))
+                Button(l("设置连接"), systemImage: "link") { settings = true }
+                    .buttonStyle(.bordered)
+            }
+        }
+    }
+
     @ViewBuilder
-    private var eventPage: some View {
-        switch eventTab {
-        case .signals:
+    private var signalsPage: some View {
+        if server == nil {
+            connectPage
+        } else {
             content {
                 if let panel = market.walk?.binanceWave {
                     waveCard(panel)
@@ -290,9 +245,23 @@ struct DashboardView: View {
                 binanceCard(market.walk?.binance)
                 tapeCard(market.walk?.gateTwap)
             }
-        case .gate:
+        }
+    }
+
+    @ViewBuilder
+    private var gatePage: some View {
+        if server == nil {
+            connectPage
+        } else {
             GateReviewView(server: server)
-        case .validation:
+        }
+    }
+
+    @ViewBuilder
+    private var reviewPage: some View {
+        if server == nil {
+            connectPage
+        } else {
             content {
                 if let score = market.walk?.binanceWave?.waveReview {
                     card {

@@ -93,19 +93,6 @@ struct WalkState: Decodable {
         let stats: [String: Score]
     }
 
-    struct Hourly: Decodable {
-        struct Run: Decodable {
-            let net, stressNet, drawdown: Double
-            let pf: Double?
-            let wins, trades: Int
-        }
-        let status: String
-        let symbols, bookDays: Int
-        let start, end: Double
-        let short, long: Run?
-        let marks, pages, total: Int?
-        let issues: [String]
-    }
     struct Forecast: Decodable {
         let side: String
         let confidence, validUntil, end: Double
@@ -243,41 +230,6 @@ struct WalkState: Decodable {
         let stability: Stability
         let audit: Audit
     }
-    struct Swap: Decodable, Identifiable {
-        let symbol, inst, group, status: String
-        var id: String { symbol }
-        let at, expiresAt, until, last, change, tick, bid, ask, atr, ratio: Double?
-        let side, short, long: Int?
-        let series, entry, stop, take: [Double]?
-    }
-    struct Trial: Decodable {
-        struct Trade: Decodable, Identifiable {
-            let id, side, leverage: Int
-            let symbol: String
-            let opened, qty, margin, entry, stop, take: Double
-            let closed, exit, net, fees, floating, current: Double?
-            let reason: String?
-        }
-        struct Group: Decodable, Identifiable {
-            var id: String { symbol }
-            let symbol: String
-            let leverage: Int?
-            let count, wins, losses: Int
-            let winRate: Double?
-            let net: Double
-        }
-        let start, end, asOf, principal, balance, margin, net, fees, drawdown: Double
-        let equity, winRate, lossRate: Double?
-        let wins, losses, count, gaps, unverified: Int
-        let maxPositions: Int?
-        let positions, history: [Trade]
-        let groups, directions: [Group]
-        let reasons: [String:String]
-        let status: String
-    }
-    let hourly: Hourly?
-    let trial: Trial?
-    let swaps: [Swap]?
     let gateTwap: Twap?
     let binance: Binance?
     let binanceWave: WavePanel?
@@ -287,9 +239,6 @@ struct WalkState: Decodable {
 
     init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
-        hourly = try? values.decode(Hourly.self, forKey: .hourly)
-        trial = try? values.decode(Trial.self, forKey: .trial)
-        swaps = try? values.decode([Swap].self, forKey: .swaps)
         gateTwap = try? values.decode(Twap.self, forKey: .gateTwap)
         binanceWave = try? values.decode(WavePanel.self, forKey: .binanceWave)
         binance = try? values.decode(Binance.self, forKey: .binance)
@@ -300,7 +249,7 @@ struct WalkState: Decodable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case hourly, trial, swaps, gateTwap, binance, binanceWave, updatedAt, research, macro
+        case gateTwap, binance, binanceWave, updatedAt, research, macro
     }
 }
 

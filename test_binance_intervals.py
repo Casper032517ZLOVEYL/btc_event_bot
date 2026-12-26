@@ -85,3 +85,15 @@ class IntervalTests(TestCase):
         self.assertEqual(bi.forecast({"bias": 1, "loc": 0.5}, "up", 90, 100), (None, None))
         self.assertEqual(bi.forecast({"bias": 1, "loc": 0.1}, "up", 90, 100), ("up", "votes"))
         self.assertEqual(bi.forecast({"bias": -1, "loc": 0.9}, None, 90, 100), ("down", "votes"))
+
+    def test_location_gate_clears_wave_only_caution_on_extreme_vote(self):
+        f = dict(
+            fresh=True, at=S - 2, book_at=S - 1, reason="location",
+            bias=-1, side=None, count=7, loc=0.9, wave={"stage": "4"},
+        )
+        with patch.object(self.c.spot, "snapshot", return_value=f):
+            self.c.observe(S - 1, 101)
+        self.c.observe(S, 100)
+        current = self.c.state(S + 1)["sequence"]["current"]
+        self.assertEqual((current["side"], current["method"]), ("down", "votes"))
+        self.assertIsNone(current["caution"])

@@ -367,7 +367,7 @@
   let request, lastTable;
   async function refresh() {
     const page=document.body.dataset.page;
-    if (request || document.hidden || !["signals","research"].includes(page)) return;
+    if (request || document.hidden || !["signals","review"].includes(page)) return;
     const token=request=new AbortController();
     const timer=setTimeout(()=>token.abort(),4000);
     try {

@@ -18,10 +18,8 @@ from urllib.request import urlopen
 
 TOKEN_FILE = Path.home() / "Library/Application Support/BTCSignal/mobile-token"
 ROUTES = {
-    "/v1/index": "/api/state",
     "/v1/gate": "/api/gate",
     "/v1/walk": "/api/gate/walk-forward",
-    "/v1/quotes": "/api/quotes",
 }
 
 

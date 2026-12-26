@@ -3,10 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101316">
-  <title>合约信号台 · OKX / 币安 / Gate</title>
+  <meta name="theme-color" content="#0d1628">
+  <title>事件合约信号台 · 币安 BTCUSDT 10 分钟 / Gate BTC 5 分钟</title>
   <link rel="stylesheet" href="/styles.css">
-  <script src="/swaps.js" defer></script>
   <script src="/app.js" defer></script>
   <script src="/gate.js" defer></script>
   <script src="/gate-walk-forward.js" defer></script>
@@ -15,131 +14,45 @@
 <body>
   <header class="top">
     <div class="shell top-inner">
-      <div class="brand"><span class="brand-mark" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M3 16V9m6 11V4m6 13V7m6 7V9" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></span><strong>量化交易监控台</strong></div><div id="ticker-strip"></div>
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">₿</span>
+        <span class="brand-text"><strong>事件合约信号台</strong><small>EVENT CONTRACT DESK</small></span>
+      </div>
       <div class="top-status">
-        <span class="clock"><b id="board-live">● 同步中</b> <span id="clock">--:--:--</span> <span class="muted">UTC+8</span></span>
+        <span class="top-scope"><i aria-hidden="true"></i>事件合约 · 仅研究</span>
+        <span class="clock"><span id="clock">--:--:--</span> <span class="muted">UTC+8</span></span>
       </div>
     </div>
   </header>
   <main class="shell">
     <div class="heading">
       <div>
+        <span class="heading-kicker">BTC EVENT CONTRACT MONITOR</span>
         <h1 id="workspace-title">事件信号</h1>
-        <p id="workspace-subtitle">币安 BTCUSDT 10 分钟 · Gate BTC 5 分钟</p>
+        <p id="workspace-subtitle">币安 BTCUSDT 10 分钟 · Gate BTC 5 分钟 TWAP · 只做事件合约</p>
       </div>
     </div>
-
-    <nav class="workspace-nav" aria-label="信号台导航">
-      <a href="#board" data-view-link="board">监控看板</a>
-      <a href="#swaps" data-view-link="swaps" aria-current="page">OKX 永续</a>
-      <a href="#trial" data-view-link="trial">OKX 模拟钱包</a>
-      <a href="#signals" data-view-link="signals">事件信号</a>
-      <a href="#research" data-view-link="research">验证与复盘</a>
+    <section class="event-ribbon" aria-label="事件合约研究范围">
+      <span class="event-ribbon-kicker"><i aria-hidden="true"></i>事件合约专属台</span>
+      <span class="event-ribbon-chip"><b>币安事件</b>BTCUSDT · 10 分钟</span>
+      <span class="event-ribbon-chip"><b>Gate 事件</b>BTC · 5 分钟 TWAP</span>
+      <span class="event-ribbon-scope">方向预测 · 命中率复盘 · 仅模拟研究</span>
+    </section>
+    <nav class="workspace-nav" aria-label="事件合约导航">
+      <a href="#signals" data-view-link="signals" data-title="事件信号" aria-current="page">
+        <span class="nav-num" aria-hidden="true">01</span>
+        <span class="nav-body"><b>事件信号</b><small>币安 10 分钟 · Gate 5 分钟实时预测</small></span>
+      </a>
+      <a href="#gate" data-view-link="gate" data-title="Gate 命中率">
+        <span class="nav-num" aria-hidden="true">02</span>
+        <span class="nav-body"><b>Gate 命中率</b><small>逐样本命中 · 影子前瞻 · 宏观对照</small></span>
+      </a>
+      <a href="#review" data-view-link="review" data-title="复盘">
+        <span class="nav-num" aria-hidden="true">03</span>
+        <span class="nav-body"><b>复盘</b><small>币安 10 分钟事件合约逐轮核对</small></span>
+      </a>
     </nav>
-    <div id="board" data-view="board">
-      <div class="board-kpis">
-        <div><span>实时覆盖 · OKX 永续</span><strong id="board-coverage">—</strong><small>主流币 / 美股及 ETF</small></div>
-        <div><span>已进入场区间</span><strong id="board-ready">—</strong><small id="board-breakdown">等待报价</small></div>
-        <div><span>候选方向 · 等待入场</span><strong id="board-watch">—</strong><small id="board-lean">等待报价</small></div>
-        <div><span>观望与暂停</span><strong id="board-wait">—</strong><small id="board-sync">等待同步</small></div>
-      </div>
-      <a href="#trial" id="trial-summary">OKX · 72 小时模拟钱包 · 等待同步 →</a>
-      <div class="board-four" id="board-cards"></div>
-      <section class="board-block">
-        <div class="board-head"><div><h2>OKX 永续 · 实时信号</h2><p>5m 入场 / 15m 趋势 · 单位 USDT · 点击合约查看计划</p></div><span>实时行情 · 仅模拟成交</span></div>
-        <div class="board-grid">
-          <div class="board-inner">
-            <div class="board-filters">
-              <button data-filter="all" aria-pressed="true">全部</button>
-              <button data-filter="ready">已到位</button>
-              <button data-filter="watch">等待入场</button>
-              <button data-filter="crypto">主流币</button>
-              <button data-filter="stock">美股及 ETF</button>
-              <input type="search" id="board-query" aria-label="搜索合约" placeholder="搜索代码 / 名称">
-            </div>
-            <div class="board-scroll"><table><thead><tr><th>合约</th><th>状态</th><th>最新价</th><th>入场区间</th><th>止盈区间</th><th>止损区间</th><th>更新于</th></tr></thead><tbody id="board-rows"></tbody></table></div>
-            <p id="board-count"></p>
-          </div>
-          <aside class="board-inner board-right"><h3>信号分布</h3><div id="board-bars"></div>
-            <h3>近期波动 · ATR / 最新价</h3><div id="board-top"></div>
-            <p>价格取自 OKX 合约盘口。做多看卖一，做空看买一。过期报价暂停提示，触及止盈或止损区间后本期计划失效。</p>
-            <p>每 5 分钟重算，不跟踪真实仓位。美股和 ETF 永续可能偏离现货。盈利能力未验证。</p>
-          </aside>
-        </div>
-      </section>
-    </div>
-    <div data-view="trial" id="trial" hidden>
-      <section class="board-block">
-        <div class="board-head"><div><h2 id="trial-title">OKX · 72 小时自主模拟</h2><p id="trial-run">等待账本</p></div><div class="trial-head-actions"><span id="trial-status">模拟</span><button id="trial-observe" class="outline-btn" type="button" hidden>暂停新开仓</button><button id="trial-restart" class="outline-btn" type="button" hidden>归档并开启新一轮</button></div></div>
-        <progress id="trial-progress" max="1" value="0"></progress>
-        <div class="board-kpis" id="trial-values"></div>
-        <div id="trial-chart"></div>
-        <p class="muted" id="trial-info"></p>
-        <p class="muted" id="trial-observe-note" hidden>观察模式：只采集与统计，不新开模拟仓；已有模拟持仓仍按规则退出。基线策略已停止作为主策略开仓。</p>
-        <p class="muted" id="trial-notice" hidden>本轮已结束。可归档旧账本并开启新一轮 72 小时独立模拟；不会创建或提交任何真实订单。</p>
-      </section>
-      <section class="board-block" id="walk-hourly" hidden>
-        <div class="board-head">
-          <div><h2>1 小时趋势回踩 · 独立复核</h2><p id="walk-hourly-scope"></p></div>
-          <span id="walk-hourly-verdict"></span>
-        </div>
-        <div class="hourly-pair" id="walk-hourly-pair"></div>
-        <p class="muted" id="walk-hourly-note"></p>
-      </section>
-      <section class="board-block">
-        <div class="board-head"><h2 id="trial-open-title">当前持仓</h2><span>逐仓模拟 · 无真实资金</span></div>
-        <div class="board-scroll"><table><thead><tr><th>合约</th><th>方向</th><th>杠杆</th><th>入场价</th><th>估计平仓价</th><th>止盈</th><th>止损</th><th>保证金</th><th>浮动净额</th></tr></thead><tbody id="trial-open"></tbody></table></div>
-        <p class="muted" id="trial-skips"></p>
-      </section>
-      <section class="board-block">
-        <div class="board-head"><h2>全部平仓记录</h2><a href="/api/okx/trial" download="okx72.json">下载账本 ↓</a></div>
-        <div class="board-scroll"><table><thead><tr><th>标的</th><th>方向</th><th>杠杆</th><th>开仓时间</th><th>平仓时间</th><th>入场价</th><th>平仓价</th><th>手续费</th><th>净盈亏</th><th>保证金收益率</th><th>原因</th></tr></thead><tbody id="trial-done"></tbody></table></div>
-      </section>
-      <section class="board-block">
-        <div class="board-head"><h2>按方向和合约统计</h2><span>仅计已平仓订单</span></div>
-        <div class="board-scroll"><table><thead><tr><th>分组</th><th>杠杆</th><th>笔数</th><th>盈利 / 亏损 / 持平</th><th>盈利率</th><th>亏损率</th><th>净盈亏</th></tr></thead><tbody id="trial-groups"></tbody></table></div>
-        <p class="muted">模拟杠杆与维持保证金率取 OKX 首档和原保守假设中更保守者，最高杠杆已被下调；股票仍保留 5× 上限。双边各收 0.05% 手续费及至少 0.01% 滑点，强平按逐仓近似。资金费结算前退出，跨期未核费用单独提示。历史回放和模拟盈亏不代表未来收益，也不会创建真实订单。</p>
-      </section>
-    </div>
-    <div id="swaps" data-view="swaps" class="swap-layout">
-      <aside class="panel swap-list">
-        <div class="swap-controls">
-          <div class="swap-groups" aria-label="市场分类">
-            <button data-group="crypto" aria-pressed="true">主流币</button>
-            <button data-group="stock" aria-pressed="false">美股及 ETF</button>
-          </div>
-          <div class="swap-columns"><span>合约</span><span>最新价 / 24h</span><span>信号</span></div>
-        </div>
-        <div id="swap-items" aria-label="选择合约"></div>
-      </aside>
-      <div class="swap-focus">
-        <section class="panel swap-market">
-          <div class="swap-flex"><h2 id="swap-symbol">BTC-USDT-SWAP</h2><span id="swap-feed">连接中</span></div>
-          <div class="swap-price"><strong id="swap-last">—</strong><span id="swap-change"></span></div>
-          <div class="swap-flex swap-book"><span id="swap-book">等待盘口</span><span>近 4 小时 · 5 分钟收盘价</span></div>
-          <svg id="swap-chart" viewBox="0 0 740 148" preserveAspectRatio="none" role="img" aria-label="已收盘价格走势">
-            <defs><linearGradient id="swap-shade" x1="0" y1="0" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".24"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
-            <path d="M0 14H740 M0 74H740 M0 134H740" stroke="var(--line)" stroke-dasharray="4 5"/>
-            <path id="swap-area" fill="url(#swap-shade)"/><path id="swap-line" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
-          </svg>
-          <div class="swap-flex swap-axis" id="swap-axis"></div>
-        </section>
-        <section class="panel swap-plan">
-          <div class="swap-flex"><h2>交易计划 <small>USDT</small></h2><span id="swap-time">每 5 分钟更新</span></div>
-          <div class="swap-banner"><strong id="swap-action" role="status">观望</strong><span id="swap-why">正在同步行情</span></div>
-          <dl id="swap-bands">
-            <div><dt>入场区间</dt><dd id="swap-entry">—</dd></div>
-            <div><dt>止盈区间</dt><dd id="swap-take">—</dd></div>
-            <div><dt>止损区间</dt><dd id="swap-stop">—</dd></div>
-          </dl>
-          <div class="swap-factors" id="swap-factors"></div>
-          <details class="workspace-detail"><summary>信号依据与风险</summary>
-          <p>5 分钟与 15 分钟 EMA 9 / 21 同向后，等待价格回到 5 分钟快线附近。做多看卖一，做空看买一。止损与止盈按 14 根 K 线的平均真实波幅计算。估计盈亏比按入场不利端、止损远端和止盈近端计算，假设往返成本 0.12%，未计资金费。</p>
-          <p>计划每 5 分钟更新，模拟持仓的退出价在开仓时锁定。未验证盈利能力，不执行真实订单。美股及 ETF 为 OKX 永续合约，盘外价格可能偏离现货。报价过期时暂停提示。</p></details>
-          <p class="swap-note">仅供研究 · 无自动下单或止损 · 到期重新计算</p>
-        </section>
-      </div>
-    </div>
+
     <div id="signals" class="workspace-view signals-grid" data-view="signals">
     <section id="binance-event" aria-labelledby="bne-title">
       <header class="pulse-head">
@@ -281,55 +194,13 @@
       <p class="validation-foot">盘中两段 15 秒走势、最近两次报价相对目标价的位置与模型方向一致，且校准概率至少 55% 才提示。仅供观察，未验证收益。</p>
     </section>
     </div>
-    <div id="research" class="workspace-view" data-view="research" hidden>
-    <section class="panel validation workspace-card" id="gate-shadow" aria-labelledby="gate-shadow-heading">
-      <div class="validation-head">
-        <div>
-          <h2 id="gate-shadow-heading">Gate market_twap · 影子前瞻进度</h2>
-          <p id="gate-shadow-status" aria-live="polite">等待载入冻结影子账本</p>
-        </div>
-        <span class="muted">仅研究 · 不进入钱包</span>
-      </div>
-      <div class="hourly-pair shadow-progress">
-        <div>
-          <div class="shadow-row"><strong>开盘首分钟</strong><span id="gate-shadow-open-count">— / 100</span></div>
-          <progress id="gate-shadow-open-progress" max="100" value="0" aria-label="开盘首分钟影子已结算进度"></progress>
-          <small id="gate-shadow-open-note">等待新轮次</small>
-        </div>
-        <div>
-          <div class="shadow-row"><strong>盘中</strong><span id="gate-shadow-middle-count">— / 100</span></div>
-          <progress id="gate-shadow-middle-progress" max="100" value="0" aria-label="盘中影子已结算进度"></progress>
-          <small id="gate-shadow-middle-note">等待新轮次</small>
-        </div>
-      </div>
-      <p class="validation-foot">进度只统计 2026-12-24 12:25（UTC+8）冻结之后、已经结算的新轮次；100 轮/阶段是初筛观察窗，不是放行门槛。即使进度满，也必须通过每方向 ≥40 笔含费成交、95% 置信下限 ≥60%、Brier/log-loss 优于盘口等现有验收条件；未通过前不改变 Gate 模型或模拟钱包。</p>
-    </section>
-    <section class="panel validation workspace-card" id="binance-review" aria-labelledby="binance-review-heading">
-      <div class="validation-head">
-        <div>
-          <h2 id="binance-review-heading">币安事件合约 · BTCUSDT 10 分钟逐轮复盘</h2>
-          <p id="binance-review-summary" aria-live="polite">等待载入币安轮次</p>
-        </div>
-        <span class="muted">指数研究 · 无公开盘口</span>
-      </div>
-      <div class="gate-collector" id="binance-review-coverage" hidden>
-        <p id="binance-review-coverage-text"></p>
-        <p class="muted">实时轮次取边界首秒指数，归档使用分钟开盘指数。波浪只统计上线后在开盘前锁定的方向，未采集的历史轮次不补预测。</p>
-      </div>
-      <div class="validation-table">
-        <table aria-label="币安 10 分钟事件合约逐轮复盘">
-          <thead><tr><th scope="col">轮次</th><th scope="col">入场时间</th><th scope="col">入场指数</th><th scope="col">结算指数</th><th scope="col">指数方向</th><th scope="col">波浪锁定</th><th scope="col">指数结果</th><th scope="col">指数 / 波浪</th></tr></thead>
-          <tbody id="binance-review-rows"></tbody>
-        </table>
-      </div>
-      <div class="gate-review-pager">
-        <button type="button" class="outline-btn" id="binance-review-prev" disabled>上一页</button>
-        <span id="binance-review-page" class="muted">1 / 1 页</span>
-        <button type="button" class="outline-btn" id="binance-review-next" disabled>下一页</button>
-      </div>
-      <p class="validation-foot">以上为 BTCUSDT 指数研究，非官方成交或支付记录。平局、未预测和缺失轮次不计命中率。</p>
-    </section>
-    <section class="panel validation" aria-labelledby="validation-heading">
+
+    <div id="gate" class="workspace-view gate-view" data-view="gate" hidden>
+    <div class="view-lead">
+      <span class="view-lead-tag">GATE · BTC 5M</span>
+      <p>Gate BTC 5 分钟事件合约 · 逐样本命中率、影子前瞻进度与宏观事件对照，按官方结果复核。</p>
+    </div>
+    <section class="panel validation workspace-card" id="gate-review" aria-labelledby="validation-heading">
       <div class="validation-head">
         <div>
           <h2 id="validation-heading">Gate 事件合约逐样本命中率</h2>
@@ -370,6 +241,28 @@
       </div>
       <p class="validation-foot">每轮每阶段取首条可用报价，按当时已确认的 Gate 结果训练回放。训练样本不足时显示盘口基准。累计命中率按各方法的已结算预测计算，用于方向复核。</p>
     </section>
+    <section class="panel validation workspace-card" id="gate-shadow" aria-labelledby="gate-shadow-heading">
+      <div class="validation-head">
+        <div>
+          <h2 id="gate-shadow-heading">Gate market_twap · 影子前瞻进度</h2>
+          <p id="gate-shadow-status" aria-live="polite">等待载入冻结影子账本</p>
+        </div>
+        <span class="muted">仅研究 · 不影响模型</span>
+      </div>
+      <div class="shadow-progress">
+        <div>
+          <div class="shadow-row"><strong>开盘首分钟</strong><span id="gate-shadow-open-count">— / 100</span></div>
+          <progress id="gate-shadow-open-progress" max="100" value="0" aria-label="开盘首分钟影子已结算进度"></progress>
+          <small id="gate-shadow-open-note">等待新轮次</small>
+        </div>
+        <div>
+          <div class="shadow-row"><strong>盘中</strong><span id="gate-shadow-middle-count">— / 100</span></div>
+          <progress id="gate-shadow-middle-progress" max="100" value="0" aria-label="盘中影子已结算进度"></progress>
+          <small id="gate-shadow-middle-note">等待新轮次</small>
+        </div>
+      </div>
+      <p class="validation-foot">进度只统计 2026-12-24 12:25（UTC+8）冻结之后、已经结算的新轮次；100 轮/阶段是初筛观察窗，不是放行门槛。即使进度满，也必须通过每方向 ≥40 笔含费成交、95% 置信下限 ≥60%、Brier/log-loss 优于盘口等现有验收条件；未通过前不改变 Gate 模型或事件合约跟踪口径。</p>
+    </section>
     <section class="panel validation workspace-card" id="gate-macro" aria-labelledby="walk-macro-heading" hidden>
       <div class="validation-head">
         <div>
@@ -391,6 +284,43 @@
       <p class="validation-foot">公告发布后 30 分钟内，同轮检验原模型、盘口与向盘口收缩的模型。仅使用预测前已收到的公告，结果用于研究。</p>
     </section>
     </div>
+
+    <div id="review" class="workspace-view review-view" data-view="review" hidden>
+    <div class="view-lead">
+      <span class="view-lead-tag">BINANCE · BTCUSDT 10M</span>
+      <p>币安 BTCUSDT 10 分钟事件合约逐轮复盘：指数方向、波浪锁定与逐轮命中结果。</p>
+    </div>
+    <section class="panel validation workspace-card" id="binance-review" aria-labelledby="binance-review-heading">
+      <div class="validation-head">
+        <div>
+          <h2 id="binance-review-heading">币安事件合约 · BTCUSDT 10 分钟逐轮复盘</h2>
+          <p id="binance-review-summary" aria-live="polite">等待载入币安轮次</p>
+        </div>
+        <span class="muted">指数研究 · 无公开盘口</span>
+      </div>
+      <div class="gate-collector" id="binance-review-coverage" hidden>
+        <p id="binance-review-coverage-text"></p>
+        <p class="muted">实时轮次取边界首秒指数，归档使用分钟开盘指数。波浪只统计上线后在开盘前锁定的方向，未采集的历史轮次不补预测。</p>
+      </div>
+      <div class="validation-table">
+        <table aria-label="币安 10 分钟事件合约逐轮复盘">
+          <thead><tr><th scope="col">轮次</th><th scope="col">入场时间</th><th scope="col">入场指数</th><th scope="col">结算指数</th><th scope="col">指数方向</th><th scope="col">波浪锁定</th><th scope="col">指数结果</th><th scope="col">指数 / 波浪</th></tr></thead>
+          <tbody id="binance-review-rows"></tbody>
+        </table>
+      </div>
+      <div class="gate-review-pager">
+        <button type="button" class="outline-btn" id="binance-review-prev" disabled>上一页</button>
+        <span id="binance-review-page" class="muted">1 / 1 页</span>
+        <button type="button" class="outline-btn" id="binance-review-next" disabled>下一页</button>
+      </div>
+      <p class="validation-foot">以上为 BTCUSDT 指数研究，非官方成交或支付记录。平局、未预测和缺失轮次不计命中率。</p>
+    </section>
+    </div>
+
+    <footer class="event-foot">
+      <span>事件合约专属监控台 · 币安 BTCUSDT 10 分钟 / Gate BTC 5 分钟</span>
+      <span>仅研究观察 · 不执行真实订单 · 历史命中不代表未来收益</span>
+    </footer>
   </main>
 </body>
 </html>

@@ -168,7 +168,7 @@ def cli():
     status = commands.add_parser("status", help="查看模拟账本")
     backtest = commands.add_parser("backtest", help="按时间回放数据库里的盘口和实际结算")
     demo = commands.add_parser("demo", help="用固定随机种子的合成数据离线演示")
-    dashboard = commands.add_parser("dashboard", help="启动 BTC 5 / 10 分钟本地信号台")
+    dashboard = commands.add_parser("dashboard", help="启动事件合约本地信号台")
     research = commands.add_parser("research", help="下载 OKX 历史指数并验证 5 / 10 分钟信号")
     dashboard.add_argument("--port", type=int, default=18765, help="本地网页端口，默认 18765")
     research.add_argument("--days", type=int, default=90, help="需要验证的历史天数，默认 90 天")

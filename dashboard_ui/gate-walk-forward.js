@@ -40,49 +40,6 @@
     row.replaceChildren(meta, value, progress, "预计到期 " + stamp(f.end) + " · 北京时间");
   }
 
-  let hourlyKey;
-  function hourly(r) {
-    const key = JSON.stringify(r);
-    if (key === hourlyKey) return;
-    hourlyKey = key;
-    get("hourly").hidden = !r;
-    if (!r) return;
-    const utc = t => new Date(t * 1000).toISOString().slice(0,10);
-    display("hourly-scope", utc(r.start) + " 至 " + utc(r.end - 1) + " UTC · " + r.symbols
-      + " 币种 · " + r.book_days + " 个合约日 L2 盘口");
-    if (!r.short || !r.long) {
-      const state = {fetching:"下载与核对中", verifying:"回放中", retry:"等待网络恢复", paused:"进度暂未更新"};
-      display("hourly-verdict", state[r.status] ?? "待验证");
-      get("hourly-pair").replaceChildren(...[["真实盘口 · 合约日",r.book_days,r.total],
-        ["标记价格 · 数据页",r.marks,r.pages]].map(([title,n,total]) => {
-        const box = document.createElement("div");
-        const progress = document.createElement("progress");
-        progress.max = total;
-        progress.value = n;
-        progress.setAttribute("aria-label",title);
-        box.append(title + "　" + n + " / " + total,progress);
-        return box;
-      }));
-      display("hourly-note","仅下载候选所需盘口 · 完整核对后回放 · 钱包未切换");
-      return;
-    }
-    display("hourly-verdict", r.status === "rejected" ? "未通过 · 钱包未切换" : "待验证 · 钱包未切换");
-    get("hourly-pair").replaceChildren(...["short","long"].map(k => {
-      const item = r[k];
-      const box = document.createElement("div");
-      const amount = document.createElement("strong");
-      amount.textContent = signed(item.net) + " USDT";
-      amount.className = item.net > 0 ? "positive" : item.net < 0 ? "negative" : "";
-      const stats = document.createElement("span");
-      stats.textContent = "盈利 " + item.wins + "/" + item.trades + " · PF " + (item.pf?.toFixed(2) ?? "—")
-        + " · 回撤 " + percent(item.drawdown) + " · 双倍成本 " + signed(item.stress_net) + " U";
-      box.append(k === "short" ? "做空候选" : "做多对照", amount, stats);
-      return box;
-    }));
-    display("hourly-note", "各以 1,000 USDT 独立回放 · 不计入钱包" +
-      (r.issues.length ? " · " + r.issues.join(" / ") : ""));
-  }
-
   let tape = null;
   function showTape() {
     const now = Date.now() / 1000;
@@ -221,8 +178,6 @@
     showTape();
     showBinance();
     showChecks(binance?.report);
-    hourly(report.hourly);
-    window.updateSwaps(report.swaps, report.trial);
     showDaily(binance?.daily);
     const key = JSON.stringify(report.macro);
     if (key !== lastReport) {
@@ -233,7 +188,6 @@
 
   function retrying() {
     tape = binance = null;
-    window.updateSwaps(null);
     showDaily(null);
     showChecks(null);
     showTape();

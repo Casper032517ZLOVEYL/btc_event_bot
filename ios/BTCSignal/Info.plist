@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleDevelopmentRegion</key><string>$(DEVELOPMENT_LANGUAGE)</string>
-	<key>CFBundleDisplayName</key><string>合约信号台</string>
+	<key>CFBundleDisplayName</key><string>事件信号台</string>
 	<key>CFBundleExecutable</key><string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key><string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
@@ -17,7 +17,7 @@
 		<key>CFBundleURLSchemes</key><array><string>btcwatch</string></array>
 	</dict></array>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>连接同一 Wi-Fi 下的 Mac 信号台，读取实时合约行情和验证结果。</string>
+	<string>连接同一 Wi-Fi 下的 Mac 信号台，读取实时事件合约行情和验证结果。</string>
 	<key>NSAppTransportSecurity</key>
 	<dict><key>NSAllowsLocalNetworking</key><true/></dict>
 	<key>UILaunchScreen</key><dict/>

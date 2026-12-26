@@ -271,6 +271,10 @@ class BinanceContracts:
         side, method = intervals.forecast(f, model, self.tick[1], self.minute_prices.get(minute))
         if side:
             caution = f.get("reason", "stale")
+            if method != "wave" and caution == "location":
+                # The non-wave candidate passed the extreme-zone gate; only the
+                # wave direction was away from its entry extreme.
+                caution = None
             if us_open(end):
                 caution = "us_open"
             elif self._review_cache and self._review_cache[1]["wave"]["until"] > end:
