@@ -84,9 +84,9 @@ def serve(path: Path, port: int):
             except (sqlite3.Error, ValueError) as exc:
                 print(f"Gate 宏观数据稍后重试（{exc}）", flush=True)
 
-    def walk_state():
+    def walk_state(full=False):
         return {"gate_twap": tape.state(), "binance": binance.state(), "macro": macro,
-                "binance_wave": binance_contracts.state(compact=True),
+                "binance_wave": binance_contracts.state(compact=not full),
                 "v20_shadow": v20_shadow.state(),
                 "refresh_seconds": 1, "updated_at": int(time.time())}
 
@@ -119,7 +119,8 @@ def serve(path: Path, port: int):
                                     v20_shadow=v20_shadow.state()))
                 return
             if route == "/api/gate/walk-forward":
-                self.send_json(walk_state())
+                full = parse_qs(url.query, keep_blank_values=True).get("full", ["0"]) == ["1"]
+                self.send_json(walk_state(full))
                 return
             if route == "/api/gate/walk-forward/stream":
                 def next_walk_report(version):

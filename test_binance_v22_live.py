@@ -11,6 +11,7 @@ from unittest.mock import patch
 from . import binance_intervals as slots
 from . import binance_reversal as rev
 from . import binance_v22 as v22
+from . import mobile_bridge
 from .binance_contracts import BinanceContracts
 from .test_binance_reversal import S, sample
 from .test_binance_v22 import snap
@@ -201,6 +202,12 @@ class LiveV22Contract(unittest.TestCase):
         with patch.object(c2.spot, "snapshot", return_value=snap(later - 60)):
             c2.observe(later - 60, 100)
         self.assertIsNone(c2.entry_preview[2])
+
+
+class PhoneFullLedger(unittest.TestCase):
+    def test_phone_walk_requests_non_compact_rows(self):
+        self.assertEqual(mobile_bridge.upstream_route("/v1/walk"), "/api/gate/walk-forward?full=1")
+        self.assertIsNone(mobile_bridge.upstream_route("/v1/walk?extra=1"))
 
 
 if __name__ == "__main__":

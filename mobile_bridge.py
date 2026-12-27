@@ -19,7 +19,9 @@ from urllib.request import urlopen
 TOKEN_FILE = Path.home() / "Library/Application Support/BTCSignal/mobile-token"
 ROUTES = {
     "/v1/gate": "/api/gate",
-    "/v1/walk": "/api/gate/walk-forward",
+    # The app expands both ledgers to their full history, so it asks the dashboard
+    # for the non-compact state; the Web event page keeps using /api/binance/contracts.
+    "/v1/walk": "/api/gate/walk-forward?full=1",
 }
 
 

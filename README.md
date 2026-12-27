@@ -161,4 +161,4 @@ PYTHONPATH="/Users/mac/Documents/ChatGPT/github/tmp/v7-libs:$HOME/Library/Applic
   python3 -m unittest discover -s btc_event_bot -t .
 ```
 
-本轮通过 611 项 Python 测试。iOS 使用上面的 `xcodebuild` 验证。历史 OKX 研究代码/报告仍在仓库用于审计，但不再由当前信号台启动或由网页/App 展示。
+本轮通过 612 项 Python 测试。iOS 使用上面的 `xcodebuild` 验证。历史 OKX 研究代码/报告仍在仓库用于审计，但不再由当前信号台启动或由网页/App 展示。
