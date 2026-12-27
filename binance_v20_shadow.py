@@ -921,13 +921,19 @@ class V20Shadow:
             conn = None
             try:
                 conn = websocket.create_connection(AGG_STREAM, timeout=10)
+                last_activity = time.time()
                 self.agg.error = None
                 delay = 1
                 while not stop.is_set():
                     try:
                         raw = conn.recv()
                     except websocket.WebSocketTimeoutException:
+                        # A half-open socket can keep timing out without raising;
+                        # reconnect when the stream has been silent past the gate.
+                        if time.time() - last_activity > AGG_MAX_AGE:
+                            raise TimeoutError("agg stream idle")
                         continue
+                    last_activity = time.time()
                     try:
                         self.agg.ingest(raw, time.time())
                     except (ValueError, KeyError, TypeError, IndexError, ArithmeticError):
@@ -966,11 +972,15 @@ class V20Shadow:
                 except Exception as exc:  # noqa: BLE001 - REST is only a seed/fallback
                     self.eth.error = f"rest: {type(exc).__name__}: {str(exc)[:100]}"
                 conn = websocket.create_connection(ETH_STREAM, timeout=10)
+                last_activity = time.time()
                 while not stop.is_set():
                     try:
                         raw = conn.recv()
                     except websocket.WebSocketTimeoutException:
+                        if time.time() - last_activity > ETH_MAX_AGE:
+                            raise TimeoutError("eth stream idle")
                         continue
+                    last_activity = time.time()
                     try:
                         self.eth.ingest(raw, time.time())
                     except (ValueError, KeyError, TypeError, IndexError, ArithmeticError):
