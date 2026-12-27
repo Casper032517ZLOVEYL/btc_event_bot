@@ -163,9 +163,10 @@
     }
     const latest = s.latest && typeof s.latest === "object" ? s.latest : null;
     if (latest && latest.start != null) {
-      const entry = latest.is_entry === 1 ? " · 实际入场 " + sideName(latest.side) : " · 无入场";
-      display("v20-shadow-latest", "最新检查 " + stamp(latest.start) + entry +
-        (latest.capture_source === "live" ? "" : " · 仅回补"));
+      const entry = latest.is_entry === 1 ? " · 模拟入场 " + sideName(latest.side) : " · 无入场";
+      display("v20-shadow-latest", "目标 " + local(latest.start) +
+        (latest.book_at ? " · 盘口提前 " + (latest.start-latest.book_at).toFixed(2)+" 秒" : "") +
+        (latest.start > Date.now()/1000 ? " · 待复核" : entry));
     } else {
       display("v20-shadow-latest", "等待首次入场检查");
     }
@@ -292,7 +293,39 @@
     return render;
   }
   const entries=ledger("bne-entry",true), forecasts=ledger("bne",false);
+  const trialReasons={
+    price:"价格未确认反转",flow:"量能或主动流不足",momentum:"动量未转向",
+    location:"未到区间极值",narrow:"窄幅横盘",acceleration:"反转力度不足",
+    paused:"连续失误暂停",eligibility:"方向或避让条件未通过",book:"盘口方向不符",
+    samples:"分组样本不足",ev:"模拟净期望未达标",risk:"持仓或日限额限制",
+    recheck:"到点复核未通过",depth:"盘口持续性不足",fallback:"指数逆向",missing:"缺有效快照"
+  };
+  function renderValidation(v) {
+    const box=get("bne-validation");
+    box.hidden=!v;
+    if (!v) return;
+    const mode=v.active ? "已切换模拟策略" : !v.history_passed ? "历史未通过 · 沿用原策略" :
+      v.completed ? "前瞻未通过 · 沿用原策略" : "前瞻验证中";
+    display("bne-mode",v.error ? "V21 记录异常 · " + mode : mode);
+    display("bne-progress-label",v.candidate.samples+" / "+v.required);
+    const progress=get("bne-trial-bar");
+    progress.max=v.required;
+    progress.value=v.candidate.samples;
+    const result=r=>r.samples ? (r.hits+"/"+r.samples+" · "+pct(r.accuracy)+" · 净收益 "+
+      signed.format(r.net)+" · 回撤 "+r.drawdown.toFixed(2)) : "暂无已判定入场";
+    display("bne-old-performance",result(v.base));
+    display("bne-new-performance",result(v.candidate));
+    const r=v.latest;
+    const reason=r?.final_reason || r?.reason;
+    display("bne-trial-latest", r ? ["目标 "+local(r.start),"预检 "+local(r.checked),
+      r.final_book ? "最新盘口提前 "+(r.start-r.final_book).toFixed(2)+" 秒 · "+r.books+" 份" :
+        r.start>Date.now()/1000 ? "等待复核" : "缺到点快照",
+      trialReasons[reason] || (r.entered ? "候选已记录" : "")].filter(Boolean).join(" · ") : "等待首次预检");
+    display("bne-trial-summary","已复核 "+v.aligned+"/"+v.total+" 轮 · 待到期 "+v.pending+
+      " · 缺记录 "+v.missing+" · 95% 下限 "+pct(v.candidate.lower));
+  }
   function renderCalls(seq) {
+    renderValidation(seq?.validation);
     entries(seq);
     forecasts(seq?.predictions);
     const info=seq?.strategy, status=get("bne-strategy");

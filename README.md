@@ -38,7 +38,7 @@ python3 -m btc_event_bot dashboard
 
 ## iPhone 信号台
 
-在 Xcode 打开 [BTCSignal.xcodeproj](ios/BTCSignal.xcodeproj)，选择 `BTCSignal` 和 iPhone。真机运行需在 Signing & Capabilities 选择开发团队。设备版本当前为 **2.3（build 16）**。
+在 Xcode 打开 [BTCSignal.xcodeproj](ios/BTCSignal.xcodeproj)，选择 `BTCSignal` 和 iPhone。真机运行需在 Signing & Capabilities 选择开发团队。设备版本当前为 **2.4（build 17）**。
 
 Mac 运行信号台后，在工作区根目录启动手机接口：
 
@@ -76,7 +76,7 @@ xcodebuild -project ios/BTCSignal.xcodeproj -scheme BTCSignal -configuration Rel
 
 ## 现货图表技术指标
 
-Web「币安现货」与 iPhone 波浪卡片的现货图都支持一键切换技术指标：**EMA 7 / EMA 25 / EMA 99**、**布林带 BOLL(20,2)**、**KDJ(9,3,3) 副图**。默认显示三条 EMA 与 KDJ 副图，BOLL 默认关闭；点击图表上方各指标 chip 可分别开关，关闭 KDJ 后画布会自动收起副图。Web 端保留成交量与 EWO 5/35 附图，并在图例中显示当前所选 K 线的 EMA、BOLL 上中下轨与 K/D/J 数值；iPhone 端同样使用服务器返回的 120 根已收盘 K 线计算，EMA99 有足够预热数据。手机版本为 **2.3（build 16）**。
+Web「币安现货」与 iPhone 波浪卡片的现货图都支持一键切换技术指标：**EMA 7 / EMA 25 / EMA 99**、**布林带 BOLL(20,2)**、**KDJ(9,3,3) 副图**。默认显示三条 EMA 与 KDJ 副图，BOLL 默认关闭；点击图表上方各指标 chip 可分别开关，关闭 KDJ 后画布会自动收起副图。Web 端保留成交量与 EWO 5/35 附图，并在图例中显示当前所选 K 线的 EMA、BOLL 上中下轨与 K/D/J 数值；iPhone 端同样使用服务器返回的 120 根已收盘 K 线计算，EMA99 有足够预热数据。手机版本为 **2.4（build 17）**。
 
 ## 币安 BTCUSDT 10 分钟事件合约
 
@@ -93,6 +93,23 @@ Web「币安现货」与 iPhone 波浪卡片的现货图都支持一键切换技
 - 预览按行情、方向、反转条件满足数分组。至少 20 个已判定样本，使用 `(命中+10)/(样本+20)` 向 50% 收缩。假设赢时净付 80%，每次另预留本金的 1% 作为成本，要求 `1.8 × p − 1.01 > 0`。未接入真实兑付报价。初筛冻结估计，到点复核价格、订单流、动量、深度和风险。独立研究预测不受此筛选限制。
 - 历史先验在 2026-12-01 UTC 截止，只使用整分钟的精确 600 秒指数结果，未虚构半分钟价格、盘口或新闻。已收盘分钟在预览时须对齐，历史和后续在线极值样本都按入场时间计算 600 秒涨跌。被拒绝的极值也保留用于校准，只有真实首秒指数齐全、已到期且非平局的记录参与更新。对已查阅的 12 月 1–25 日数据仅做诊断，无法替代新样本验证。
 - 在项目上一级执行 `python3 -m btc_event_bot.validate_binance_reversal "$HOME/Library/Application Support/BTCSignal/data/binance-direction-20261226" /tmp/binance-reversal.json` 重建先验，可与 `binance_reversal.json` 对照。
+
+### V21 反转验证
+
+[本轮报告](output/Binance-V21-report.md) · [验证约定](output/Binance-V21-protocol.md)。历史主检和独立复核均未通过。原版仍负责模拟入场与提醒。V21 只记录独立候选，网页和 iPhone 均可在「符合入场条件」下展开「V21 反转验证」。计数只含已到期、非平局的 V21 模拟入场。每轮预测和旧账本单独保留。
+
+V21 用分组之外的合格记录收缩概率，要求主动买卖加速或三个动量指标都反转且收盘方向一致。预检锁定概率，最后 6 秒检查最近三份不同盘口和指数方向。V20 同时改为入场前采集同轮特征，旧的迟到快照标为 `legacy_late`。两者独立计数。前瞻只在首批 200 笔完成时判定一次。历史与前瞻均通过才允许替换模拟策略。接口字段为 `sequence.validation`，手机端为 `binance_wave.sequence.validation`。
+
+在项目的上级目录运行以下命令。使用已下载的月档及各自的校验和，主检、复核各自读取 `spot` 和 `index` 下的 `YYYY-MM.zip` 和 `YYYY-MM.sha`，结果写入临时目录，不覆盖冻结报告或账本。
+
+```bash
+cache="$HOME/Library/Application Support/BTCSignal/data/binance-v21-20261227"
+checkdir="$(mktemp -d)"
+python3 -m btc_event_bot.validate_binance_v21 "$cache" "$checkdir/audit.json"
+python3 -m btc_event_bot.validate_binance_v21 "$cache/older" "$checkdir/replication.json" --replication
+cmp "$checkdir/audit.json" btc_event_bot/output/Binance-V21-audit.json
+cmp "$checkdir/replication.json" btc_event_bot/output/Binance-V21-replication.json
+```
 
 ### 逐轮预测与筛选模拟
 
@@ -118,7 +135,7 @@ Gate 面板只做事件合约方向研究：Gate 官方结果用于复核，`mar
 - 结果：7.5m 全网格 holdout，冻结 spot+index 50.87%，HGB 仅价格 51.04%，HGB 加 32 个新特征 49.83%；3.5m 全网格 51.25% → 51.13% → 50.64%。30 分钟 10% 极值子集同样没有稳定提升（7.5m：54.70% → 49.17%；3.5m：53.52% → 51.05%）。新特征没有通过“dev/holdout 一致且区间不含 0”的门槛。历史无盘口深度和逐笔大单，暂不能判断这两类信息。
 - **实时影子**：`binance_v20_shadow.py` 每 450 秒记录一次检查；采集当前 20 档深度/买卖占比、CVD/短长主动流、aggTrade 大单（≥$50k）净额、ETH 1/5/15 分钟收益、spot-index 价差，以及可得的 funding/basis/OI（本机 fapi 451，资金费/OI/基差用 data.binance.vision 归档，滞后如实标记）。数据写入 `~/Library/Application Support/BTCSignal/data/btc-index.v20.sqlite3`。
 - **200 样本门**：只统计 V20Shadow 首次启动后新记录并到期的 actual entries；旧账本 50 笔只显示为基线，不计入。`samples>=200` 且 Wilson 95% 下限 ≥60% 前 `ready=false`，即使达标也 `shadow_only=true`、不自动放行；当前 0/200。
-- 事件信号页在币安模块下方显示“V20 新信息影子 · 影子中”卡片；未改现有入场、提醒、账本、iOS 或其他模块。影子字段与覆盖状态可在 `/api/gate/walk-forward` 的 `v20_shadow` 查看，数据库路径独立，不参与 live 决策。
+- 事件信号页在币安模块下方显示“V20 新信息影子 · 影子中”卡片；V20 不修改入场、提醒及原账本。影子字段与覆盖状态可在 `/api/gate/walk-forward` 的 `v20_shadow` 查看，数据库路径独立，不参与 live 决策。
 
 下一步：让实时影子累计 200 个已判定入场，优先验证盘口深度/大单流增量；若仍无稳定增益，不切换模型。历史研究脚本与数据缓存可复现，缓存位于 `~/Library/Application Support/BTCSignal/data/binance-v20-20261227`。
 
@@ -130,4 +147,4 @@ PYTHONPATH="/Users/mac/Documents/ChatGPT/github/tmp/v7-libs:$HOME/Library/Applic
   python3 -m unittest discover -s btc_event_bot -t .
 ```
 
-全量 Python 测试当前为 564 项。iOS 使用上面的 `xcodebuild` 验证。历史 OKX 研究代码/报告仍在仓库用于审计，但不再由当前信号台启动或由网页/App 展示。
+本轮通过 576 项 Python 测试。iOS 使用上面的 `xcodebuild` 验证。历史 OKX 研究代码/报告仍在仓库用于审计，但不再由当前信号台启动或由网页/App 展示。

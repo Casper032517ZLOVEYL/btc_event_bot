@@ -222,7 +222,7 @@ def serve(path: Path, port: int):
         threading.Thread(target=binance_contracts.run, args=(stop,), name="binance-event-contracts", daemon=True).start()
         v20_worker = threading.Thread(
             target=v20_shadow.run,
-            args=(stop, lambda now: binance_contracts.state(now, compact=True)),
+            args=(stop, binance_contracts.research_snapshot),
             name="binance-v20-shadow", daemon=True,
         )
         v20_worker.start()

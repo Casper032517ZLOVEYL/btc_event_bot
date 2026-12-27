@@ -125,16 +125,19 @@ def risk_state(db):
     return dict(streak=row[2], paused=bool(row[3]), left_zone=bool(row[4]), asof=row[5])
 
 
-def update_risk(db, now, bar=None):
+def update_risk(db, now, bar=None, *, trial=False):
     """Consume each scored settlement once. Only later completed bars unlock a pause."""
-    row = db.execute("SELECT * FROM interval_risk WHERE id=1").fetchone()
+    # Two separate ledgers, identical stop/rearm state machine.
+    table = "v21_risk" if trial else "interval_risk"
+    source = "v21_checks WHERE entered=1 AND" if trial else "interval_calls WHERE"
+    row = db.execute(f"SELECT * FROM {table} WHERE id=1").fetchone()
     if row:
         _, cursor, streak, paused, left, last = row
     else:
         cursor = streak = paused = left = last = 0
     results = db.execute(
-        """SELECT settle_at, (settle>entry)=(side='up') FROM interval_calls
-           WHERE settle<>entry AND settle_at>? AND settle_at<=? ORDER BY settle_at DESC"""
+        f"""SELECT settle_at, (settle>entry)=(side='up') FROM {source}
+           settle<>entry AND settle_at>? AND settle_at<=? ORDER BY settle_at DESC"""
         + (" LIMIT 3" if not row else ""),
         (cursor, now),
     ).fetchall()
@@ -155,8 +158,8 @@ def update_risk(db, now, bar=None):
                 streak = paused = left = 0
     state = (1, cursor, streak, paused, left, last)
     if not row or tuple(row) != state:
-        db.execute("INSERT OR REPLACE INTO interval_risk VALUES(?,?,?,?,?,?)", state)
-    return risk_state(db)
+        db.execute(f"INSERT OR REPLACE INTO {table} VALUES(?,?,?,?,?,?)", state)
+    return dict(streak=streak, paused=bool(paused), left_zone=bool(left), asof=last)
 
 
 def history(db, model, now):
@@ -248,7 +251,7 @@ def mark(db, start, now, price):
         )
 
 
-def confirmed(f, side, risk, setup):
+def confirmed(f, side, risk, setup, *, version=VERSION):
     # The probability is frozen at T-60. Do not demand two consecutive reversals,
     # or reuse a pre-upgrade preview that lacks the supporting observation.
     if (
@@ -257,7 +260,7 @@ def confirmed(f, side, risk, setup):
         or not side
         or not f.get("fresh")
         or setup["side"] != side
-        or setup["version"] != VERSION
+        or setup["version"] != version
         or setup["reason"]
         or not setup["ev"]
         or setup["ev"] <= 0

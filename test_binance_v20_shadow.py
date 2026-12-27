@@ -134,22 +134,22 @@ class ShadowBase(unittest.TestCase):
                  spread=0.01, cvd=12345.0, fast=0.1, slow=0.2, candidate=0.62,
                  model=0.55, pred_start=None, pred_side="up"):
         if pred_start is None:
-            base = int(now) // 600 * 600
-            pred_start = base + max(x for x in (0, 210, 420) if base + x <= now)
+            pred_start = bi.next_entry(now)
         return {
             "current": {"start": int(now) // 600 * 600, "current": index,
                         "current_at": now - 0.5, "fresh": True},
             "tick": {"at": now - 0.5, "price": index},
             "wave": {
                 "fresh": True, "price": spot, "loc": loc, "cvd": cvd,
+                "at": now - 0.2, "book_at": now - 0.1, "asof": int(now)//60*60,
                 "depth": {"buy": depth_buy, "spread": spread},
                 "direction_inputs": {"fast": fast, "slow": slow},
             },
-            "sequence": {"predictions": {"current": {
+            "target": {
                 "start": pred_start, "side": pred_side,
                 "candidate_up": candidate, "model_up": model,
                 "version": "spot-index-20261201",
-            }}},
+            },
         }
 
 
@@ -300,16 +300,16 @@ class CaptureTests(ShadowBase):
     def test_live_tick_captures_once_per_slot_with_all_available_features(self):
         shadow = V20Shadow(self.path, now=S - 100)
         self.addCleanup(shadow.started.set)
-        shadow.tick(S + 1, self.snapshot(S + 1))          # inside grace: wait
+        shadow.tick(S - 7, self.snapshot(S - 7))          # before capture window
         self.assertEqual(shadow.connect().execute("SELECT count(*) FROM v20_shadow").fetchone()[0], 0)
-        shadow.tick(S + 5, self.snapshot(S + 5))
+        shadow.tick(S - 4, self.snapshot(S - 4))
         shadow.tick(S + 7, self.snapshot(S + 7))          # same slot: idempotent
         with closing(shadow.connect()) as db:
             rows = [dict(row) for row in db.execute("SELECT * FROM v20_shadow")]
         self.assertEqual(len(rows), 1)
         row = rows[0]
         self.assertEqual(row["start"], S)
-        self.assertEqual(row["captured"], S + 5)
+        self.assertEqual(row["captured"], S - 4)
         self.assertEqual(row["capture_source"], "live")
         self.assertEqual(row["is_entry"], 0)
         self.assertEqual(row["index_price"], 101.0)
@@ -328,8 +328,9 @@ class CaptureTests(ShadowBase):
         self.assertEqual(row["candidate_up"], 0.62)
         self.assertEqual(row["model_up"], 0.55)
         self.assertEqual(row["model_version"], "spot-index-20261201")
-        self.assertEqual(row["entry"], 101.0)
-        self.assertEqual(row["entry_at"], S + 4.5)
+        self.assertIsNone(row["entry"])
+        self.assertIsNone(row["entry_at"])
+        self.assertLess(row["book_at"], S)
         self.assertIsNone(row["side"])
         self.assertIsNone(row["actual"])
         self.assertIsNone(row["funding_rate"])
@@ -346,7 +347,7 @@ class CaptureTests(ShadowBase):
         shadow = V20Shadow(self.path, now=S - 100)
         self.addCleanup(shadow.started.set)
         shadow.started.set()
-        shadow.tick(S + 5, self.snapshot(S + 5))
+        shadow.tick(S - 4, self.snapshot(S - 4))
         # Actual entry appears in the existing interval_calls ledger.
         self.add_calls([(S, "up", 100.5, None)])
         shadow.tick(S + 7, self.snapshot(S + 7))
@@ -404,11 +405,11 @@ class CaptureTests(ShadowBase):
         second = V20Shadow(self.path, now=S - 100)
         self.addCleanup(first.started.set)
         first.tick(S + 25, self.snapshot(S + 25))  # beyond capture window: missed check
-        first.tick(S + 451, self.snapshot(S + 451))  # inside grace
-        first.tick(S + 455, self.snapshot(S + 455))
-        second.tick(S + 456, self.snapshot(S + 456))  # duplicate live capture
-        first.tick(S + 905, self.snapshot(S + 905))
-        second.tick(S + 906, self.snapshot(S + 906))  # duplicate slot from another instance
+        first.tick(S + 443, self.snapshot(S + 443))  # before window
+        first.tick(S + 446, self.snapshot(S + 446))
+        second.tick(S + 448, self.snapshot(S + 448))  # duplicate live capture
+        first.tick(S + 896, self.snapshot(S + 896))
+        second.tick(S + 898, self.snapshot(S + 898))  # duplicate slot from another instance
         with closing(first.connect()) as db:
             rows = [dict(row) for row in db.execute("SELECT * FROM v20_shadow ORDER BY start")]
         self.assertEqual([row["start"] for row in rows], [S + 450, S + 900])
@@ -420,40 +421,25 @@ class CaptureTests(ShadowBase):
         self.assertEqual(state["coverage"]["checks"]["recorded"], 2)
         self.assertEqual(state["coverage"]["checks"]["missing"], 1)
 
-    def test_snapshot_failure_is_isolated_and_records_null_row(self):
+    def test_snapshot_failures_late_data_and_other_predictions_never_seed_features(self):
         shadow = V20Shadow(self.path, now=S - 100)
-        self.addCleanup(shadow.started.set)
-        shadow.started.set()
-
         def broken(now):
             raise RuntimeError("binance_contracts.state unavailable")
-
-        self.assertTrue(shadow.pulse(S + 5, broken))
-        row = dict(shadow.connect().execute("SELECT * FROM v20_shadow WHERE start=?", (S,)).fetchone())
-        self.assertEqual(row["capture_source"], "live")
-        self.assertEqual(row["is_entry"], 0)
-        self.assertIsNone(row["index_price"])
-        self.assertIsNone(row["depth_buy"])
-        self.assertIsNone(row["candidate_up"])
-        coverage = json.loads(row["coverage"])
-        self.assertIn("binance_contracts.state unavailable", coverage["snapshot_error"])
+        self.assertTrue(shadow.pulse(S - 5, broken))
         self.assertIn("binance_contracts.state unavailable", shadow.error)
-        # The next healthy poll clears the last error.
-        self.assertTrue(shadow.pulse(S + 6, lambda now: self.snapshot(now)))
+        self.assertTrue(shadow.pulse(S - 4, lambda now: {"wave":"bad"}))
         self.assertIsNone(shadow.error)
-        # Malformed snapshot structures are tolerated too.
-        self.assertTrue(shadow.pulse(S + 455, lambda now: {
-            "current": [], "wave": "bad", "sequence": 5, "tick": None,
-        }))
-        row = dict(shadow.connect().execute("SELECT * FROM v20_shadow WHERE start=?", (S + 450,)).fetchone())
-        self.assertIsNotNone(row)
-        self.assertIsNone(row["depth_buy"])
+        shadow.tick(S - 3, self.snapshot(S - 3, pred_start=S-30))
+        shadow.tick(S - 2, self.snapshot(S - 1))
+        shadow.tick(S + 5, self.snapshot(S + 5, pred_start=S))
+        with closing(shadow.connect()) as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM v20_shadow").fetchone()[0],0)
 
     def test_missing_or_broken_calls_ledger_does_not_block_live_capture(self):
         missing = self.tmp / "no-calls.sqlite3"
         shadow = V20Shadow(self.path, calls_path=missing, now=S - 100)
         self.addCleanup(shadow.started.set)
-        shadow.tick(S + 5, self.snapshot(S + 5))
+        shadow.tick(S - 4, self.snapshot(S - 4))
         self.assertIsNotNone(shadow.calls_error)
         row = shadow.connect().execute("SELECT * FROM v20_shadow WHERE start=?", (S,)).fetchone()
         self.assertEqual(row["capture_source"], "live")
@@ -771,15 +757,15 @@ class CollectorParsingTests(unittest.TestCase):
 
 class CoverageAndIntegrationTests(ShadowBase):
     def test_full_coverage_and_state_exposure(self):
-        now = S + 5
+        now = S - 4
         shadow = V20Shadow(self.path, now=S - 100)
         self.addCleanup(shadow.started.set)
         shadow.started.set()
         # Aggressive flow: 60k buy + 20k sell inside the last minute.
         shadow.agg.ingest(agg_packet(now - 30, 60000, 1.0, False), now=now)
         shadow.agg.ingest(agg_packet(now - 45, 20000, 1.0, True), now=now)
-        # ETH seed ending at minute S.
-        minutes = [S - 30 * 60 + i * 60 for i in range(31)]
+        # ETH seed ending at the prior minute.
+        minutes = [S - 31 * 60 + i * 60 for i in range(31)]
         shadow.eth.seed([[t * 1000, "0", "0", "0", str(100 + i), "0"] for i, t in enumerate(minutes)],
                         now=now)
         # Funding/basis/OI fallback from archives.
@@ -808,7 +794,7 @@ class CoverageAndIntegrationTests(ShadowBase):
 
         shadow.funding_feed = MarketContext(fetch=fake_fetch)
         self.assertTrue(shadow.funding_feed.refresh(now))
-        shadow.tick(S + 5, self.snapshot(S + 5))
+        shadow.tick(S - 4, self.snapshot(S - 4))
         row = dict(shadow.connect().execute("SELECT * FROM v20_shadow WHERE start=?", (S,)).fetchone())
         self.assertEqual(row["agg_net_1m"], 40000.0)
         self.assertEqual(row["agg_net_5m"], 40000.0)
@@ -844,7 +830,7 @@ class CoverageAndIntegrationTests(ShadowBase):
         shadow = V20Shadow(self.path, now=S - 100)
         self.addCleanup(shadow.started.set)
         shadow.started.set()
-        shadow.tick(S + 5, self.snapshot(S + 5))
+        shadow.tick(S - 4, self.snapshot(S - 4))
         state = shadow.state(now=S + 6)
         self.assertEqual(state["coverage"]["depth"]["status"], "ok")
         for key in ("agg", "eth", "funding", "basis", "oi"):

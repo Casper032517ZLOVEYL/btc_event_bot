@@ -1,0 +1,957 @@
+{
+  "version": "v21-reversal-1",
+  "historical_only": true,
+  "coverage": {
+    "slots": 103652,
+    "missing": 14662,
+    "invalid_spot": 1
+  },
+  "extremes": 20051,
+  "embargo": 1800,
+  "first": 2023,
+  "stop": 2025,
+  "expanding": {
+    "base": {
+      "samples": 43,
+      "hits": 26,
+      "accuracy": 0.6046511627906976,
+      "lower": 0.4557879659331909,
+      "net": 3.37,
+      "loss": 17.17,
+      "drawdown": 4.13,
+      "stress": 2.94
+    },
+    "candidate": {
+      "samples": 0,
+      "hits": 0,
+      "accuracy": null,
+      "lower": null,
+      "net": 0,
+      "loss": 0.0,
+      "drawdown": 0,
+      "stress": 0.0
+    },
+    "confirmed": {
+      "samples": 254,
+      "hits": 137,
+      "accuracy": 0.5393700787401575,
+      "lower": 0.47793929092187315,
+      "net": -9.94,
+      "loss": 118.17,
+      "drawdown": 24.4,
+      "stress": -12.48
+    },
+    "accelerating": {
+      "samples": 249,
+      "hits": 135,
+      "accuracy": 0.5421686746987951,
+      "lower": 0.4801128425079917,
+      "net": -8.49,
+      "loss": 115.14,
+      "drawdown": 22.16,
+      "stress": -10.98
+    },
+    "folds": [
+      {
+        "start": 1672531200,
+        "end": 1680307200,
+        "rejected": {
+          "samples": 9,
+          "ev": 9
+        },
+        "brier_pairs": 9,
+        "brier": [
+          0.2585034013605442,
+          0.24878229728736878
+        ],
+        "base": {
+          "samples": 0,
+          "hits": 0,
+          "accuracy": null,
+          "lower": null,
+          "net": 0,
+          "loss": 0.0,
+          "drawdown": 0,
+          "stress": 0.0
+        },
+        "candidate": {
+          "samples": 0,
+          "hits": 0,
+          "accuracy": null,
+          "lower": null,
+          "net": 0,
+          "loss": 0.0,
+          "drawdown": 0,
+          "stress": 0.0
+        },
+        "confirmed": {
+          "samples": 18,
+          "hits": 10,
+          "accuracy": 0.5555555555555556,
+          "lower": 0.33716069428251627,
+          "net": -0.18,
+          "loss": 8.08,
+          "drawdown": 4.7,
+          "stress": -0.36
+        },
+        "accelerating": {
+          "samples": 18,
+          "hits": 10,
+          "accuracy": 0.5555555555555556,
+          "lower": 0.33716069428251627,
+          "net": -0.18,
+          "loss": 8.08,
+          "drawdown": 4.7,
+          "stress": -0.36
+        }
+      },
+      {
+        "start": 1680307200,
+        "end": 1688169600,
+        "rejected": {
+          "ev": 25
+        },
+        "brier_pairs": 25,
+        "brier": [
+          0.24212466359092658,
+          0.24153698468107507
+        ],
+        "base": {
+          "samples": 0,
+          "hits": 0,
+          "accuracy": null,
+          "lower": null,
+          "net": 0,
+          "loss": 0.0,
+          "drawdown": 0,
+          "stress": 0.0
+        },
+        "candidate": {
+          "samples": 0,
+          "hits": 0,
+          "accuracy": null,
+          "lower": null,
+          "net": 0,
+          "loss": 0.0,
+          "drawdown": 0,
+          "stress": 0.0
+        },
+        "confirmed": {
+          "samples": 25,
+          "hits": 17,
+          "accuracy": 0.68,
+          "lower": 0.48409913734576715,
+          "net": 5.35,
+          "loss": 8.08,
+          "drawdown": 2.24,
+          "stress": 5.1
+        },
+        "accelerating": {
+          "samples": 25,
+          "hits": 17,
+          "accuracy": 0.68,
+          "lower": 0.48409913734576715,
+          "net": 5.35,
+          "loss": 8.08,
+          "drawdown": 2.24,
+          "stress": 5.1
+        }
+      },
+      {
+        "start": 1688169600,
+        "end": 1696118400,
+        "rejected": {
+          "ev": 27,
+          "samples": 1
+        },
+        "brier_pairs": 27,
+        "brier": [
+          0.26601665048859946,
+          0.26777073227547216
+        ],
+        "base": {
+          "samples": 13,
+          "hits": 6,
+          "accuracy": 0.46153846153846156,
+          "lower": 0.23205754301488138,
+          "net": -2.33,
+          "loss": 7.07,
+          "drawdown": 3.12,
+          "stress": -2.46
+        },
+        "candidate": {
+          "samples": 0,
+          "hits": 0,
+          "accuracy": null,
+          "lower": null,
+          "net": 0,
+          "loss": 0.0,
+          "drawdown": 0,
+          "stress": 0.0
+        },
+        "confirmed": {
+          "samples": 28,
+          "hits": 10,
+          "accuracy": 0.35714285714285715,
+          "lower": 0.20705611972458876,
+          "net": -10.28,
+          "loss": 18.18,
+          "drawdown": 10.28,
+          "stress": -10.56
+        },
+        "accelerating": {
+          "samples": 28,
+          "hits": 10,
+          "accuracy": 0.35714285714285715,
+          "lower": 0.20705611972458876,
+          "net": -10.28,
+          "loss": 18.18,
+          "drawdown": 10.28,
+          "stress": -10.56
+        }
+      },
+      {
+        "start": 1696118400,
+        "end": 1704067200,
+        "rejected": {
+          "ev": 44
+        },
+        "brier_pairs": 44,
+        "brier": [
+          0.24970807559827596,
+          0.2500793866266371
+        ],
+        "base": {
+          "samples": 0,
+          "hits": 0,
+          "accuracy": null,
+          "lower": null,
+          "net": 0,
+          "loss": 0.0,
+          "drawdown": 0,
+          "stress": 0.0
+        },
+        "candidate": {
+          "samples": 0,
+          "hits": 0,
+          "accuracy": null,
+          "lower": null,
+          "net": 0,
+          "loss": 0.0,
+          "drawdown": 0,
+          "stress": 0.0
+        },
+        "confirmed": {
+          "samples": 45,
+          "hits": 22,
+          "accuracy": 0.4888888888888889,
+          "lower": 0.3495678935302451,
+          "net": -5.85,
+          "loss": 23.23,
+          "drawdown": 8.35,
+          "stress": -6.3
+        },
+        "accelerating": {
+          "samples": 44,
+          "hits": 22,
+          "accuracy": 0.5,
+          "lower": 0.35831521095931473,
+          "net": -4.84,
+          "loss": 22.22,
+          "drawdown": 7.34,
+          "stress": -5.28
+        }
+      },
+      {
+        "start": 1704067200,
+        "end": 1711929600,
+        "rejected": {
+          "ev": 36
+        },
+        "brier_pairs": 36,
+        "brier": [
+          0.24556557263475007,
+          0.24770478074927751
+        ],
+        "base": {
+          "samples": 0,
+          "hits": 0,
+          "accuracy": null,
+          "lower": null,
+          "net": 0,
+          "loss": 0.0,
+          "drawdown": 0,
+          "stress": 0.0
+        },
+        "candidate": {
+          "samples": 0,
+          "hits": 0,
+          "accuracy": null,
+          "lower": null,
+          "net": 0,
+          "loss": 0.0,
+          "drawdown": 0,
+          "stress": 0.0
+        },
+        "confirmed": {
+          "samples": 37,
+          "hits": 19,
+          "accuracy": 0.5135135135135135,
+          "lower": 0.35894637225980913,
+          "net": -3.17,
+          "loss": 18.18,
+          "drawdown": 5.49,
+          "stress": -3.54
+        },
+        "accelerating": {
+          "samples": 36,
+          "hits": 19,
+          "accuracy": 0.5277777777777778,
+          "lower": 0.3700567162693947,
+          "net": -2.16,
+          "loss": 17.17,
+          "drawdown": 4.48,
+          "stress": -2.52
+        }
+      },
+      {
+        "start": 1711929600,
+        "end": 1719792000,
+        "rejected": {
+          "ev": 22
+        },
+        "brier_pairs": 22,
+        "brier": [
+          0.24033232025924256,
+          0.24413816525583937
+        ],
+        "base": {
+          "samples": 0,
+          "hits": 0,
+          "accuracy": null,
+          "lower": null,
+          "net": 0,
+          "loss": 0.0,
+          "drawdown": 0,
+          "stress": 0.0
+        },
+        "candidate": {
+          "samples": 0,
+          "hits": 0,
+          "accuracy": null,
+          "lower": null,
+          "net": 0,
+          "loss": 0.0,
+          "drawdown": 0,
+          "stress": 0.0
+        },
+        "confirmed": {
+          "samples": 24,
+          "hits": 13,
+          "accuracy": 0.5416666666666666,
+          "lower": 0.3507455355310663,
+          "net": -0.84,
+          "loss": 11.11,
+          "drawdown": 3.03,
+          "stress": -1.08
+        },
+        "accelerating": {
+          "samples": 22,
+          "hits": 12,
+          "accuracy": 0.5454545454545454,
+          "lower": 0.3465947328904156,
+          "net": -0.62,
+          "loss": 10.1,
+          "drawdown": 2.46,
+          "stress": -0.84
+        }
+      },
+      {
+        "start": 1719792000,
+        "end": 1727740800,
+        "rejected": {
+          "ev": 24
+        },
+        "brier_pairs": 24,
+        "brier": [
+          0.25035409078448967,
+          0.2490279758830353
+        ],
+        "base": {
+          "samples": 11,
+          "hits": 6,
+          "accuracy": 0.5454545454545454,
+          "lower": 0.2800877556899882,
+          "net": -0.31,
+          "loss": 5.05,
+          "drawdown": 2.02,
+          "stress": -0.42
+        },
+        "candidate": {
+          "samples": 0,
+          "hits": 0,
+          "accuracy": null,
+          "lower": null,
+          "net": 0,
+          "loss": 0.0,
+          "drawdown": 0,
+          "stress": 0.0
+        },
+        "confirmed": {
+          "samples": 24,
+          "hits": 13,
+          "accuracy": 0.5416666666666666,
+          "lower": 0.3507455355310663,
+          "net": -0.84,
+          "loss": 11.11,
+          "drawdown": 3.03,
+          "stress": -1.08
+        },
+        "accelerating": {
+          "samples": 24,
+          "hits": 13,
+          "accuracy": 0.5416666666666666,
+          "lower": 0.3507455355310663,
+          "net": -0.84,
+          "loss": 11.11,
+          "drawdown": 3.03,
+          "stress": -1.08
+        }
+      },
+      {
+        "start": 1727740800,
+        "end": 1735689600,
+        "rejected": {
+          "ev": 50,
+          "samples": 2
+        },
+        "brier_pairs": 50,
+        "brier": [
+          0.24123233283755557,
+          0.2421417345512725
+        ],
+        "base": {
+          "samples": 19,
+          "hits": 14,
+          "accuracy": 0.7368421052631579,
+          "lower": 0.5120803155892935,
+          "net": 6.01,
+          "loss": 5.05,
+          "drawdown": 2.02,
+          "stress": 5.82
+        },
+        "candidate": {
+          "samples": 0,
+          "hits": 0,
+          "accuracy": null,
+          "lower": null,
+          "net": 0,
+          "loss": 0.0,
+          "drawdown": 0,
+          "stress": 0.0
+        },
+        "confirmed": {
+          "samples": 53,
+          "hits": 33,
+          "accuracy": 0.6226415094339622,
+          "lower": 0.488066502360923,
+          "net": 5.87,
+          "loss": 20.2,
+          "drawdown": 4.35,
+          "stress": 5.34
+        },
+        "accelerating": {
+          "samples": 52,
+          "hits": 32,
+          "accuracy": 0.6153846153846154,
+          "lower": 0.4795962694074179,
+          "net": 5.08,
+          "loss": 20.2,
+          "drawdown": 4.35,
+          "stress": 4.56
+        }
+      }
+    ],
+    "checks": {
+      "both": false,
+      "accuracy": false,
+      "net": false,
+      "loss": true,
+      "drawdown": true,
+      "quarters": false
+    },
+    "passed": false
+  },
+  "rolling": {
+    "base": {
+      "samples": 23,
+      "hits": 13,
+      "accuracy": 0.5652173913043478,
+      "lower": 0.36811049305016963,
+      "net": 0.17,
+      "loss": 10.1,
+      "drawdown": 3.12,
+      "stress": -0.06
+    },
+    "candidate": {
+      "samples": 0,
+      "hits": 0,
+      "accuracy": null,
+      "lower": null,
+      "net": 0,
+      "loss": 0.0,
+      "drawdown": 0,
+      "stress": 0.0
+    },
+    "confirmed": {
+      "samples": 254,
+      "hits": 137,
+      "accuracy": 0.5393700787401575,
+      "lower": 0.47793929092187315,
+      "net": -9.94,
+      "loss": 118.17,
+      "drawdown": 24.4,
+      "stress": -12.48
+    },
+    "accelerating": {
+      "samples": 249,
+      "hits": 135,
+      "accuracy": 0.5421686746987951,
+      "lower": 0.4801128425079917,
+      "net": -8.49,
+      "loss": 115.14,
+      "drawdown": 22.16,
+      "stress": -10.98
+    },
+    "folds": [
+      {
+        "start": 1672531200,
+        "end": 1680307200,
+        "rejected": {
+          "samples": 9,
+          "ev": 9
+        },
+        "brier_pairs": 9,
+        "brier": [
+          0.2585034013605442,
+          0.24878229728736878
+        ],
+        "base": {
+          "samples": 0,
+          "hits": 0,
+          "accuracy": null,
+          "lower": null,
+          "net": 0,
+          "loss": 0.0,
+          "drawdown": 0,
+          "stress": 0.0
+        },
+        "candidate": {
+          "samples": 0,
+          "hits": 0,
+          "accuracy": null,
+          "lower": null,
+          "net": 0,
+          "loss": 0.0,
+          "drawdown": 0,
+          "stress": 0.0
+        },
+        "confirmed": {
+          "samples": 18,
+          "hits": 10,
+          "accuracy": 0.5555555555555556,
+          "lower": 0.33716069428251627,
+          "net": -0.18,
+          "loss": 8.08,
+          "drawdown": 4.7,
+          "stress": -0.36
+        },
+        "accelerating": {
+          "samples": 18,
+          "hits": 10,
+          "accuracy": 0.5555555555555556,
+          "lower": 0.33716069428251627,
+          "net": -0.18,
+          "loss": 8.08,
+          "drawdown": 4.7,
+          "stress": -0.36
+        }
+      },
+      {
+        "start": 1680307200,
+        "end": 1688169600,
+        "rejected": {
+          "ev": 25
+        },
+        "brier_pairs": 25,
+        "brier": [
+          0.2453774965564738,
+          0.24315011951444326
+        ],
+        "base": {
+          "samples": 10,
+          "hits": 7,
+          "accuracy": 0.7,
+          "lower": 0.3967732199795652,
+          "net": 2.5,
+          "loss": 3.03,
+          "drawdown": 2.02,
+          "stress": 2.4
+        },
+        "candidate": {
+          "samples": 0,
+          "hits": 0,
+          "accuracy": null,
+          "lower": null,
+          "net": 0,
+          "loss": 0.0,
+          "drawdown": 0,
+          "stress": 0.0
+        },
+        "confirmed": {
+          "samples": 25,
+          "hits": 17,
+          "accuracy": 0.68,
+          "lower": 0.48409913734576715,
+          "net": 5.35,
+          "loss": 8.08,
+          "drawdown": 2.24,
+          "stress": 5.1
+        },
+        "accelerating": {
+          "samples": 25,
+          "hits": 17,
+          "accuracy": 0.68,
+          "lower": 0.48409913734576715,
+          "net": 5.35,
+          "loss": 8.08,
+          "drawdown": 2.24,
+          "stress": 5.1
+        }
+      },
+      {
+        "start": 1688169600,
+        "end": 1696118400,
+        "rejected": {
+          "ev": 27,
+          "samples": 1
+        },
+        "brier_pairs": 27,
+        "brier": [
+          0.2620293146924575,
+          0.2643251880908993
+        ],
+        "base": {
+          "samples": 13,
+          "hits": 6,
+          "accuracy": 0.46153846153846156,
+          "lower": 0.23205754301488138,
+          "net": -2.33,
+          "loss": 7.07,
+          "drawdown": 3.12,
+          "stress": -2.46
+        },
+        "candidate": {
+          "samples": 0,
+          "hits": 0,
+          "accuracy": null,
+          "lower": null,
+          "net": 0,
+          "loss": 0.0,
+          "drawdown": 0,
+          "stress": 0.0
+        },
+        "confirmed": {
+          "samples": 28,
+          "hits": 10,
+          "accuracy": 0.35714285714285715,
+          "lower": 0.20705611972458876,
+          "net": -10.28,
+          "loss": 18.18,
+          "drawdown": 10.28,
+          "stress": -10.56
+        },
+        "accelerating": {
+          "samples": 28,
+          "hits": 10,
+          "accuracy": 0.35714285714285715,
+          "lower": 0.20705611972458876,
+          "net": -10.28,
+          "loss": 18.18,
+          "drawdown": 10.28,
+          "stress": -10.56
+        }
+      },
+      {
+        "start": 1696118400,
+        "end": 1704067200,
+        "rejected": {
+          "ev": 44
+        },
+        "brier_pairs": 44,
+        "brier": [
+          0.24942861635884997,
+          0.24978533075472706
+        ],
+        "base": {
+          "samples": 0,
+          "hits": 0,
+          "accuracy": null,
+          "lower": null,
+          "net": 0,
+          "loss": 0.0,
+          "drawdown": 0,
+          "stress": 0.0
+        },
+        "candidate": {
+          "samples": 0,
+          "hits": 0,
+          "accuracy": null,
+          "lower": null,
+          "net": 0,
+          "loss": 0.0,
+          "drawdown": 0,
+          "stress": 0.0
+        },
+        "confirmed": {
+          "samples": 45,
+          "hits": 22,
+          "accuracy": 0.4888888888888889,
+          "lower": 0.3495678935302451,
+          "net": -5.85,
+          "loss": 23.23,
+          "drawdown": 8.35,
+          "stress": -6.3
+        },
+        "accelerating": {
+          "samples": 44,
+          "hits": 22,
+          "accuracy": 0.5,
+          "lower": 0.35831521095931473,
+          "net": -4.84,
+          "loss": 22.22,
+          "drawdown": 7.34,
+          "stress": -5.28
+        }
+      },
+      {
+        "start": 1704067200,
+        "end": 1711929600,
+        "rejected": {
+          "ev": 36
+        },
+        "brier_pairs": 36,
+        "brier": [
+          0.2477908962649439,
+          0.2490602237768186
+        ],
+        "base": {
+          "samples": 0,
+          "hits": 0,
+          "accuracy": null,
+          "lower": null,
+          "net": 0,
+          "loss": 0.0,
+          "drawdown": 0,
+          "stress": 0.0
+        },
+        "candidate": {
+          "samples": 0,
+          "hits": 0,
+          "accuracy": null,
+          "lower": null,
+          "net": 0,
+          "loss": 0.0,
+          "drawdown": 0,
+          "stress": 0.0
+        },
+        "confirmed": {
+          "samples": 37,
+          "hits": 19,
+          "accuracy": 0.5135135135135135,
+          "lower": 0.35894637225980913,
+          "net": -3.17,
+          "loss": 18.18,
+          "drawdown": 5.49,
+          "stress": -3.54
+        },
+        "accelerating": {
+          "samples": 36,
+          "hits": 19,
+          "accuracy": 0.5277777777777778,
+          "lower": 0.3700567162693947,
+          "net": -2.16,
+          "loss": 17.17,
+          "drawdown": 4.48,
+          "stress": -2.52
+        }
+      },
+      {
+        "start": 1711929600,
+        "end": 1719792000,
+        "rejected": {
+          "ev": 22
+        },
+        "brier_pairs": 22,
+        "brier": [
+          0.2407068697181307,
+          0.24553272948170246
+        ],
+        "base": {
+          "samples": 0,
+          "hits": 0,
+          "accuracy": null,
+          "lower": null,
+          "net": 0,
+          "loss": 0.0,
+          "drawdown": 0,
+          "stress": 0.0
+        },
+        "candidate": {
+          "samples": 0,
+          "hits": 0,
+          "accuracy": null,
+          "lower": null,
+          "net": 0,
+          "loss": 0.0,
+          "drawdown": 0,
+          "stress": 0.0
+        },
+        "confirmed": {
+          "samples": 24,
+          "hits": 13,
+          "accuracy": 0.5416666666666666,
+          "lower": 0.3507455355310663,
+          "net": -0.84,
+          "loss": 11.11,
+          "drawdown": 3.03,
+          "stress": -1.08
+        },
+        "accelerating": {
+          "samples": 22,
+          "hits": 12,
+          "accuracy": 0.5454545454545454,
+          "lower": 0.3465947328904156,
+          "net": -0.62,
+          "loss": 10.1,
+          "drawdown": 2.46,
+          "stress": -0.84
+        }
+      },
+      {
+        "start": 1719792000,
+        "end": 1727740800,
+        "rejected": {
+          "ev": 24
+        },
+        "brier_pairs": 24,
+        "brier": [
+          0.25377308238636365,
+          0.2511201652626089
+        ],
+        "base": {
+          "samples": 0,
+          "hits": 0,
+          "accuracy": null,
+          "lower": null,
+          "net": 0,
+          "loss": 0.0,
+          "drawdown": 0,
+          "stress": 0.0
+        },
+        "candidate": {
+          "samples": 0,
+          "hits": 0,
+          "accuracy": null,
+          "lower": null,
+          "net": 0,
+          "loss": 0.0,
+          "drawdown": 0,
+          "stress": 0.0
+        },
+        "confirmed": {
+          "samples": 24,
+          "hits": 13,
+          "accuracy": 0.5416666666666666,
+          "lower": 0.3507455355310663,
+          "net": -0.84,
+          "loss": 11.11,
+          "drawdown": 3.03,
+          "stress": -1.08
+        },
+        "accelerating": {
+          "samples": 24,
+          "hits": 13,
+          "accuracy": 0.5416666666666666,
+          "lower": 0.3507455355310663,
+          "net": -0.84,
+          "loss": 11.11,
+          "drawdown": 3.03,
+          "stress": -1.08
+        }
+      },
+      {
+        "start": 1727740800,
+        "end": 1735689600,
+        "rejected": {
+          "ev": 50,
+          "samples": 2
+        },
+        "brier_pairs": 50,
+        "brier": [
+          0.24257631024930748,
+          0.24367526595019942
+        ],
+        "base": {
+          "samples": 0,
+          "hits": 0,
+          "accuracy": null,
+          "lower": null,
+          "net": 0,
+          "loss": 0.0,
+          "drawdown": 0,
+          "stress": 0.0
+        },
+        "candidate": {
+          "samples": 0,
+          "hits": 0,
+          "accuracy": null,
+          "lower": null,
+          "net": 0,
+          "loss": 0.0,
+          "drawdown": 0,
+          "stress": 0.0
+        },
+        "confirmed": {
+          "samples": 53,
+          "hits": 33,
+          "accuracy": 0.6226415094339622,
+          "lower": 0.488066502360923,
+          "net": 5.87,
+          "loss": 20.2,
+          "drawdown": 4.35,
+          "stress": 5.34
+        },
+        "accelerating": {
+          "samples": 52,
+          "hits": 32,
+          "accuracy": 0.6153846153846154,
+          "lower": 0.4795962694074179,
+          "net": 5.08,
+          "loss": 20.2,
+          "drawdown": 4.35,
+          "stress": 4.56
+        }
+      }
+    ],
+    "checks": {
+      "both": false,
+      "accuracy": false,
+      "net": false,
+      "loss": true,
+      "drawdown": true,
+      "quarters": false
+    },
+    "passed": false
+  }
+}

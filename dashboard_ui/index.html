@@ -95,6 +95,17 @@
           <small>仅模拟入场 · 每 7 分 30 秒复核</small>
         </div>
         <small id="bne-strategy" hidden></small>
+        <details id="bne-validation" hidden>
+          <summary><span>V21 反转验证</span> <span id="bne-mode"></span> <b id="bne-progress-label"></b></summary>
+          <progress id="bne-trial-bar" max="200" value="0" aria-label="V21 已判定模拟入场"></progress>
+          <div class="trial-compare">
+            <div><span>原策略 · 同期</span><b id="bne-old-performance">—</b></div>
+            <div><span>V21 · 同期</span><b id="bne-new-performance">—</b></div>
+          </div>
+          <div id="bne-trial-latest"></div>
+          <div id="bne-trial-summary"></div>
+          <small>按每笔 1 单位模拟。只统计有首秒指数的已判定入场。历史与前瞻均须通过，95% 命中率下限须达 60%，亏损和最大回撤均不能增加。</small>
+        </details>
         <div class="validation-table"><table aria-label="符合入场条件"><thead><tr><th scope="col">时间 · 北京</th><th scope="col">方向</th><th scope="col">锁定指数</th><th scope="col">到期时间</th><th scope="col">到期指数</th><th scope="col">结果</th><th scope="col">累计命中率</th><th scope="col">依据</th></tr></thead><tbody id="bne-entry-history"></tbody></table></div>
         <div class="pulse-line"><small id="bne-entry-quality"></small><button type="button" class="ledger-more" aria-controls="bne-entry-history" id="bne-entry-more" aria-expanded="false">展开记录 ↓</button></div>
       </article>
@@ -183,7 +194,7 @@
         <span>基差 <b id="v20-cov-basis" data-state="pending">—</b></span>
         <span>OI <b id="v20-cov-oi" data-state="pending">—</b></span>
       </div>
-      <p class="validation-foot" id="v20-shadow-note">未达 200 不放行 · 仅记录新信息，不参与入场、提醒、模型训练或旧账本；样本只统计 V20Shadow 启动之后新记录并到期的实际入场，旧账本仅作基线展示。</p>
+      <p class="validation-foot" id="v20-shadow-note">未达 200 不放行 · V20 只跟踪启动后已判定的模拟入场。盘口在入场前 6 秒采集，旧的延迟快照已隔离。V21 独立验证见上方「符合入场条件」。</p>
     </section>
     <section class="panel validation workspace-card live-card" aria-labelledby="bn-title">
       <div class="validation-head">

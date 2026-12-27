@@ -291,6 +291,7 @@ class Spot:
         self.at = self.book_at = 0
         self.features = None
         self.update_id = 0
+        self.book_history = deque(maxlen=12)
 
     def update(self, packet, now):
         stream, body = packet["stream"], packet["data"]
@@ -299,6 +300,7 @@ class Spot:
             with self.lock:
                 if body["lastUpdateId"] > self.update_id:
                     self.depth, self.book_at, self.update_id = levels, now, body["lastUpdateId"]
+                    self.book_history.append((now, self.update_id, levels["buy"]))
             return
         if stream != "btcusdt@kline_1m" or body["s"] != "BTCUSDT":
             raise ValueError("Unexpected stream")
@@ -326,6 +328,7 @@ class Spot:
     def snapshot(self, now, macro, streak, minutes=1, limit=180):
         with self.lock:
             f, depth, at, book_at, rows = self.features, self.depth, self.at, self.book_at, self.rows[:]
+            history = tuple(self.book_history) if not limit else ()
         fresh = bool(
             f
             and depth
@@ -341,6 +344,7 @@ class Spot:
             depth=depth,
             at=at,
             book_at=book_at,
+            book_history=history,
             price=rows[-1][4],
             minutes=minutes,
             bars=chart(rows, minutes)[-limit:] if limit else [],
@@ -362,6 +366,7 @@ class Spot:
                 with self.lock:
                     self.rows = rows
                     self.update_id = 0
+                    self.book_history.clear()
                     self.features = self.depth = None
                     self.at = self.book_at = 0
                 conn = websocket.create_connection(STREAM, timeout=6)

@@ -191,7 +191,8 @@ def timeline(entries, predictions):
 
 def freeze_preview(db, start, checked, side, method):
     # The notice is immutable across duplicate feed updates and restarts.
-    db.execute("BEGIN IMMEDIATE")
+    if not db.in_transaction:
+        db.execute("BEGIN IMMEDIATE")
     if db.execute("SELECT 1 FROM interval_calls WHERE start>? LIMIT 1",
                   (start-ENTRY_INTERVAL,)).fetchone():
         side = method = None

@@ -161,6 +161,25 @@ struct WalkState: Decodable {
                 let samples, streak: Int
                 let probability, ev: Double?
             }
+            struct Validation: Decodable {
+                struct Result: Decodable {
+                    let samples, hits: Int
+                    let accuracy, lower: Double?
+                    let net, drawdown, loss: Double
+                }
+                struct Check: Decodable {
+                    let start, checked: Double
+                    let finalBook: Double?
+                    let books: Int?
+                    let reason, finalReason: String?
+                    let entered: Int
+                }
+                let historyPassed, active, completed: Bool
+                let total, aligned, pending, missing, required: Int
+                let base, candidate: Result
+                let latest: Check?
+            }
+            let validation: Validation?
             let strategy: Strategy?
             let predictions: Predictions?
             let filtered, legacyUnknown: Int?

@@ -36,8 +36,7 @@ REQUIRED_SAMPLES = 200
 MIN_LOWER = 0.60
 
 DEPTH_LEVELS = 20
-CAPTURE_GRACE = 2.0
-CAPTURE_WINDOW = 20.0
+CAPTURE_WINDOW = 6.0
 
 AGG_STREAM = "wss://data-stream.binance.vision/stream?streams=btcusdt@aggTrade"
 ETH_STREAM = "wss://data-stream.binance.vision/stream?streams=ethusdt@kline_1m"
@@ -58,7 +57,7 @@ REST_RETRY = 300
 ARCHIVE_REFRESH = 6 * 3600
 
 FEATURE_COLUMNS = (
-    "index_price", "index_at",
+    "index_price", "index_at", "book_at", "spot_at",
     "spot_price", "spot_index_spread", "spot_index_spread_bps",
     "pred_side", "pred_start", "candidate_up", "model_up", "model_version",
     "loc", "depth_buy", "spread", "depth_levels", "cvd", "flow_fast", "flow_slow",
@@ -219,7 +218,7 @@ class AggFlow:
         with self.lock:
             if trade["at"] < now - AGG_RETENTION:
                 return trade
-            self.trades.append(trade)
+            self.trades.append(dict(trade,received=now))
             while self.trades and self.trades[0]["at"] < cutoff:
                 self.trades.popleft()
             if self.last_at is None or trade["at"] > self.last_at:
@@ -229,7 +228,7 @@ class AggFlow:
 
     def _window(self, now, seconds):
         cutoff = now - seconds
-        return [t for t in self.trades if t["at"] >= cutoff]
+        return [t for t in self.trades if cutoff <= t["at"] <= now and t["received"]<=now]
 
     @staticmethod
     def _sums(trades):
@@ -240,11 +239,11 @@ class AggFlow:
     def snapshot(self, now):
         now = float(now)
         with self.lock:
-            last = self.last_at
-            if last is None or now - last > AGG_MAX_AGE:
-                return None
             one = self._window(now, 60)
             five = self._window(now, AGG_WINDOW)
+            last = max((t["at"] for t in five), default=None)
+            if last is None or now - last > AGG_MAX_AGE:
+                return None
         if not one and not five:
             return None
         large = [t for t in five if t["notional"] >= self.large_usdt]
@@ -344,7 +343,7 @@ class EthFeed:
         now = float(now)
         with self.lock:
             at, closes = self.at, dict(self.closes)
-        if not closes or at is None or now - at > max_age:
+        if not closes or at is None or not 0 <= now - at <= max_age:
             return None
         anchor = int(now) // 60 * 60
         candidates = [t for t in closes if t <= anchor]
@@ -645,6 +644,15 @@ class V20Shadow:
                 except sqlite3.Error:
                     pass
                 db.executescript(SCHEMA)
+                existing = {row[1] for row in db.execute("PRAGMA table_info(v20_shadow)")}
+                for field in ("book_at", "spot_at"):
+                    if field not in existing:
+                        db.execute(f"ALTER TABLE v20_shadow ADD COLUMN {field} REAL")
+                # Pre-upgrade rows remain available for audit, excluded from coverage.
+                db.execute("""UPDATE v20_shadow SET capture_source='legacy_late'
+                              WHERE capture_source='live' AND
+                              (captured>=start OR captured<start-6 OR book_at IS NULL
+                               OR (pred_start IS NOT NULL AND pred_start<>start))""")
                 if self._explicit_now:
                     # Tests/embedded callers that pass ``now`` define the clock;
                     # production (no ``now``) persists started_at on first run.
@@ -768,9 +776,9 @@ class V20Shadow:
         wave = _dict(state.get("wave"))
         depth = _dict(wave.get("depth"))
         direction = _dict(wave.get("direction_inputs"))
-        seq = _dict(state.get("sequence"))
-        predictions = _dict(seq.get("predictions"))
-        pred = _dict(predictions.get("current"))
+        # A prior research prediction can be 30–150 seconds off its target.
+        pred = _dict(state.get("target"))
+        f.update(book_at=_num(wave.get("book_at")), spot_at=_num(wave.get("at")))
         tick = _dict(state.get("tick"))
 
         index_price = _num(current.get("current"))
@@ -821,6 +829,8 @@ class V20Shadow:
         context = self._context_values()
         for key, column in (("funding", "funding"), ("basis", "basis"), ("oi", "oi")):
             value, at, source = context.get(key, (None, None, None))
+            if _num(at) is None or _num(at) > now:
+                continue
             f[column + ("_rate" if key == "funding" else "")] = _num(value)
             f[column + "_at"] = _num(at)
             f[column + "_source"] = source if isinstance(source, str) else None
@@ -844,55 +854,43 @@ class V20Shadow:
         return f
 
     def _capture(self, db, slot, now, feats):
-        row = db.execute("SELECT capture_source FROM v20_shadow WHERE start=?", (slot,)).fetchone()
-        if row is not None and row["capture_source"] != "interval_backfill":
+        if not slot-CAPTURE_WINDOW <= now < slot or feats["pred_start"] != slot:
+            return False
+        if any(feats[key] is None or not slot-CAPTURE_WINDOW <= feats[key] <= now
+               for key in ("index_at", "book_at", "spot_at")):
+            return False
+        if (feats["index_price"] is None or feats["spot_price"] is None
+                or not 0 < (feats["depth_buy"] or 0) < 1):
             return False
         columns = ", ".join(FEATURE_COLUMNS)
         marks = ", ".join("?" for _ in FEATURE_COLUMNS)
         values = [feats.get(name) for name in FEATURE_COLUMNS]
-        if row is None:
-            db.execute(
-                f"""INSERT OR IGNORE INTO v20_shadow
-                    (start, captured, capture_source, entry, entry_at, is_entry, {columns},
-                     created_at, updated_at)
-                    VALUES (?, ?, 'live', ?, ?, 0, {marks}, ?, ?)""",
-                (slot, now, feats.get("index_price"), feats.get("index_at"), *values, now, now),
-            )
-        else:
-            assignments = ", ".join(f"{name}=?" for name in FEATURE_COLUMNS)
-            db.execute(
-                f"""UPDATE v20_shadow SET captured=?, capture_source='live',
-                    entry=COALESCE(entry, ?), entry_at=COALESCE(entry_at, ?),
-                    {assignments}, updated_at=?
-                    WHERE start=? AND capture_source='interval_backfill'""",
-                (now, feats.get("index_price"), feats.get("index_at"), *values, now, slot),
-            )
-        return True
-
-    # -- public polling / sync --------------------------------------------
+        # Only interval_calls can supply the true first-second entry price.
+        cur = db.execute(
+            f"""INSERT OR IGNORE INTO v20_shadow
+                (start,captured,capture_source,is_entry,{columns},created_at,updated_at)
+                VALUES (?,?,'live',0,{marks},?,?)""",
+            (slot, now, *values, now, now),
+        )
+        return cur.rowcount == 1
 
     def tick(self, now, state=None, snapshot_error=None):
-        """Record at most one check row per 450s slot and sync actual entries."""
+        """Freeze one fresh, pre-boundary observation. Never fill a missed slot."""
         now = float(now)
         try:
-            with self.lock:
-                with closing(self.connect()) as db, db:
-                    self._reconcile(db, now)
-                    slot = int(now) // ENTRY_INTERVAL * ENTRY_INTERVAL
-                    age = now - slot
-                    if CAPTURE_GRACE <= age < CAPTURE_WINDOW:
-                        try:
-                            feats = self._features(state, now, snapshot_error)
-                        except Exception as exc:  # noqa: BLE001 - capture what is safe
-                            feats = {name: None for name in FEATURE_COLUMNS}
-                            feats["coverage"] = json.dumps(
-                                {"snapshot_error": snapshot_error or f"features: {type(exc).__name__}"},
-                                ensure_ascii=False,
-                            )
-                        self._capture(db, slot, now, feats)
+            slot = (int(now)//ENTRY_INTERVAL + 1)*ENTRY_INTERVAL
+            wave = _dict(_dict(state).get("wave"))
+            feats = None
+            if (not snapshot_error and 0 < slot - now <= CAPTURE_WINDOW and wave.get("fresh")
+                    and wave.get("asof") == (slot-1)//60*60):
+                feats = self._features(state, now)
+            with self.lock, closing(self.connect()) as db, db:
+                self._reconcile(db, now)
+                if feats is not None:
+                    self._capture(db, slot, now, feats)
             self.error = snapshot_error
             return True
-        except Exception as exc:  # noqa: BLE001 - never propagate into live threads
+        except Exception as exc:  # noqa: BLE001 - isolate shadow collection
             self.error = f"tick: {type(exc).__name__}: {exc}"
             return False
 
@@ -1042,8 +1040,6 @@ class V20Shadow:
     def _expected_checks(started_at, now):
         first = (int(started_at) // ENTRY_INTERVAL + 1) * ENTRY_INTERVAL
         last = int(now) // ENTRY_INTERVAL * ENTRY_INTERVAL
-        if now - last < CAPTURE_WINDOW:
-            last -= ENTRY_INTERVAL
         if last < first:
             return 0
         return (last - first) // ENTRY_INTERVAL + 1
@@ -1108,7 +1104,7 @@ class V20Shadow:
                        coalesce(sum(oi IS NOT NULL),0) AS oi
                        FROM v20_shadow WHERE capture_source='live'"""
                 ).fetchone()
-                latest = db.execute("SELECT * FROM v20_shadow ORDER BY start DESC LIMIT 1").fetchone()
+                latest = db.execute("SELECT * FROM v20_shadow WHERE capture_source='live' ORDER BY start DESC LIMIT 1").fetchone()
                 last_entry = db.execute(
                     "SELECT * FROM v20_shadow WHERE is_entry=1 ORDER BY start DESC LIMIT 1"
                 ).fetchone()

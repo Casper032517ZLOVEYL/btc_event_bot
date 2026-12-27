@@ -14,13 +14,14 @@ import math
 import sqlite3
 import threading
 import time
-from contextlib import closing
+from contextlib import closing, contextmanager
 from pathlib import Path
 
 from . import binance_events as bn
 from . import binance_intervals as intervals
 from . import binance_direction as direction
 from . import binance_reversal as reversal
+from . import binance_v21 as trial
 from .binance_wave import Spot, MAX_AGE, us_open
 from .signals import DIRECTIONS, MIN_SAMPLES, TARGET, accuracy
 
@@ -91,8 +92,16 @@ class BinanceContracts:
         self.now = time.time() if now is None else now
         self._load_model()
         self.calibration = reversal.load_calibration()
+        self.trial_groups = trial.load_prior(self.now)
+        self.history_ok = trial.history_passed() and bool(self.trial_groups)
+        self.trial_final = None
+        self.trial_error = None
         with closing(self.connect()) as db, db:
-            db.executescript(SCHEMA + intervals.SCHEMA + reversal.SCHEMA)
+            db.executescript(SCHEMA + intervals.SCHEMA + reversal.SCHEMA + trial.SCHEMA)
+            self.trial_risk = reversal.update_risk(db, self.now, trial=True)
+            self.trial_setup = trial.get_preview(db, intervals.next_entry(self.now))
+            self.trial_state = trial.report(db, self.now, self.history_ok)
+            self.use_trial = self.trial_state["active"]
             self.risk = reversal.update_risk(db, self.now)
             self.groups = reversal.history(db, self.calibration, self.now)
             db.execute("INSERT OR IGNORE INTO interval_epoch VALUES (1,?)", (intervals.next_slot(self.now),))
@@ -264,7 +273,7 @@ class BinanceContracts:
         if now >= end or (self.pending and self.pending[0] >= now):
             return
         snap = self.spot.snapshot(now, self.macro(), 0, limit=0)
-        if snap["fresh"] and all(0 < end - snap[k] <= MAX_AGE for k in ("at", "book_at")):
+        if snap["fresh"] and all(end - MAX_AGE <= snap[k] <= now for k in ("at", "book_at")):
             self.pending = now, snap
         else:
             self.pending = None
@@ -276,19 +285,57 @@ class BinanceContracts:
                 self.interval_cache = key, intervals.review(db, now)
         return self.interval_cache[1]
 
+    def research_snapshot(self, now):
+        """Same target and cutoff for a V20 pre-check, even at half-minute slots."""
+        end = intervals.next_entry(now)
+        if not 0 < end-now <= MAX_AGE:
+            return None
+        with self.lock:
+            tick = self.tick
+            minute = (end-1)//60*60
+            f = self.spot.snapshot(now, self.macro(), 0, limit=0)
+            if (not tick or not f.get("fresh") or f.get("asof") != minute or
+                    any(not end-MAX_AGE <= at <= now for at in (tick[0],f["at"],f["book_at"]))):
+                return None
+            p = self._model_probability(minute+60)
+            q = direction.estimate(self.minute_prices, minute, f.get("direction_inputs"))
+            side, _ = intervals.research(f, p, q, tick[1], self.minute_prices.get(minute))
+            return dict(tick=dict(at=tick[0], price=tick[1]), wave=f,
+                        target=dict(start=end, side=side, candidate_up=q, model_up=p,
+                                    version=direction.VERSION))
+
+    @contextmanager
+    def _trial_writes(self, db):
+        """Roll back failed shadow writes without losing a live simulation record."""
+        db.execute("SAVEPOINT trial_writes")
+        try:
+            yield
+        except (sqlite3.Error, ValueError, TypeError, KeyError, ArithmeticError) as exc:
+            db.execute("ROLLBACK TO trial_writes")
+            self.trial_error = f"V21 验证异常（{exc}）"
+        else:
+            self.trial_error = None
+        finally:
+            db.execute("RELEASE trial_writes")
+
     def _watch_pause(self, now):
         # Observe completed minutes between entry checks too, including after a restart.
-        if not self.risk["paused"]:
+        if not self.risk["paused"] and not self.trial_risk["paused"]:
             return
         with self.spot.lock:
             bar = self.spot.features
             updated = self.spot.at
-        if not bar or bar["asof"] <= self.risk["asof"] or not 0 <= now-updated < MAX_AGE:
+        if not bar or not 0 <= now-updated < MAX_AGE or not any(
+                r["paused"] and bar["asof"] > r["asof"] for r in (self.risk,self.trial_risk)):
             return
         try:
             with closing(self.connect()) as db, db:
-                risk = reversal.update_risk(db, now, (bar["asof"], bar["loc"]))
-            self.risk = risk
+                observed = (bar["asof"], bar["loc"])
+                risk = reversal.update_risk(db, now, observed)
+                other = self.trial_risk
+                with self._trial_writes(db):
+                    other = reversal.update_risk(db, now, observed, trial=True)
+            self.risk, self.trial_risk = risk, other
         except sqlite3.Error as exc:
             self.interval_error = str(exc)
 
@@ -315,7 +362,19 @@ class BinanceContracts:
         try:
             with closing(self.connect()) as db, db:
                 decision = reversal.evaluate(snap, self.risk, self.groups)
-                if decision["reason"] or decision["side"] != side:
+                # Both simulations see the identical precheck before either EV filter.
+                db.execute("BEGIN IMMEDIATE")
+                trial_setup, stats = None, self.trial_state
+                with self._trial_writes(db):
+                    proposed = trial.preview(db, start, now, snap, tick[1], side,
+                                             self.trial_risk, self.trial_groups)
+                    stats = trial.report(db, now, self.history_ok)
+                    trial_setup = proposed
+                if self.use_trial:
+                    approved = trial_setup and not trial_setup["reason"] and trial_setup["side"] == side and not self.risk["paused"]
+                else:
+                    approved = not decision["reason"] and decision["side"] == side
+                if not approved:
                     side = method = None
                 if side and (intervals.reversal_blocked(db, side, start)
                              or intervals.daily_cap_reached(db, start)):
@@ -324,11 +383,12 @@ class BinanceContracts:
                 reversal.remember(db, start, now, snap, decision, preview[2])
                 setup = db.execute("SELECT * FROM interval_reversals WHERE start=?", (start,)).fetchone()
             self.entry_preview, self.setup = preview, setup
+            self.trial_setup, self.trial_state = trial_setup, stats
         except sqlite3.Error as exc:
             self.interval_error = str(exc)
 
     def _prepare_interval(self, now, end):
-        if not self.tick or not 0 < end-now <= MAX_AGE or not 0 < end-self.tick[0] <= MAX_AGE:
+        if not self.tick or not 0 < end-now <= MAX_AGE or not end-MAX_AGE <= self.tick[0] <= now:
             return
         if self.prepared_at is not None and now <= self.prepared_at:
             return
@@ -345,9 +405,17 @@ class BinanceContracts:
         side, method = intervals.eligible(f, self._side(baseline), self.tick[1], reference,
                                           end, self.cooldown_until)
         in_zone = reversal.extreme(f.get("loc")) is not None
-        if (end % intervals.ENTRY_INTERVAL or f.get("asof") != minute
-                or not self.setup or self.setup["start"] != end
-                or not reversal.confirmed(f, side, self.risk, self.setup)):
+        valid = False
+        if end % intervals.ENTRY_INTERVAL == 0 and f.get("asof") == minute:
+            self.trial_final = trial.final(end, now, f, self.tick, side, self.trial_risk, self.trial_setup)
+            if self.use_trial:
+                valid = self.trial_final and not self.trial_final["reason"] and not self.risk["paused"]
+            else:
+                valid = (self.setup and self.setup["start"] == end and
+                         reversal.confirmed(f, side, self.risk, self.setup))
+        elif end % intervals.ENTRY_INTERVAL == 0:
+            self.trial_final = None
+        if not valid:
             side = method = None
         if side:
             try:
@@ -398,7 +466,7 @@ class BinanceContracts:
                     except sqlite3.Error as exc:
                         self.error = f"币安轮次未保存（{exc}）"
             second = int(at)
-            now = max(at, received if received is not None else at)
+            now = received if received is not None else at
             if (intervals.slot(at)==second or second%intervals.ENTRY_INTERVAL==0 or
                     (second-intervals.DURATION)%intervals.ENTRY_INTERVAL==0):
                 try:
@@ -408,7 +476,18 @@ class BinanceContracts:
                         reversal.mark(db, second, at, price)
                         risk = reversal.update_risk(db, at)
                         groups = reversal.history(db, self.calibration, at)
+                        other, stats = self.trial_risk, self.trial_state
+                        if second % intervals.ENTRY_INTERVAL == 0 or (second-ROUND) % intervals.ENTRY_INTERVAL == 0:
+                            with self._trial_writes(db):
+                                trial.mark(db, second, at, price, self.trial_final, self.trial_risk["paused"])
+                                trial_risk = reversal.update_risk(db, at, trial=True)
+                                if (second-ROUND) % intervals.ENTRY_INTERVAL == 0:
+                                    trial.freeze(db, at, self.history_ok)
+                                stats = trial.report(db, now, self.history_ok)
+                                other = trial_risk
                     self.risk, self.groups = risk, groups
+                    self.trial_risk, self.trial_state = other, stats
+                    self.use_trial = stats["active"]
                     self.interval_cache = None
                     self.interval_error = None
                 except sqlite3.Error as exc:
@@ -467,6 +546,9 @@ class BinanceContracts:
             review = self._review_cache[1]
             sequence = self._intervals(now)
             risk, groups, setup = self.risk, self.groups, self.setup
+            active, other = self.use_trial, self.trial_risk
+            if active:
+                setup = self.trial_setup
             latest = sequence["rows"][0] if sequence["rows"] else None
             expected = intervals.slot(now)
             next_at = intervals.next_entry(now)
@@ -474,7 +556,8 @@ class BinanceContracts:
             if not notice or notice[0]!=next_at or not 0 < next_at-now <= intervals.NOTICE:
                 notice = None
             pending = self.interval_pending
-            schedule = dict(sequence, next_at=next_at, slot=next_at-intervals.ENTRY_INTERVAL,
+            validation = dict(self.trial_state, error=self.trial_error)
+            schedule = dict(sequence, validation=validation, next_at=next_at, slot=next_at-intervals.ENTRY_INTERVAL,
                             pending=pending[2] if pending and pending[0]==next_at else None,
                             preview=None,method=None,notice_at=notice[1] if notice and notice[2] else None,
                             error=self.interval_error,
@@ -504,6 +587,8 @@ class BinanceContracts:
         wave = self.spot.snapshot(now, self.macro(), 3 if stats["until"] > now else 0,
                                   minutes, limit=120 if compact else 180)
         strategy = schedule["strategy"] = reversal.evaluate(wave, risk, groups)
+        if active:
+            strategy.update(trial.plan(wave, reversal.extreme(wave.get("loc")), other, self.trial_groups))
         if notice and setup and setup["start"] == next_at:
             # The preview and final check must quote the same frozen estimate.
             strategy.update({k: setup[k] for k in ("probability", "ev", "samples", "side", "cohort", "reason")})
@@ -512,7 +597,9 @@ class BinanceContracts:
                 side, method = intervals.eligible(wave, self._side(baseline), tick[1], ref,
                                                   next_at, stats["until"])
                 if (side == notice[2] and setup and setup["start"] == next_at
-                        and reversal.confirmed(wave, side, risk, setup)):
+                        and not risk["paused"] and
+                        reversal.confirmed(wave, side, other if active else risk, setup,
+                                           version=trial.VERSION if active else reversal.VERSION)):
                     schedule.update(preview=side,method=method)
             candidate = direction.estimate(recent, minute, wave.get("direction_inputs"))
             predictions["preview"], predictions["method"] = intervals.research(

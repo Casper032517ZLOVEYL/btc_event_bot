@@ -1,0 +1,23 @@
+{
+  "coverage": {
+    "missing": 223,
+    "slots": 68468
+  },
+  "groups": {
+    "uptrend:down:3": [
+      1,
+      1
+    ],
+    "wide:down:3": [
+      65,
+      121
+    ],
+    "wide:up:3": [
+      65,
+      111
+    ]
+  },
+  "start": 1735689600,
+  "until": 1798243200,
+  "version": "v21-reversal-1"
+}

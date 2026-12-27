@@ -512,6 +512,9 @@ struct DashboardView: View {
                     Text(waveLabel(side, nil) + " · " + l("历史校准") + " " + rate(probability) + " (\(info.samples)) · " + l("模拟净期望") + " " + rate(ev))
                 }
             }
+            if let v = s.validation, market.error == nil {
+                validationView(v)
+            }
             Text(l("仅模拟入场 · 含历史规则"))
             Text(l("假设赢时净付 80%，每笔预留 1% 成本。三连错暂停，等待新极值。"))
         }
@@ -523,6 +526,54 @@ struct DashboardView: View {
                 Text(l("原指数模型") + " " + scoreLine(full.paired.baseline))
             }
         }
+    }
+
+    private func validationScore(_ r: WalkState.WavePanel.Series.Validation.Result) -> String {
+        guard r.samples > 0 else { return l("暂无已判定入场") }
+        return "\(r.hits)/\(r.samples) · " + rate(r.accuracy) + " · " +
+            l("净收益 {} · 回撤 {}", money(r.net), money(r.drawdown))
+    }
+
+    private func validationReason(_ r: WalkState.WavePanel.Series.Validation.Check) -> String {
+        let labels = ["price":"价格未确认反转", "flow":"量能或主动流不足", "momentum":"动量未转向",
+                      "location":"未到区间极值", "narrow":"窄幅横盘", "acceleration":"反转力度不足",
+                      "paused":"连续失误冷却", "eligibility":"方向或避让条件未通过", "book":"盘口方向不符",
+                      "samples":"分组样本不足", "ev":"模拟净期望未达标", "risk":"持仓或日限额限制",
+                      "recheck":"到点复核未通过", "depth":"盘口持续性不足",
+                      "fallback":"指数逆向", "missing":"缺有效快照"]
+        if let key = labels[r.finalReason ?? r.reason ?? ""] { return l(key) }
+        return l(r.entered == 1 ? "候选已记录" : "等待复核")
+    }
+
+    private func validationView(_ v: WalkState.WavePanel.Series.Validation) -> some View {
+        let mode = v.active ? "已切换模拟策略" : !v.historyPassed ? "历史未通过 · 沿用原策略" :
+            v.completed ? "前瞻未通过 · 沿用原策略" : "前瞻验证中"
+        return DisclosureGroup {
+            VStack(alignment: .leading, spacing: 6) {
+                ProgressView(value: Double(v.candidate.samples), total: Double(max(1, v.required)))
+                    .tint(Palette.blue)
+                Text(l("原策略 · 同期") + "  " + validationScore(v.base))
+                Text(l("V21 · 同期") + "  " + validationScore(v.candidate))
+                if let r = v.latest {
+                    Text(l("目标 {} · 预检 {}", beijingClock(r.start), beijingClock(r.checked)))
+                    if let book = r.finalBook, let count = r.books {
+                        Text(l("盘口提前 {} 秒 · {} 份", String(format: "%.2f", r.start - book), count))
+                    }
+                    Text(validationReason(r)).foregroundStyle(Palette.amber)
+                } else {
+                    Text(l("等待首次预检"))
+                }
+                Text(l("已复核 {}/{} 轮 · 待到期 {} · 缺记录 {}", v.aligned, v.total, v.pending, v.missing))
+                Text(l("每笔模拟 1 单位。95% 命中率下限 {}，须达到 60%。", rate(v.candidate.lower)))
+            }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 6)
+        } label: {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(l("V21 反转验证") + "  \(v.candidate.samples) / \(v.required)")
+                    .fontWeight(.semibold).foregroundStyle(Palette.blue)
+                Text(l(mode)).foregroundStyle(v.active ? Palette.mint : Palette.amber)
+            }
+        }.tint(Palette.blue).padding(10)
+            .background(Palette.blue.opacity(0.07), in: RoundedRectangle(cornerRadius: 9))
     }
 
     private func ledgerCard<Detail: View>(_ title: String, score: String, rows: [WalkState.WavePanel.Series.Call],
