@@ -1,0 +1,177 @@
+{
+  "version": "v22-reversal-1",
+  "mode": "quarter",
+  "threshold": 0.56,
+  "window_days": 365,
+  "periods": {
+    "main": {
+      "first": 2023,
+      "stop": 2025,
+      "settlement": "index_open",
+      "coverage": {
+        "slots": 103652,
+        "missing": 14662,
+        "invalid_spot": 1
+      },
+      "rows": 20051,
+      "candidate": {
+        "samples": 42,
+        "hits": 27,
+        "accuracy": 0.6428571428571429,
+        "lower": 0.49166089287079373,
+        "net": 6.18,
+        "loss": 15.15,
+        "drawdown": 3.12,
+        "stress": 5.76
+      },
+      "original": {
+        "samples": 43,
+        "hits": 26,
+        "accuracy": 0.6046511627906976,
+        "net": 3.37,
+        "loss": 17.17,
+        "drawdown": 4.13,
+        "stress": 2.94
+      },
+      "quarter_nets": [
+        0,
+        2.5,
+        -2.33,
+        0,
+        0,
+        0,
+        0,
+        6.01
+      ],
+      "quarter_entries": [
+        0,
+        10,
+        13,
+        0,
+        0,
+        0,
+        0,
+        19
+      ],
+      "gates": {
+        "samples": true,
+        "accuracy": true,
+        "net": true,
+        "loss": true,
+        "drawdown": true,
+        "stress": true,
+        "quarters": true
+      },
+      "passed": true
+    },
+    "replication": {
+      "first": 2021,
+      "stop": 2022,
+      "settlement": "index_open",
+      "coverage": {
+        "slots": 69130,
+        "missing": 12499,
+        "invalid_spot": 7
+      },
+      "rows": 10187,
+      "candidate": {
+        "samples": 47,
+        "hits": 28,
+        "accuracy": 0.5957446808510638,
+        "lower": 0.4534186823631264,
+        "net": 2.93,
+        "loss": 19.19,
+        "drawdown": 4.92,
+        "stress": 2.46
+      },
+      "original": {
+        "samples": 47,
+        "hits": 28,
+        "accuracy": 0.5957446808510638,
+        "net": 2.93,
+        "loss": 19.19,
+        "drawdown": 4.92,
+        "stress": 2.46
+      },
+      "quarter_nets": [
+        0,
+        4.78,
+        0.83,
+        -2.68
+      ],
+      "quarter_entries": [
+        0,
+        22,
+        17,
+        8
+      ],
+      "gates": {
+        "samples": true,
+        "accuracy": true,
+        "net": true,
+        "loss": true,
+        "drawdown": true,
+        "stress": true,
+        "quarters": true
+      },
+      "passed": true
+    },
+    "unseen": {
+      "first": 2019,
+      "stop": 2020,
+      "settlement": "spot_open_proxy_not_index",
+      "coverage": {
+        "invalid_spot": 1206,
+        "slots": 69036,
+        "missing": 709,
+        "ties": 83
+      },
+      "rows": 11005,
+      "candidate": {
+        "samples": 28,
+        "hits": 17,
+        "accuracy": 0.6071428571428571,
+        "lower": 0.42408726034906297,
+        "net": 2.32,
+        "loss": 11.11,
+        "drawdown": 4.48,
+        "stress": 2.04
+      },
+      "original": {
+        "samples": 32,
+        "hits": 19,
+        "accuracy": 0.59375,
+        "net": 1.88,
+        "loss": 13.13,
+        "drawdown": 4.48,
+        "stress": 1.56
+      },
+      "quarter_nets": [
+        3.73,
+        0,
+        0.04,
+        -1.45
+      ],
+      "quarter_entries": [
+        7,
+        0,
+        16,
+        5
+      ],
+      "gates": {
+        "samples": true,
+        "accuracy": true,
+        "net": true,
+        "loss": true,
+        "drawdown": true,
+        "stress": true,
+        "quarters": true
+      },
+      "passed": true
+    }
+  },
+  "entries": 117,
+  "v21_entries": 105,
+  "opportunities": true,
+  "passed": true
+}

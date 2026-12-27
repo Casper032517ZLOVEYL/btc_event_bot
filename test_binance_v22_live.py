@@ -67,19 +67,30 @@ class RollingPrior(unittest.TestCase):
         self.assertEqual(groups["wide:up:3"], [1, 2])
         self.assertEqual(groups["wide:down:3"], [1, 1])
 
+    def test_v22_live_labels_use_only_900s_non_us_open_rows(self):
+        start = S + 8 * 3600  # 2027-01-15 16:00 UTC, a 900s boundary
+        left = start - 365 * 86400
+        cutoff = start - 1800
+        add_live(self.db, start - 2700, "wide:up:3", "up", 100, 99)  # 13:15 UTC, 900s, loss
+        add_live(self.db, start - 2250, "wide:up:3", "up", 100, 101)  # 13:22:30, 450s only
+        add_live(self.db, S + 6 * 3600 + 1800, "wide:up:3", "up", 100, 101)  # 14:30 UTC, US open
+        rows = [[start - 50400, "wide:up:3", 1]]
+        groups = rev.history(self.db, model_with(rows, 1), cutoff, left=left, cutoff=cutoff)
+        self.assertEqual(groups["wide:up:3"], (1, 2))
+
     def test_live_rows_are_merged_only_after_until_and_before_cutoff(self):
         start = S + 4500
         left = start - 365 * 86400
         cutoff = start - 1800
         until = start - 5000
         # Too early for the maturity embargo; still inside the window.
-        add_live(self.db, start - 2250, "wide:up:3", "up", 100, 101)
+        add_live(self.db, start - 1800, "wide:up:3", "up", 100, 101)
         # Matured and after the prior's until: included.
-        add_live(self.db, start - 4050, "wide:up:3", "up", 100, 99)
-        add_live(self.db, start - 3150, "wide:up:3", "up", 100, 101)
+        add_live(self.db, start - 3600, "wide:up:3", "up", 100, 99)
+        add_live(self.db, start - 2700, "wide:up:3", "up", 100, 101)
         # Before the prior's until: already represented by the calibration rows.
-        add_live(self.db, start - 5850, "wide:up:3", "up", 100, 101)
-        rows = [[start - 50000, "wide:up:3", 1], [start - 60000, "wide:up:3", 0]]
+        add_live(self.db, start - 5400, "wide:up:3", "up", 100, 101)
+        rows = [[start - 50400, "wide:up:3", 1], [start - 60300, "wide:up:3", 0]]
         groups = rev.history(self.db, model_with(rows, until), cutoff, left=left, cutoff=cutoff)
         # calibration 1/2 plus the two matured live rows after until (1 win / 2)
         self.assertEqual(groups["wide:up:3"], (2, 4))
@@ -139,8 +150,10 @@ class LiveV22Contract(unittest.TestCase):
         self.path = Path(tmp.name) / "btc.sqlite3"
         self.t = S
         # 18 wins / 30 labels = p 0.56 exactly, with negative EV.
-        rows = [[self.t - 20000 - i * 450, "wide:up:3", 1 if i < 18 else 0] for i in range(30)]
-        self.model = model_with(rows, self.t - 86400, {"wide:up:3": [18, 30]})
+        quarter = v22.quarter_start(self.t)
+        base = quarter - 40000
+        rows = [[base - i * 900, "wide:up:3", 1 if i < 18 else 0] for i in range(30)]
+        self.model = model_with(rows, quarter - 86400, {"wide:up:3": [18, 30]})
         self.patch = patch.object(rev, "load_calibration", return_value=self.model)
         self.patch.start()
         self.addCleanup(self.patch.stop)
@@ -178,7 +191,7 @@ class LiveV22Contract(unittest.TestCase):
         c = BinanceContracts(self.path, now=self.t - 100)
         self.assertEqual(c.v22_meta["rows"], 30)
         # Simulate a restart 366 days later: every calibration row is outside the window.
-        later = self.t + 366 * 86400
+        later = self.t + 750 * 86400
         with patch.object(rev, "load_calibration", return_value=self.model):
             c2 = BinanceContracts(self.path, now=later)
             groups = v22.live_groups(c2.connect(), self.model, slots.next_entry(later))

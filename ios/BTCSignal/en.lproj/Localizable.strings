@@ -366,3 +366,6 @@
 "保留现有风控" = "Existing risk controls kept";
 "滚动先验：归档 {} 条 + 实盘新增 {} 条" = "Rolling prior: {} archived + {} live labels";
 "概率低于 56% 阈值" = "Probability below the 56% threshold";
+"每季初重估" = "Refit at quarter start";
+"先验来源：归档 {} 条 · 已结算实盘标签 {} 条" = "Prior source: {} archived · {} settled live labels";
+"本季训练窗 {} 至 {}" = "This quarter's training window {} to {}";

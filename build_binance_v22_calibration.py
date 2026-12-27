@@ -1,11 +1,12 @@
-"""Rebuild the live V22 365-day rolling prior from checksum-verified archives.
+"""Rebuild the timestamped V22 calibration rows from checksum-verified archives.
 
 The V22 audit trains only on labels that matured before each test boundary.  The live
 strategy uses the same cohort definition: every checked 30-minute extreme (whether or
-not the reversal rule passed), settled at t+600 and non-tied.  This script converts the
-last 365 days of public BTCUSDT spot/index minute archives into timestamped rows; the
-live process then combines them with its own ``interval_reversals`` labels and applies
-an exact trailing-365-day window at each decision.
+not the reversal rule passed), settled at t+600 and non-tied.  The rows cover
+2025-10-01 through the last available archive (2026-12-25 at build time), enough for
+the current and next quarter's trailing-365-day window.  The live process anchors the
+window at each UTC quarter start and combines these rows with its own 900-second,
+non-US-open ``interval_reversals`` labels.
 
 No order book, wallet or private API is involved.  The archive cache is not committed;
 it lives under ``~/Library/Application Support/BTCSignal/data``.
@@ -26,14 +27,15 @@ from .validate_binance_v22 import monthly, observations
 DEFAULT_CACHE = (
     Path.home() / "Library/Application Support/BTCSignal/data/binance-v22-live-20261227"
 )
-TARGET_START = timestamp("2025-12-27")
+TARGET_START = timestamp("2025-10-01")
 # The 2026-12-26 daily archive was not published when the cache was built; the last
-# available day is 2026-12-25 (observed through 23:45 UTC).  Live DB rows start later.
+# available day is 2026-12-25 (the last observed label is 17:45 UTC).  Live DB rows
+# start after this ``until`` boundary.
 TARGET_END = timestamp("2026-12-26")
 MONTHS = tuple(
     f"{year}-{month:02d}"
     for year, month in (
-        [(2025, 12)]
+        [(2025, 10), (2025, 11), (2025, 12)]
         + [(2026, m) for m in range(1, 12)]
     )
 )

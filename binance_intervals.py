@@ -243,7 +243,7 @@ def _stats(db, now, *, predictions=False):
         )
         SELECT *, count(hit) OVER (ORDER BY start) AS samples,
                   coalesce(sum(hit) OVER (ORDER BY start),0) AS hits
-        FROM scored ORDER BY start DESC LIMIT 100"""
+        FROM scored ORDER BY start DESC"""
     ).fetchall()
     rows = [dict(r) for r in rows]
     for r in rows:

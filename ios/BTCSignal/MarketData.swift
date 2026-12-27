@@ -185,6 +185,7 @@ struct WalkState: Decodable {
                 struct Calibration: Decodable {
                     let rows, liveRows: Int
                     let start, until: Double?
+                    let left, quarterStart: Double?
                 }
                 struct Current: Decodable {
                     let side, cohort, reason: String?

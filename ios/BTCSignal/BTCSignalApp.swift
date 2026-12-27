@@ -510,7 +510,7 @@ struct DashboardView: View {
                     .foregroundStyle(info.paused ? Palette.rose : Palette.detail)
                 if let threshold = info.threshold, let window = info.windowDays {
                     Text(l("先验 {} · {} 笔", info.probability == nil ? "—" : rate(info.probability), "\(info.samples)")
-                        + " · " + l("阈值") + " " + rate(threshold) + " · \(window) " + l("天滚动"))
+                        + " · " + l("阈值") + " " + rate(threshold) + " · " + l("每季初重估") + " \(window) " + l("天滚动"))
                 } else if let probability = info.probability, let ev = info.ev, let side = info.side {
                     Text(waveLabel(side, nil) + " · " + l("历史校准") + " " + rate(probability) + " (\(info.samples)) · " + l("模拟净期望") + " " + rate(ev))
                 }
@@ -563,7 +563,11 @@ struct DashboardView: View {
                         + ((c.cohort ?? "").isEmpty ? "" : " · " + (c.cohort ?? "")))
                 }
                 if let cal = v.calibration {
-                    Text(l("滚动先验：归档 {} 条 + 实盘新增 {} 条", cal.rows, cal.liveRows))
+                    Text(l("先验来源：归档 {} 条 · 已结算实盘标签 {} 条", cal.rows, cal.liveRows))
+                    if let left = cal.left, let quarter = cal.quarterStart {
+                        Text(l("本季训练窗 {} 至 {}", utcDate(left), utcDate(quarter)))
+                            .foregroundStyle(Palette.detail)
+                    }
                 }
                 if let latest = v.latest {
                     Text(l("目标 {} · 预检 {}", beijingClock(latest.start), beijingClock(latest.checked)))
@@ -580,7 +584,7 @@ struct DashboardView: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(l("V22 概率筛选") + "  " + (v.active ? l("已启用") : l("未启用")))
                     .fontWeight(.semibold).foregroundStyle(Palette.blue)
-                Text("p≥" + rate(v.threshold) + " · \(v.windowDays) " + l("天滚动") + " · " + l("保留现有风控"))
+                Text(l("每季初重估") + " \(v.windowDays) " + l("天滚动") + " · p≥" + rate(v.threshold) + " · " + l("保留现有风控"))
                     .foregroundStyle(Palette.mint)
             }
         }.tint(Palette.blue).padding(10)
@@ -590,7 +594,7 @@ struct DashboardView: View {
     private func ledgerCard<Detail: View>(_ title: String, score: String, rows: [WalkState.WavePanel.Series.Call],
                                            missing: Int, ties: Int?, expanded: Binding<Bool>,
                                            @ViewBuilder detail: () -> Detail) -> some View {
-        let visible = rows.prefix(expanded.wrappedValue ? 12 : 3)
+        let visible = rows.prefix(expanded.wrappedValue ? rows.count : 3)
         return card {
             ViewThatFits(in: .horizontal) {
                 HStack { Text(title).font(.headline); Spacer(); Text(score).fixedSize().foregroundStyle(Palette.amber) }
@@ -618,7 +622,7 @@ struct DashboardView: View {
                     Button {
                         expanded.wrappedValue.toggle()
                     } label: {
-                        Label(expanded.wrappedValue ? l("收起记录") : l("展开记录") + " (\(min(12, rows.count)))",
+                        Label(expanded.wrappedValue ? l("收起记录") : l("展开记录") + " (\(rows.count))",
                               systemImage: expanded.wrappedValue ? "chevron.up" : "chevron.down")
                             .padding(.vertical, 6)
                     }.foregroundStyle(Palette.blue)
@@ -1165,6 +1169,12 @@ struct DashboardView: View {
     private func beijingClock(_ time: Double) -> String {
         let style = Date.FormatStyle(timeZone: TimeZone(secondsFromGMT: 8 * 3600) ?? .gmt)
             .hour(.twoDigits(amPM: .omitted)).minute(.twoDigits).second(.twoDigits)
+        return Date(timeIntervalSince1970: time).formatted(style)
+    }
+
+    private func utcDate(_ time: Double) -> String {
+        let style = Date.FormatStyle(timeZone: TimeZone(secondsFromGMT: 0) ?? .gmt)
+            .year().month(.twoDigits).day(.twoDigits)
         return Date(timeIntervalSince1970: time).formatted(style)
     }
 

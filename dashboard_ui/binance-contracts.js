@@ -13,6 +13,7 @@
   const signed = new Intl.NumberFormat("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "exceptZero"});
   const pct = value => value == null ? "—" : (value * 100).toFixed(1) + "%";
   const stamp = seconds => dateTime.format(new Date(seconds * 1000));
+  const utcDate = seconds => new Date(seconds * 1000).toISOString().slice(0, 10);
   const sideName = side => side === "up" ? "看涨" : side === "down" ? "看跌" : "—";
   const direction = side => side === "up" ? 1 : side === "down" ? -1 : 0;
   const directionLabel = n => n > 0 ? "▲ 看涨" : n < 0 ? "▼ 看跌" : "观望";
@@ -284,7 +285,7 @@
       }
       button.hidden=rows.length<=3;
       button.setAttribute("aria-expanded",String(expanded));
-      display(prefix+"-more",expanded ? "收起记录 ↑" : "展开最近 "+rows.length+" 笔 ↓");
+      display(prefix+"-more",expanded ? "收起记录 ↑" : "展开全部 "+rows.length+" 笔 ↓");
       display(prefix+"-total",stats ? "命中率 "+score(stats) : "—");
       display(prefix+"-quality",stats ? "平局 "+stats.ties+" · 缺结算 "+stats.missing+
         (entry ? " · 含历史规则" : " · 含未入场预测") : "等待同步");
@@ -311,7 +312,7 @@
     box.hidden=!v;
     if (!v) return;
     display("bne-mode", v.error ? "记录异常" : v.active ? "已启用" : "未启用");
-    display("bne-progress-label","p≥"+pct(v.threshold)+" · "+v.window_days+" 天滚动");
+    display("bne-progress-label","p≥"+pct(v.threshold)+" · 每季初重估 "+v.window_days+" 天");
     display("bne-v22-rule", v.method || "");
     const hist=get("bne-v22-history");
     const periods=(v.validation?.periods || []);
@@ -335,8 +336,11 @@
     if (c.reason) parts.push(v22Reasons[c.reason] || c.reason);
     display("bne-trial-latest", parts.join(" · ") || "等待当前极值");
     const meta=v.calibration || {};
-    display("bne-trial-summary", "滚动先验：归档 "+(meta.rows ?? "—")+" 条 + 实盘新增 "+(meta.live_rows ?? "—")+
-      " 条 · 覆盖至 "+(meta.last_label || (meta.until ? local(meta.until) : "—"))+
+    const window = meta.left && meta.quarter_start
+      ? " · 本季训练窗 "+utcDate(meta.left)+" 至 "+utcDate(meta.quarter_start)+"（UTC）"
+      : "";
+    display("bne-trial-summary", "先验来源：归档 "+(meta.rows ?? "—")+" 条 · 已结算实盘标签 "+(meta.live_rows ?? "—")+
+      " 条 · 档案末条 "+(meta.last_label || (meta.until ? local(meta.until) : "—"))+window+
       (v.passed ? " · 预注册验证通过" : ""));
     const limits=get("bne-v22-limits");
     limits.replaceChildren(...((v.validation?.limits || []).map(text => {
@@ -356,8 +360,10 @@
         narrow:"窄幅暂停",book:"盘口未确认",samples:"校准样本不足",ev:"模拟净期望未达标",
         probability:"概率低于 56% 阈值",eligibility:"初筛未通过"};
       const prior = info.threshold != null
-        ? "先验 "+(info.probability == null ? "—" : pct(info.probability))+" · "+info.samples+
-          " 笔 · "+info.window_days+" 天滚动 · 阈值 "+pct(info.threshold)
+        ? (info.probability == null
+          ? "等待极值 · 每季初重估 "+info.window_days+" 天 · 阈值 "+pct(info.threshold)
+          : "先验 "+pct(info.probability)+" · "+info.samples+
+            " 笔 · "+info.window_days+" 天（每季初重估）· 阈值 "+pct(info.threshold))
         : (info.probability==null ? "" : sideName(info.side)+"历史校准 "+pct(info.probability)+" · "+
           info.samples+" 笔 · 模拟净期望 "+pct(info.ev));
       display("bne-strategy",[regimes[info.regime] || "等待行情",pause,info.paused ? "" : why[info.reason],

@@ -4,7 +4,7 @@ import json
 import math
 from pathlib import Path
 
-from .binance_wave import LOW_ZONE, HIGH_ZONE, ema
+from .binance_wave import LOW_ZONE, HIGH_ZONE, ema, us_open
 
 MIN_OBSERVATIONS = 20
 COST = 0.01  # Stress allowance per unit staked, not an exchange fee quote.
@@ -103,10 +103,16 @@ def load_calibration():
                 for row in rows
             )
         )
+        policy_ok = rows is None or (
+            model.get("policy") == "v22-reversal-1"
+            and model.get("threshold") == 0.56
+            and model.get("window_days") == 365
+        )
         if (
             model["version"] == VERSION
             and isinstance(model["until"], int)
             and rows_ok
+            and policy_ok
             and all(
                 isinstance(h, int) and isinstance(n, int) and 0 <= h <= n for h, n in model["groups"].values()
             )
@@ -195,13 +201,28 @@ def history(db, model, now, *, left=0, cutoff=None):
             if left <= t and t + 600 < cutoff:
                 h, n = groups.get(key, (0, 0))
                 groups[key] = [h + hit, n + 1]
-    for key, hits, n in db.execute(
-        """SELECT cohort, sum((settle>entry)=(side='up')),count(*) FROM interval_reversals
-           WHERE version=? AND start>=? AND settle_at<? AND entry<>settle GROUP BY cohort""",
-        (VERSION, max(model["until"], left), now),
-    ):
-        h, k = groups.get(key, (0, 0))
-        groups[key] = (h + hits, k + n)
+    if rows is None:
+        for key, hits, n in db.execute(
+            """SELECT cohort, sum((settle>entry)=(side='up')),count(*) FROM interval_reversals
+               WHERE version=? AND start>=? AND settle_at<? AND entry<>settle GROUP BY cohort""",
+            (VERSION, max(model["until"], left), now),
+        ):
+            h, k = groups.get(key, (0, 0))
+            groups[key] = (h + hits, k + n)
+    else:
+        # V22 live labels must match the audit sample: whole-minute 900s slots,
+        # excluding the US-open window.  Live also previews at half-minute 450s
+        # slots (for actual entries) and during news/cooldown; those rows are kept
+        # for entry audit but must not enter the probability prior.
+        for start, key, hit in db.execute(
+            """SELECT start,cohort,(settle>entry)=(side='up') FROM interval_reversals
+               WHERE version=? AND start>=? AND settle_at<? AND entry<>settle ORDER BY start""",
+            (VERSION, max(model["until"], left), now),
+        ):
+            if start % 900 or us_open(start):
+                continue
+            h, n = groups.get(key, (0, 0))
+            groups[key] = (h + int(hit), n + 1)
     return groups
 
 

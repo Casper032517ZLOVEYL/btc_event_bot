@@ -555,21 +555,31 @@ class BinanceContracts:
                 k: setup[k]
                 for k in ("start", "checked", "side", "cohort", "probability", "samples", "reason")
             }
+        meta = dict(self.v22_meta or {})
+        meta.update(v22.quarter_window(next_at))
+        calibration_ok = bool(meta.get("rows"))
+        audit = v22.validation_summary()
+        passed = bool(calibration_ok and audit and audit.get("passed"))
         return dict(
             version=v22.VERSION,
-            active=True,
-            passed=True,
+            active=calibration_ok,
+            passed=passed,
             primary=v22.PRIMARY,
             threshold=v22.THRESHOLD,
             window_days=v22.ROLLING_DAYS,
-            method="原反转规则（不要求加速）· 365 天滚动先验 · p≥56.0% 放行",
-            calibration=self.v22_meta,
+            refit="quarter_start",
+            method=(
+                "原反转规则（不要求加速）· 每季初用过去 365 天标签重估先验 · p≥56.0% 放行"
+                if calibration_ok
+                else "先验校准不可用 · 仅使用实盘标签"
+            ),
+            calibration=meta,
             current={
                 k: strategy.get(k)
                 for k in ("side", "cohort", "probability", "samples", "reason", "paused", "streak", "left_zone")
             },
             latest=latest,
-            validation=v22.validation_summary(),
+            validation=audit,
         )
 
     def state(self, now=None, minutes=1, compact=False):

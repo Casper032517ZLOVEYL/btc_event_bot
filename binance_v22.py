@@ -8,12 +8,19 @@ futures index archives start in 2020-01, 2019 settles on BTCUSDT spot opens as a
 explicit approximation; no index series is fabricated.  Live depth, the T-6s book
 recheck, cooldown and the loss-streak pause cannot be exercised by minute archives and
 are deliberately left unchanged in the live system, not simulated here.
+
+Production wiring note: live uses ``binance_reversal.history/evaluate/confirmed``
+with ``live_groups`` (calendar-quarter-frozen 365-day prior) and the existing
+``interval_calls``/``interval_reversals`` ledgers.  The ``v22_checks``/``v22_risk``
+lifecycle (``preview``/``final``/``mark``/``allowed``/``update_risk``) below is a
+tested research reference, not wired into production.
 """
 
 from __future__ import annotations
 
 import json
 import math
+from datetime import datetime, timezone
 from pathlib import Path
 
 from . import binance_reversal as rev
@@ -303,20 +310,43 @@ def history(db, now, cutoff=None):
 
 
 def live_groups(db, calibration, start):
-    """Trailing-365-day cohort table for a live entry at ``start``.
+    """Quarter-frozen trailing-365-day cohort table for a live entry at ``start``.
+
+    The pre-registered walk-forward audit refits once per calendar quarter: every
+    entry in a quarter uses labels from the 365 days before that quarter's start,
+    matured at least 30 minutes before the quarter boundary.  Live must use the same
+    definition; a per-entry rolling window was tested post hoc and failed its gates
+    (see output/Binance-V22-per-entry-rolling.md), so it is deliberately not used.
 
     Historical rows come from the timestamped calibration prior; labels recorded by
     the live process since the prior's ``until`` are merged by ``reversal.history``.
-    Labels must have settled strictly before ``start - EMBARGO``, exactly like the
-    walk-forward audit.  Rule-rejected extremes count too; only entries need the rule.
+    Rule-rejected extremes count too; only entries need the rule.
     """
-    cutoff = start - EMBARGO
+    quarter = quarter_start(start)
+    cutoff = quarter - EMBARGO
     return rev.history(
         db,
         calibration,
         cutoff,
-        left=start - ROLLING_DAYS * 86400,
+        left=quarter - ROLLING_DAYS * 86400,
         cutoff=cutoff,
+    )
+
+
+def quarter_start(at):
+    """UTC calendar-quarter start (Jan/Apr/Jul/Oct 1 00:00) for an entry time."""
+    moment = datetime.fromtimestamp(int(at), timezone.utc)
+    month = ((moment.month - 1) // 3) * 3 + 1
+    return int(datetime(moment.year, month, 1, tzinfo=timezone.utc).timestamp())
+
+
+def quarter_window(at):
+    """Training-label window used by the current quarter's frozen prior."""
+    quarter = quarter_start(at)
+    return dict(
+        quarter_start=quarter,
+        left=quarter - ROLLING_DAYS * 86400,
+        cutoff=quarter - EMBARGO,
     )
 
 
@@ -385,7 +415,9 @@ def validation_summary():
         limits=[
             "2019 用现货开盘方向近似，不是指数结算；样本 28 笔偏小。",
             "365 天窗口敏感；270/400/500 天开发期表现明显更差。",
-            "历史分钟线未覆盖盘口深度、T−6 复核、冷却、连错暂停与每日上限；这些现有风控原样保留。",
+            "验证口径为每季初用过去 365 天标签重估、季内冻结；逐入场滚动复核曾失败（主检 49 笔 57.14%、回撤 6.68），未采用。",
+            "历史只覆盖 900 秒整分钟子集；线上 450 秒可重叠 150 秒，反向限制、冷却、连错暂停、深度、T−6 与每日上限需前瞻核对。",
+            "2026-12-26 日档缺失：先验最后标签为 12-25 17:45 UTC，实盘标签从 12-27 00:15 UTC 起，约 30.5 小时缺口（约 0.2–0.3%）。",
             "机会数 117 仅在合计口径多于 V21 的 105；相对原版 122 少 5 笔。",
             "p≥0.56 略低于含成本保本线 56.111%，p=0.56 的边缘事件会放行。",
             "历史模拟不构成收益承诺，无真实兑付或手续费账单。",
