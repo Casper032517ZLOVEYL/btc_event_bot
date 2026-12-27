@@ -369,3 +369,5 @@
 "每季初重估" = "Refit at quarter start";
 "先验来源：归档 {} 条 · 已结算实盘标签 {} 条" = "Prior source: {} archived · {} settled live labels";
 "本季训练窗 {} 至 {}" = "This quarter's training window {} to {}";
+"第 {} / {} 页" = "Page {} / {}";
+"每页 {} 笔 · 共 {} 笔" = "{} per page · {} total";

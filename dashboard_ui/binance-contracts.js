@@ -249,15 +249,53 @@
   }
 
   const methods = {spot_index:"现货＋指数",wave:"波浪确认",votes:"指标多数",index:"指数模型",momentum:"指数动量"};
+  const PAGE_SIZE=10;
   function ledger(prefix, entry) {
-    const table=get(prefix+"-history"), button=get(prefix+"-more");
-    let expanded=false, previous, latest;
+    const table=get(prefix+"-history"), pager=get(prefix+"-pages");
+    let page=1, previous, latest;
+    function pageButton(label,target,disabled,current,aria) {
+      const button=document.createElement("button");
+      button.type="button";
+      button.textContent=label;
+      if(aria) button.setAttribute("aria-label",aria);
+      if(current) button.setAttribute("aria-current","page");
+      if(disabled) button.disabled=true;
+      else button.onclick=()=>{page=target;render(latest);};
+      return button;
+    }
+    function renderPager(total,pages) {
+      if(!pager) return;
+      pager.replaceChildren();
+      pager.hidden=total===0;
+      if(total===0) return;
+      pager.append(pageButton("‹ 上一页",Math.max(1,page-1),page<=1,false,"上一页"));
+      const numbers=new Set([1,pages]);
+      for(let p=Math.max(1,page-2);p<=Math.min(pages,page+2);p++) numbers.add(p);
+      let last=0;
+      for(const p of [...numbers].sort((a,b)=>a-b)) {
+        if(p-last>1) {
+          const gap=document.createElement("span");
+          gap.className="page-gap"; gap.textContent="…";
+          pager.append(gap);
+        }
+        pager.append(pageButton(String(p),p,false,p===page,"第 "+p+" 页"));
+        last=p;
+      }
+      pager.append(pageButton("下一页 ›",Math.min(pages,page+1),page>=pages,false,"下一页"));
+      const info=document.createElement("span");
+      info.className="page-info";
+      info.textContent="第 "+page+" / "+pages+" 页 · 每页 "+PAGE_SIZE+" 笔 · 共 "+total+" 笔";
+      pager.append(info);
+    }
     function render(stats) {
       latest=stats;
       const rows=stats?.rows ?? [];
-      const visible=rows.slice(0,expanded ? rows.length : 3);
+      const pages=Math.max(1,Math.ceil(rows.length/PAGE_SIZE));
+      page=Math.min(Math.max(1,page),pages);
+      const start=(page-1)*PAGE_SIZE;
+      const visible=rows.slice(start,start+PAGE_SIZE);
       const now=Date.now()/1000;
-      const key=JSON.stringify([expanded,visible,rows.length,stats?.samples,stats?.hits,stats?.ties,
+      const key=JSON.stringify([page,visible,rows.length,stats?.samples,stats?.hits,stats?.ties,
         stats?.missing,visible.filter(r=>r.settle==null && r.end+1<=now).length]);
       if (key===previous) return;
       previous=key;
@@ -283,14 +321,11 @@
         cell.colSpan=8;
         cell.textContent=stats ? (entry ? "暂无符合条件的入场" : "暂无预测数据") : "正在连接本地服务";
       }
-      button.hidden=rows.length<=3;
-      button.setAttribute("aria-expanded",String(expanded));
-      display(prefix+"-more",expanded ? "收起记录 ↑" : "展开全部 "+rows.length+" 笔 ↓");
+      renderPager(rows.length,pages);
       display(prefix+"-total",stats ? "命中率 "+score(stats) : "—");
       display(prefix+"-quality",stats ? "平局 "+stats.ties+" · 缺结算 "+stats.missing+
         (entry ? " · 含历史规则" : " · 含未入场预测") : "等待同步");
     }
-    button.onclick=()=>{expanded=!expanded;render(latest);};
     return render;
   }
   const entries=ledger("bne-entry",true), forecasts=ledger("bne",false);

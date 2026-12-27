@@ -127,7 +127,7 @@ cmp "$checkdir/replication.json" btc_event_bot/output/Binance-V21-replication.js
 
 ### 逐轮预测与筛选模拟
 
-两端各自读取 `sequence.rows` 和 `sequence.predictions.rows`。每表默认展示最近 3 条，展开后显示接口返回的全部记录（不再截断为 100/12 条；当前预测 341 笔、入场 50 笔）。同一时点出现两个方向也独立保留。`sequence.timeline` 供旧版兼容。普通预测使用 `sequence.predictions` 的累计统计，模拟入场使用 `sequence` 的累计统计。提醒只读取 `sequence.preview` 和对应的 `notice_at`。Gate 和币安每日精选独立统计。
+两端各自读取 `sequence.rows` 和 `sequence.predictions.rows`。两表都按每页 10 笔分页，带页码、上一页/下一页和「第 X / Y 页 · 共 N 笔」；不再截断为 100/12 条（当前预测约 360 笔、入场 50 笔）。同一时点出现两个方向也独立保留。`sequence.timeline` 供旧版兼容。普通预测使用 `sequence.predictions` 的累计统计，模拟入场使用 `sequence` 的累计统计。提醒只读取 `sequence.preview` 和对应的 `notice_at`。Gate 和币安每日精选独立统计。
 
 后台的 `sequence.predictions` 保留研究记录，`sequence.rows` 单独保留入场记录。只有两套模型均提前给出明确方向，且首秒指数在 600 秒后有明确涨跌时，才计入 `paired`。这些记录不产生入场提醒。结果只验证指数方向，未使用事件合约实际兑付。
 

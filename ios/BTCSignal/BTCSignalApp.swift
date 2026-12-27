@@ -166,8 +166,8 @@ struct DashboardView: View {
     @State private var token = PairingToken.load()
     @State private var settings = false
     @State private var selectedTab = Tab.signals
-    @State private var expandEntries = false
-    @State private var expandForecasts = false
+    @State private var pageEntries = 1
+    @State private var pageForecasts = 1
     @State private var chartEma7 = true
     @State private var chartEma25 = true
     @State private var chartEma99 = true
@@ -501,7 +501,7 @@ struct DashboardView: View {
     @ViewBuilder
     private func recentCallsCard(_ s: WalkState.WavePanel.Series) -> some View {
         ledgerCard(l("符合入场条件"), score: rate(s.accuracy) + "  (\(s.hits)/\(s.samples))",
-                   rows: s.rows, missing: s.missing, ties: s.ties, expanded: $expandEntries) {
+                   rows: s.rows, missing: s.missing, ties: s.ties, page: $pageEntries) {
             if let info = s.strategy, market.error == nil {
                 let names = ["uptrend":"单边上涨", "downtrend":"单边下跌", "wide":"宽幅震荡", "narrow":"窄幅横盘"]
                 let risk = info.paused ? l(info.leftZone ? "暂停中，等待新极值" : "暂停中，等待离开原极值区")
@@ -523,7 +523,7 @@ struct DashboardView: View {
         }
         if let full = s.predictions {
             ledgerCard(l("每轮预测"), score: rate(full.accuracy) + "  (\(full.hits)/\(full.samples))",
-                       rows: full.rows, missing: full.missing, ties: full.ties, expanded: $expandForecasts) {
+                       rows: full.rows, missing: full.missing, ties: full.ties, page: $pageForecasts) {
                 Text(l("缺预测") + " \(full.skipped) · " + l("同轮对照"))
                 Text(l("现货＋指数") + " " + scoreLine(full.paired.candidate)).foregroundStyle(Palette.blue)
                 Text(l("原指数模型") + " " + scoreLine(full.paired.baseline))
@@ -592,9 +592,13 @@ struct DashboardView: View {
     }
 
     private func ledgerCard<Detail: View>(_ title: String, score: String, rows: [WalkState.WavePanel.Series.Call],
-                                           missing: Int, ties: Int?, expanded: Binding<Bool>,
+                                           missing: Int, ties: Int?, page: Binding<Int>,
                                            @ViewBuilder detail: () -> Detail) -> some View {
-        let visible = rows.prefix(expanded.wrappedValue ? rows.count : 3)
+        let pageSize = 10
+        let pages = max(1, Int(ceil(Double(rows.count) / Double(pageSize))))
+        let current = min(max(1, page.wrappedValue), pages)
+        let start = (current - 1) * pageSize
+        let visible = Array(rows.dropFirst(start).prefix(pageSize))
         return card {
             ViewThatFits(in: .horizontal) {
                 HStack { Text(title).font(.headline); Spacer(); Text(score).fixedSize().foregroundStyle(Palette.amber) }
@@ -618,17 +622,58 @@ struct DashboardView: View {
                 Text(l("北京时间") + " · " + l("平局") + " \(ties ?? 0) · " + l("缺结算") + " \(missing)")
                     .foregroundStyle(Palette.detail)
                 Spacer()
-                if rows.count > 3 {
-                    Button {
-                        expanded.wrappedValue.toggle()
-                    } label: {
-                        Label(expanded.wrappedValue ? l("收起记录") : l("展开记录") + " (\(rows.count))",
-                              systemImage: expanded.wrappedValue ? "chevron.up" : "chevron.down")
-                            .padding(.vertical, 6)
-                    }.foregroundStyle(Palette.blue)
+                if rows.count > pageSize {
+                    Text(l("第 {} / {} 页", current, pages)).foregroundStyle(Palette.detail)
                 }
             }.font(.caption)
+            if rows.count > pageSize {
+                HStack(spacing: 5) {
+                    pagerButton("‹", target: max(1, current - 1), current: current, pages: pages, page: page)
+                    ForEach(pagerNumbers(current, pages), id: \.self) { value in
+                        if value == 0 {
+                            Text("…").font(.caption2).foregroundStyle(Palette.detail)
+                        } else {
+                            pagerButton("\(value)", target: value, current: current, pages: pages, page: page)
+                        }
+                    }
+                    pagerButton("›", target: min(pages, current + 1), current: current, pages: pages, page: page)
+                    Spacer()
+                    Text(l("每页 {} 笔 · 共 {} 笔", pageSize, rows.count))
+                        .font(.caption2).foregroundStyle(Palette.detail)
+                }
+            }
         }
+    }
+
+    private func pagerNumbers(_ current: Int, _ pages: Int) -> [Int] {
+        var values = Set([1, pages])
+        for value in max(1, current - 2)...min(pages, current + 2) { values.insert(value) }
+        var out: [Int] = []
+        var last = 0
+        for value in values.sorted() {
+            if value - last > 1 { out.append(0) }
+            out.append(value)
+            last = value
+        }
+        return out
+    }
+
+    private func pagerButton(_ title: String, target: Int, current: Int, pages: Int,
+                             page: Binding<Int>) -> some View {
+        let disabled = target == current && (title == "‹" || title == "›")
+        return Button {
+            page.wrappedValue = target
+        } label: {
+            Text(title)
+                .font(.caption.monospacedDigit().weight(target == current && title != "‹" && title != "›" ? .bold : .regular))
+                .foregroundStyle(target == current ? Palette.blue : Palette.detail)
+                .frame(minWidth: 24, minHeight: 24)
+                .padding(.horizontal, 4)
+                .background(target == current ? Palette.blue.opacity(0.12) : Palette.panel, in: RoundedRectangle(cornerRadius: 6))
+        }
+        .buttonStyle(.plain)
+        .disabled(disabled)
+        .opacity(disabled ? 0.35 : 1)
     }
 
     private func ledgerRow(_ row: WalkState.WavePanel.Series.Call, now: Double) -> some View {

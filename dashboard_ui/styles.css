@@ -420,6 +420,14 @@ body[data-page=signals] main { width:calc(100% - 30px); max-width:1850px; paddin
 .bne-ledger .validation-table {max-height:355px}
 .bne-ledger th {position:sticky;top:0;background:#0d141e}
 .bne-ledger .ledger-more {border:0;background:none;font-size:12px;color:var(--cyan)}
+.ledger-pages {display:flex;align-items:center;justify-content:flex-end;gap:4px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.ledger-pages[hidden] {display:none}
+.ledger-pages button {min-width:26px;height:26px;padding:0 7px;border:1px solid #244252;border-radius:6px;background:#0b1626;color:var(--muted);font:600 11.5px var(--mono);cursor:pointer}
+.ledger-pages button:hover:not(:disabled) {color:var(--text);border-color:#3d6275}
+.ledger-pages button[aria-current="page"] {background:var(--cyan);border-color:var(--cyan);color:#08131f}
+.ledger-pages button:disabled {opacity:.35;cursor:default}
+.ledger-pages .page-gap {color:var(--muted);font-size:12px;padding:0 2px}
+.ledger-pages .page-info {margin-left:4px;color:var(--muted);font-size:11.5px;white-space:nowrap}
 #binance-event #bne-locked {color:var(--text);background:var(--soft)}
 #binance-event #bne-next {color:var(--gold)}
 #binance-event .pulse-wave {justify-content:space-between}
