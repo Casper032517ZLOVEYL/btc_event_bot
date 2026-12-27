@@ -347,6 +347,24 @@ struct WalkState: Decodable {
     let gateTwap: Twap?
     let binance: Binance?
     let binanceWave: WavePanel?
+    struct KronosShadow: Decodable {
+        struct Latest: Decodable {
+            let start: Double
+            let side: String?
+            let upProbability, predReturn, inferenceMs: Double?
+            let actual: String?
+            let hit: Int?
+        }
+        let version, model, device, status, error: String?
+        let samples, hits, required: Int
+        let accuracy, lower, brier: Double?
+        let pending, ties, total: Int?
+        let ready, shadowOnly, release: Bool?
+        let latest: Latest?
+        let note: String?
+        let startedAt: Double?
+    }
+    let kronosShadow: KronosShadow?
     let updatedAt: Double?
     let research: Research?
     let macro: Macro?
@@ -356,6 +374,7 @@ struct WalkState: Decodable {
         gateTwap = try? values.decode(Twap.self, forKey: .gateTwap)
         binanceWave = try? values.decode(WavePanel.self, forKey: .binanceWave)
         binance = try? values.decode(Binance.self, forKey: .binance)
+        kronosShadow = try? values.decode(KronosShadow.self, forKey: .kronosShadow)
         updatedAt = try values.decodeIfPresent(Double.self, forKey: .updatedAt)
         research = try? values.decode(Research.self, forKey: .research)
         // An optional news panel must not prevent the account from loading.
@@ -363,7 +382,7 @@ struct WalkState: Decodable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case gateTwap, binance, binanceWave, updatedAt, research, macro
+        case gateTwap, binance, binanceWave, kronosShadow, updatedAt, research, macro
     }
 }
 

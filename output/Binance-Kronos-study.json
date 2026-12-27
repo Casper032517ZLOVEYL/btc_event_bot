@@ -1,0 +1,146 @@
+{
+  "version": "kronos-small-zeroshot-1",
+  "model": "NeoQuasar/Kronos-small",
+  "tokenizer": "NeoQuasar/Kronos-Tokenizer-base",
+  "upstream_commit": "67b630e67f6a18c9e9be918d9b4337c960db1e9a",
+  "lookback": 512,
+  "pred_len": 11,
+  "samples": 5,
+  "sample_step": 6,
+  "periods": {
+    "dev": {
+      "samples": 377,
+      "up_rate": 0.4986737400530504,
+      "kronos": {
+        "accuracy": 0.5092838196286472,
+        "brier": 0.3505570291777189,
+        "mean_probability": 0.5188328912466844,
+        "up_signals": 195,
+        "spot_label_accuracy": 0.5013262599469496
+      },
+      "baseline": {
+        "accuracy": 0.4986737400530504,
+        "brier": 0.24898397870838715,
+        "mean_probability": 0.5016246982974389,
+        "up_signals": 201
+      },
+      "extreme": {
+        "samples": 65,
+        "up_rate": 0.5230769230769231,
+        "kronos_accuracy": 0.49230769230769234,
+        "kronos_brier": 0.37723076923076926,
+        "baseline_accuracy": 0.5384615384615384,
+        "baseline_brier": 0.24492378979491097
+      },
+      "kronos_up": {
+        "samples": 195,
+        "up_rate": 0.5076923076923077,
+        "kronos_accuracy": 0.5076923076923077,
+        "kronos_brier": 0.349948717948718,
+        "baseline_accuracy": 0.5230769230769231,
+        "baseline_brier": 0.24959661506884787
+      },
+      "kronos_down": {
+        "samples": 182,
+        "up_rate": 0.489010989010989,
+        "kronos_accuracy": 0.510989010989011,
+        "kronos_brier": 0.3512087912087912,
+        "baseline_accuracy": 0.4725274725274725,
+        "baseline_brier": 0.24832758260789356
+      },
+      "high_confidence": {
+        "samples": 377,
+        "up_rate": 0.4986737400530504,
+        "kronos_accuracy": 0.5092838196286472,
+        "kronos_brier": 0.3505570291777189,
+        "baseline_accuracy": 0.4986737400530504,
+        "baseline_brier": 0.24898397870838715
+      },
+      "paired": {
+        "delta_accuracy": 0.010610079575596842,
+        "delta_accuracy_ci95": [
+          -0.034300791556728216,
+          0.058355437665782495
+        ],
+        "delta_brier": 0.10157305046933177,
+        "delta_brier_ci95": [
+          0.07033958479764914,
+          0.1335153216738927
+        ],
+        "days": 24
+      },
+      "missing": {
+        "index": 1
+      },
+      "elapsed_seconds": 388.7
+    },
+    "final": {
+      "samples": 961,
+      "up_rate": 0.47658688865764826,
+      "kronos": {
+        "accuracy": 0.49739854318418314,
+        "brier": 0.3602081165452654,
+        "mean_probability": 0.5177939646201873,
+        "up_signals": 497,
+        "spot_label_accuracy": 0.48595213319458896
+      },
+      "baseline": {
+        "accuracy": 0.49323621227887615,
+        "brier": 0.25058193431141146,
+        "mean_probability": 0.5003265673932134,
+        "up_signals": 467
+      },
+      "extreme": {
+        "samples": 236,
+        "up_rate": 0.4491525423728814,
+        "kronos_accuracy": 0.5042372881355932,
+        "kronos_brier": 0.3461016949152543,
+        "baseline_accuracy": 0.5338983050847458,
+        "baseline_brier": 0.2507520605517859
+      },
+      "kronos_up": {
+        "samples": 497,
+        "up_rate": 0.47484909456740443,
+        "kronos_accuracy": 0.47484909456740443,
+        "kronos_brier": 0.37408450704225354,
+        "baseline_accuracy": 0.4909456740442656,
+        "baseline_brier": 0.2510813563654115
+      },
+      "kronos_down": {
+        "samples": 464,
+        "up_rate": 0.47844827586206895,
+        "kronos_accuracy": 0.521551724137931,
+        "kronos_brier": 0.345344827586207,
+        "baseline_accuracy": 0.4956896551724138,
+        "baseline_brier": 0.250046993016502
+      },
+      "high_confidence": {
+        "samples": 961,
+        "up_rate": 0.47658688865764826,
+        "kronos_accuracy": 0.49739854318418314,
+        "kronos_brier": 0.3602081165452654,
+        "baseline_accuracy": 0.49323621227887615,
+        "baseline_brier": 0.25058193431141146
+      },
+      "paired": {
+        "delta_accuracy": 0.004162330905306988,
+        "delta_accuracy_ci95": [
+          -0.039460020768432025,
+          0.04901066372635033
+        ],
+        "delta_brier": 0.10962618223385395,
+        "delta_brier_ci95": [
+          0.08787070917945401,
+          0.1309350562219603
+        ],
+        "days": 61
+      },
+      "missing": {
+        "base_index": 1
+      },
+      "elapsed_seconds": 988.2
+    }
+  },
+  "passed": false,
+  "verdict": "零样本 Kronos 未在开发与最终未见两段同时显著优于冻结基线；不进入 live，仅保留研究与影子记录。"
+}

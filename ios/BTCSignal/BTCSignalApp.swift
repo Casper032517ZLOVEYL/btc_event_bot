@@ -284,6 +284,7 @@ struct DashboardView: View {
                     if let series = panel.sequence { recentCallsCard(series) }
                 }
                 binanceCard(market.walk?.binance)
+                if let kronos = market.walk?.kronosShadow { kronosCard(kronos) }
                 tapeCard(market.walk?.gateTwap)
             }
         }
@@ -496,6 +497,42 @@ struct DashboardView: View {
                     .font(.caption).foregroundStyle(Palette.amber)
             }
         }
+    }
+
+    private func kronosCard(_ k: WalkState.KronosShadow) -> some View {
+        card {
+            HStack {
+                Text(l("Kronos 方向研究 · 影子中")).font(.headline)
+                Spacer()
+                Text(l("仅研究 · 未放行")).foregroundStyle(Palette.amber)
+            }.font(.caption.bold())
+            ProgressView(value: Double(min(k.samples, k.required)), total: Double(max(1, k.required)))
+            HStack {
+                Text(l("已判定预测 {} / {}", k.samples, k.required))
+                Spacer()
+                if let accuracy = k.accuracy {
+                    Text(rate(accuracy) + " (\(k.hits)/\(k.samples))").foregroundStyle(Palette.amber)
+                }
+            }
+            if let brier = k.brier {
+                Text("Brier " + String(format: "%.4f", brier) +
+                     (k.lower == nil ? "" : " · " + l("95% 下限") + " " + rate(k.lower)))
+            }
+            if let latest = k.latest {
+                let actual = latest.actual == "up" || latest.actual == "down"
+                    ? l("实际") + " " + waveLabel(latest.actual, nil) + (latest.hit == 1 ? " ✓" : " ✗")
+                    : (latest.actual == "tie" ? l("平局") : l("待到期"))
+                Text(l("目标 {} · {}", beijingClock(latest.start), waveLabel(latest.side, nil)) +
+                     " · p=" + rate(latest.upProbability) + " · " + actual)
+            } else {
+                Text(l("等待首次预测"))
+            }
+            Text(l("Kronos-small 零样本 · 每 10 分钟整点预测 · 仅研究影子，不参与 V22 入场、提醒、暂停或旧账本。"))
+                .font(.caption2)
+            if let error = k.error, !error.isEmpty {
+                Text(l("记录异常") + " " + error).font(.caption2).foregroundStyle(Palette.rose)
+            }
+        }.foregroundStyle(Palette.detail)
     }
 
     @ViewBuilder

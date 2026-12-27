@@ -104,6 +104,16 @@ Web「币安现货」与 iPhone 波浪卡片的现货图都支持一键切换技
 
 接口 `sequence.v22` 下的 `monitor` 是近期采样与模拟结果，`recent` 是固定历史回放，`research` 仅对新到的实时报价记录概率。对比同一轮、同一采集时间、同一方向且均有概率、具备首秒指数和到期首秒指数的非平局样本。Brier 分数越小表示这批样本的概率预测误差越小。V23 研究记录不产生入场、提醒或自动替换。
 
+### Kronos 方向研究影子（2026-12-27）
+
+[报告](output/Binance-Kronos-report.md) · [冻结协议](output/Binance-Kronos-protocol.md) · [离线结果](output/Binance-Kronos-study.json)。零样本 Kronos-small（vendored 推理代码 `kronos_model/`，权重放在 `~/Library/Application Support/BTCSignal/models/`，依赖 `requirements-kronos.txt`）用 512 根已收盘 1m 现货线预测未来 11 根 1m 收盘方向，5 条采样路径。
+
+权重不入库，首次使用可执行：`huggingface-cli download NeoQuasar/Kronos-Tokenizer-base --local-dir "$HOME/Library/Application Support/BTCSignal/models/kronos-tokenizer-base"` 与 `huggingface-cli download NeoQuasar/Kronos-small --local-dir "$HOME/Library/Application Support/BTCSignal/models/kronos-small"`；离线评估：`python3 -m btc_event_bot.validate_binance_kronos`；测试：`python3 -m unittest btc_event_bot.test_binance_kronos`。
+
+**结论：未通过预注册方向门槛，不进入 live。** 开发段 2026-12-01..24（n=377）Kronos 50.93%、冻结 spot+index 基线 49.87%，Δ+1.06pp 95% 区间 [−3.43,+5.84]；最终未见 2026-10-01..11-30（n=961）49.74% vs 49.32%，Δ+0.42pp [−3.95,+4.90]；Brier 0.36 vs 0.25 显著更差。历史验证是 900 秒整分钟子集；实时影子按 10 分钟整点运行，只做研究。
+
+实时影子 `binance_kronos_shadow.py` 每 10 分钟整点在 `data-api.binance.vision` 取 512 根已收盘现货线，在 MPS 上推理并写入独立数据库 `~/Library/Application Support/BTCSignal/data/btc-index.kronos.sqlite3`；结果用现有指数 `rounds` 账本核对，不参与 V22/V23 入场、提醒、暂停或旧账本。事件信号页和 iPhone 新增「Kronos 方向研究 · 影子中」卡片，显示 0/200 样本进度、命中率/Brier、最新预测；接口字段 `kronos_shadow`（手机 `kronosShadow`）。即使累计到 200 个已判定预测也不会自动放行；需另行预注册验证。
+
 ### V22 概率筛选（2026-12-27 上线）
 
 [验证报告](output/Binance-V22-report.md) · [冻结协议](output/Binance-V22-protocol.md) · [汇总](output/Binance-V22-summary.json) · [上线记录](output/Binance-V22-live-rollout.md)。V22 在读取 2019 结果前冻结协议：**原反转规则（不要求加速）+ 原 10/20 同组估计 + 365 天滚动（每季初重估、季内冻结）+ p≥0.56**；深度、T−6 复核、冷却、每日上限、反向限制、连错暂停及新闻/美股避让全部保留。
@@ -171,4 +181,4 @@ PYTHONPATH="/Users/mac/Documents/ChatGPT/github/tmp/v7-libs:$HOME/Library/Applic
   python3 -m unittest discover -s btc_event_bot -t .
 ```
 
-本轮通过 624 项 Python 测试。iOS 使用上面的 `xcodebuild` 验证。历史 OKX 研究代码/报告仍在仓库用于审计，但不再由当前信号台启动或由网页/App 展示。
+本轮通过 628 项 Python 测试。iOS 使用上面的 `xcodebuild` 验证。历史 OKX 研究代码/报告仍在仓库用于审计，但不再由当前信号台启动或由网页/App 展示。

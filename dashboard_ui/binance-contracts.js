@@ -181,6 +181,50 @@
       node.title = coverageTitle(label, item);
     }
   }
+  function showKronos(shadow) {
+    const s = shadow && typeof shadow === "object" ? shadow : {};
+    const required = Number.isFinite(s.required) && s.required > 0 ? s.required : 200;
+    const samples = Number.isFinite(s.samples) ? Math.max(0, s.samples) : 0;
+    const hits = Number.isFinite(s.hits) ? Math.max(0, s.hits) : 0;
+    const starting = !shadow || typeof shadow !== "object" || s.status == null || s.status === "starting";
+    const bar = get("kronos-shadow-bar");
+    if (bar) { bar.max = required; bar.value = Math.min(samples, required); }
+    display("kronos-shadow-count", samples + " / " + required);
+    const stateNode = get("kronos-shadow-state");
+    if (stateNode) {
+      stateNode.textContent = starting ? "启动中 · 0 / " + required :
+        s.error ? "研究影子 · 记录异常" :
+        s.ready ? "样本门槛已满足 · 仍仅研究" : "仅研究 · 未放行";
+      stateNode.title = [s.error, s.calls_error].filter(Boolean).join(" · ");
+    }
+    display("kronos-shadow-summary", starting ? "Kronos 影子加载中（模型首次加载较慢）" :
+      "每 10 分钟整点预测 · 512 根已收盘 1m 现货线 · " + (s.samples_per_forecast || 5) + " 条采样路径" +
+      (s.started_at != null ? " · 启动 " + stamp(s.started_at) : ""));
+    if (samples > 0) {
+      const parts = ["命中 " + hits + "/" + samples, pct(s.accuracy)];
+      if (s.lower != null) parts.push("95% 下限 " + pct(s.lower));
+      if (s.brier != null) parts.push("Brier " + Number(s.brier).toFixed(4));
+      display("kronos-shadow-score", parts.join(" · "));
+    } else {
+      display("kronos-shadow-score", "命中率 — · Brier —（暂无已判定样本）");
+    }
+    const latest = s.latest && typeof s.latest === "object" ? s.latest : null;
+    if (latest && latest.start != null) {
+      const parts = ["目标 " + local(latest.start), sideName(latest.side), "p=" + pct(latest.up_probability)];
+      if (latest.pred_return != null) parts.push("预测 " + (latest.pred_return * 100).toFixed(2) + "%");
+      if (latest.actual === "up" || latest.actual === "down") parts.push("实际 " + sideName(latest.actual) + (latest.hit === 1 ? " ✓" : " ✗"));
+      else if (latest.actual === "tie") parts.push("平局");
+      else parts.push("待到期");
+      if (latest.inference_ms != null) parts.push("推理 " + Number(latest.inference_ms).toFixed(0) + "ms");
+      display("kronos-shadow-latest", parts.join(" · "));
+    } else {
+      display("kronos-shadow-latest", "等待首次预测");
+    }
+    display("kronos-shadow-meta", "模型 " + (s.model || "Kronos-small") +
+      (s.device ? " · " + s.device : "") +
+      " · 待到期 " + (s.pending ?? 0) + " · 平局 " + (s.ties ?? 0) +
+      (s.error ? " · 异常 " + s.error : "") + (s.calls_error ? " · 结果库 " + s.calls_error : ""));
+  }
 
   const reasons = {
     stale: "缺有效快照", news: "重要新闻冷静期", news_unknown: "新闻源未同步",
@@ -780,11 +824,13 @@
       const key=JSON.stringify([data.review.rows[0],data.review.scored,data.review.missing]);
       if (lastTable!==key) {showReview(data.review);lastTable=key;}
       showShadow(data.v20_shadow);
+      showKronos(data.kronos_shadow);
     } catch (error) {
       if (request!==token) return;
       showCurrent({});
       display("binance-review-summary","本地服务连接中断，等待重新同步");
       showShadow(undefined);
+      showKronos(undefined);
       lastTable=null;
       console.warn(error.message);
     } finally {

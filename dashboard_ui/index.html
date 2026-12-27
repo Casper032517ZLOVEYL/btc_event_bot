@@ -205,6 +205,25 @@
       </div>
       <p class="validation-foot" id="v20-shadow-note">未达 200 不放行 · V20 只跟踪启动后已判定的模拟入场。盘口在入场前 6 秒采集，旧的延迟快照已隔离。V22 概率筛选见上方「符合入场条件」。</p>
     </section>
+    <section class="panel validation workspace-card v20-shadow" id="kronos-shadow" aria-labelledby="kronos-shadow-heading">
+      <div class="validation-head">
+        <div>
+          <h2 id="kronos-shadow-heading">Kronos 方向研究 · 影子中</h2>
+          <p id="kronos-shadow-summary" aria-live="polite">等待 Kronos 影子加载</p>
+        </div>
+        <span class="muted" id="kronos-shadow-state">仅研究 · 未放行</span>
+      </div>
+      <div class="v20-shadow-progress">
+        <div class="v20-shadow-row"><strong>已判定 Kronos 预测</strong><span id="kronos-shadow-count">0 / 200</span></div>
+        <progress id="kronos-shadow-bar" max="200" value="0" aria-label="Kronos 影子已判定预测进度"></progress>
+      </div>
+      <div class="v20-shadow-facts">
+        <span id="kronos-shadow-score">命中率 — · Brier —</span>
+        <span id="kronos-shadow-latest">等待首次预测</span>
+        <span id="kronos-shadow-meta">模型加载中</span>
+      </div>
+      <p class="validation-foot" id="kronos-shadow-note">Kronos-small 零样本 · 每 10 分钟整点用 512 根已收盘 1m 现货线预测未来 11 分钟方向 · 5 条采样路径。仅研究影子，不参与 V22 入场、提醒、暂停或旧账本；未达样本/命中门槛且不自动放行。历史验证见「V22 概率筛选」下方说明与 Kronos 研究报告。</p>
+    </section>
     <section class="panel validation workspace-card live-card" aria-labelledby="bn-title">
       <div class="validation-head">
         <div>

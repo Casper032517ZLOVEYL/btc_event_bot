@@ -1,0 +1,10 @@
+# Optional Kronos research/shadow dependencies (not needed for the core live bot).
+# Only inference is used: weights are downloaded separately to
+# ~/Library/Application Support/BTCSignal/models/{kronos-small,kronos-tokenizer-base}.
+torch>=2.0
+einops==0.8.1
+huggingface_hub>=0.31
+safetensors>=0.5
+pandas>=2.0
+numpy>=1.24
+tqdm>=4.60

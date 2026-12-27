@@ -384,3 +384,11 @@
 "V23 新预检 {} · 技术确认 {} · 概率配对 {}" = "V23 prechecks {} · Confirmed {} · Paired scores {}";
 "同轮 Brier（越低越好）" = "Paired Brier (lower is better)";
 "历史归档 {} 条 · 已判定实时极值（含未入场）{} 条" = "{} archived · {} live outcomes at extremes, including skips";
+"Kronos 方向研究 · 影子中" = "Kronos direction study · Shadow";
+"仅研究 · 未放行" = "Research only · Not released";
+"已判定预测 {} / {}" = "Resolved forecasts {} / {}";
+"实际" = "Actual";
+"目标 {} · {}" = "Target {} · {}";
+"等待首次预测" = "Awaiting first forecast";
+"Kronos-small 零样本 · 每 10 分钟整点预测 · 仅研究影子，不参与 V22 入场、提醒、暂停或旧账本。" = "Kronos-small zero-shot · forecast at every 10-minute boundary · research shadow only; not used for V22 entries, alerts, pauses or the old ledger.";
+"记录异常" = "Recording error";

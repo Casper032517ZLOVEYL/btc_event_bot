@@ -13,6 +13,7 @@ from .binance_events import BinanceEvents
 from .binance_contracts import BinanceContracts
 from .binance_reminders import ForecastReminders
 from .binance_v20_shadow import V20Shadow
+from .binance_kronos_shadow import KronosShadow
 from .gate_api import GatePublicIndex
 from .gate_macro import GateMacro
 from . import gate_mt_shadow
@@ -60,6 +61,7 @@ def serve(path: Path, port: int):
     binance_contracts = BinanceContracts(path)
     reminders = ForecastReminders(path)
     v20_shadow = V20Shadow(path)
+    kronos_shadow = KronosShadow(path)
 
     def record_preview(db, event_id, quote, payload):
         # Keep observations for independent model evaluation, with no paper order path.
@@ -88,6 +90,7 @@ def serve(path: Path, port: int):
         return {"gate_twap": tape.state(), "binance": binance.state(), "macro": macro,
                 "binance_wave": binance_contracts.state(compact=not full),
                 "v20_shadow": v20_shadow.state(),
+                "kronos_shadow": kronos_shadow.state(),
                 "refresh_seconds": 1, "updated_at": int(time.time())}
 
     gate_review = GateReview(gate)
@@ -116,7 +119,7 @@ def serve(path: Path, port: int):
                     self.send_error(400)
                     return
                 self.send_json(dict(binance_contracts.state(minutes=int(periods[0])), reminders=reminders.status(),
-                                    v20_shadow=v20_shadow.state()))
+                                    v20_shadow=v20_shadow.state(), kronos_shadow=kronos_shadow.state()))
                 return
             if route == "/api/gate/walk-forward":
                 full = parse_qs(url.query, keep_blank_values=True).get("full", ["0"]) == ["1"]
@@ -227,6 +230,10 @@ def serve(path: Path, port: int):
             name="binance-v20-shadow", daemon=True,
         )
         v20_worker.start()
+        kronos_worker = threading.Thread(
+            target=kronos_shadow.run, args=(stop,), name="binance-kronos-shadow", daemon=True
+        )
+        kronos_worker.start()
         if reminders.available:
             threading.Thread(target=reminders.run, args=(stop, lambda now: binance_contracts.state(now,compact=True)),
                              name="binance-reminders", daemon=True).start()
@@ -268,6 +275,7 @@ def serve(path: Path, port: int):
         finally:
             stop.set()
             v20_worker.join(timeout=4)
+            kronos_worker.join(timeout=4)
             review_worker.join(timeout=2)
             if keep_awake is not None:
                 keep_awake.terminate()
