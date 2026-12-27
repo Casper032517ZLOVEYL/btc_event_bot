@@ -1,0 +1,103 @@
+{
+  "groups": {
+    "downtrend:up:0": [
+      276,
+      540
+    ],
+    "downtrend:up:1": [
+      108,
+      206
+    ],
+    "downtrend:up:2": [
+      52,
+      113
+    ],
+    "downtrend:up:3": [
+      17,
+      31
+    ],
+    "narrow:down:0": [
+      67,
+      115
+    ],
+    "narrow:down:1": [
+      21,
+      55
+    ],
+    "narrow:down:2": [
+      9,
+      20
+    ],
+    "narrow:down:3": [
+      4,
+      5
+    ],
+    "narrow:up:0": [
+      62,
+      114
+    ],
+    "narrow:up:1": [
+      30,
+      58
+    ],
+    "narrow:up:2": [
+      12,
+      19
+    ],
+    "narrow:up:3": [
+      1,
+      1
+    ],
+    "uptrend:down:0": [
+      293,
+      555
+    ],
+    "uptrend:down:1": [
+      102,
+      206
+    ],
+    "uptrend:down:2": [
+      52,
+      101
+    ],
+    "uptrend:down:3": [
+      14,
+      27
+    ],
+    "wide:down:0": [
+      386,
+      728
+    ],
+    "wide:down:1": [
+      109,
+      193
+    ],
+    "wide:down:2": [
+      60,
+      94
+    ],
+    "wide:down:3": [
+      11,
+      25
+    ],
+    "wide:up:0": [
+      396,
+      743
+    ],
+    "wide:up:1": [
+      123,
+      232
+    ],
+    "wide:up:2": [
+      72,
+      126
+    ],
+    "wide:up:3": [
+      19,
+      31
+    ]
+  },
+  "start": 1780272000,
+  "until": 1796083200,
+  "version": "reversal-v1"
+}

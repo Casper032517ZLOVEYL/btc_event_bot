@@ -57,7 +57,7 @@
     <section id="binance-event" aria-labelledby="bne-title">
       <header class="pulse-head">
         <div class="pulse-line"><span class="pulse-logo">₿</span><h2 id="bne-title">BTC/USDT</h2><b>币安事件 · 10M</b></div>
-        <nav class="pulse-line"><a href="#bne-log">每轮预测 ↗</a><a href="#gate-twap">Gate 5 分钟 ↓</a><button type="button" id="bne-alert" aria-pressed="false" hidden>Mac 提醒</button><span id="bne-live">连接行情中</span></nav>
+        <nav class="pulse-line"><a href="#bne-entries">模拟入场 ↗</a><a href="#bne-log">每轮预测 ↗</a><a href="#gate-twap">Gate 5 分钟 ↓</a><button type="button" id="bne-alert" aria-pressed="false" hidden>Mac 提醒</button><span id="bne-live">连接行情中</span></nav>
       </header>
       <div id="bne-reminder" role="status" hidden></div>
       <div class="pulse-summary">
@@ -78,7 +78,7 @@
           <div class="pulse-line pulse-direction"><span>锁定指数</span><b id="bne-locked">—</b></div>
           <div id="bne-conflict" role="status" hidden>当前指标与锁定方向相反</div>
           <div class="pulse-line"><span>今日入场 / 上限</span><b id="bne-next">—</b></div>
-          <div class="pulse-line"><span>入场命中率</span><b id="bne-score">等待样本</b></div>
+          <div class="pulse-line"><span>累计入场命中率</span><b id="bne-score">等待样本</b></div>
         </article>
         <article class="pulse-index">
           <div class="pulse-line"><h3>BTCUSDT 指数</h3><small id="bne-age"></small></div>
@@ -89,13 +89,22 @@
           <div class="pulse-line"><span>模拟到期</span><b id="bne-expiry">—</b></div>
         </article>
       </div>
-      <article id="bne-log">
+      <article id="bne-entries" class="bne-ledger">
         <div class="pulse-line">
-          <div class="pulse-line"><h3>每轮预测</h3><b id="bne-total">—</b></div>
-          <small>每 3.5 分钟预测 · 7.5 分钟入场检查 · 仅模拟</small>
+          <div class="pulse-line"><h3>符合入场条件</h3><b class="ledger-score" id="bne-entry-total">—</b></div>
+          <small>仅模拟入场 · 每 7 分 30 秒复核</small>
         </div>
-        <div class="validation-table"><table><thead><tr><th>时间 · 北京</th><th>入场筛选</th><th>方向</th><th>锁定指数</th><th>到期时间</th><th>到期指数</th><th>结果</th><th>累计命中率</th><th>依据</th></tr></thead><tbody id="bne-history"></tbody></table></div>
-        <div class="pulse-line"><small id="bne-quality"></small><button id="bne-more" aria-expanded="false">展开记录 ↓</button></div>
+        <small id="bne-strategy" hidden></small>
+        <div class="validation-table"><table aria-label="符合入场条件"><thead><tr><th scope="col">时间 · 北京</th><th scope="col">方向</th><th scope="col">锁定指数</th><th scope="col">到期时间</th><th scope="col">到期指数</th><th scope="col">结果</th><th scope="col">累计命中率</th><th scope="col">依据</th></tr></thead><tbody id="bne-entry-history"></tbody></table></div>
+        <div class="pulse-line"><small id="bne-entry-quality"></small><button type="button" class="ledger-more" aria-controls="bne-entry-history" id="bne-entry-more" aria-expanded="false">展开记录 ↓</button></div>
+      </article>
+      <article id="bne-log" class="bne-ledger">
+        <div class="pulse-line">
+          <div class="pulse-line"><h3>每轮预测</h3><b class="ledger-score" id="bne-total">—</b></div>
+          <small>全部预测 · 每 10 分钟记录 3 次</small>
+        </div>
+        <div class="validation-table"><table aria-label="每轮预测"><thead><tr><th scope="col">时间 · 北京</th><th scope="col">方向</th><th scope="col">锁定指数</th><th scope="col">到期时间</th><th scope="col">到期指数</th><th scope="col">结果</th><th scope="col">累计命中率</th><th scope="col">依据</th></tr></thead><tbody id="bne-history"></tbody></table></div>
+        <div class="pulse-line"><small id="bne-quality"></small><button type="button" class="ledger-more" aria-controls="bne-history" id="bne-more" aria-expanded="false">展开记录 ↓</button></div>
       </article>
       <div class="pulse-detail">
         <article class="pulse-plot">
@@ -127,9 +136,10 @@
       </div>
       <details><summary id="bne-policy">研究规则与支付假设</summary>
         <p id="bne-explain"></p>
-        <p>每 3.5 分钟记录一次预测；每隔 7 分 30 秒才检查一次模拟入场。提前 1 分钟冻结入场预览，入场前用最新同步行情复核；方向不一致、行情缺失或处于避让期时跳过，不补录。上一笔尚未到期时遇到反向信号，直接跳过，等下一检查点或到期后重新评估。</p>
+        <p>每 10 分钟的开盘、+3 分 30 秒和 +7 分钟分别记录预测。每隔 7 分 30 秒独立检查模拟入场。预测和入场分开统计。提前 1 分钟通过初筛才提醒。到点前按最新行情复核，方向改变、行情失效或处于避让期时跳过，不补录。未锁定的预览不计入命中率。</p>
         <p>按波浪、指标多数、指数模型、动量的顺序判断。只在近 30 分钟区间最高/最低 10% 极值区入场（底部 ≤10% 看涨、顶部 ≥90% 看跌），每天最多 25 次，不足 25 次不强行补单。上一笔未到期时遇到反向信号跳过。以入场和 600 秒后的首秒指数核对结果。累计命中率保留旧版已筛选记录，平局、未到期和缺结算不计分。</p>
-        <p>现货图表切换周期不改变研究周期。按赢时净付 80%、输时损失本金估算，保本命中率 55.56%。指标同向数不代表胜率，指数复盘不代表官方结算或实际收益。仅供观察。</p>
+        <p>对单边上涨、单边下跌、宽幅震荡、窄幅横盘分组。窄幅横盘暂停入场，其他时段要求极值回转、成交量和主动成交方向、动量与实时盘口确认。所有模拟入场合计连续三次失误后，须先离开原极值区、再出现新极值并重新过筛。普通预测照常记录。</p>
+        <p>现货图表切换周期不改变研究周期。按赢时净付 80%、输时损失本金、每笔预留本金的 1% 作为成本估算，保本命中率约 56.11%。历史校准按行情、方向和反转条件统计，至少 20 个样本，模拟净期望须大于零。指标同向数不代表胜率，指数复盘不代表官方结算或实际收益。仅供观察。</p>
       </details>
       <nav class="module-dock" id="bne-dock" aria-label="币安事件模块快捷栏">
         <button type="button" data-bne-dock="wave" aria-label="波浪顶部">

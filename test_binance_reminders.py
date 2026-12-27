@@ -31,16 +31,17 @@ class ReminderTests(TestCase):
             for offset in (-0.01, 0, 0.7, 4, 210, 420):
                 self.reminders.tick(t + offset, snapshot, self.send)
         self.assertEqual(self.send.call_count, 8)
-        self.assertTrue(all("符合入场条件" in args.args[0] and "看涨" in args.args[0] for args in self.send.call_args_list))
+        self.assertTrue(all("预览看涨" in args.args[0] for args in self.send.call_args_list))
 
-    def test_screened_out_slot_still_alerts_but_is_labeled_forecast_only(self):
+    def test_rejected_or_unpublished_never_alerts_or_swallows_valid_preview(self):
         state = snapshot(S - 60)
-        state["sequence"]["preview"] = None
-        state["sequence"]["notice_at"] = None
+        state["sequence"].update(preview=None, notice_at=None)
         self.reminders.tick(S - 60, lambda _: state, self.send)
+        self.send.assert_not_called()
+        self.assertIsNone(self.reminders.last)
+        self.reminders.tick(S - 59.5, snapshot, self.send)
         self.send.assert_called_once()
-        self.assertIn("仅预测", self.send.call_args.args[0])
-        self.assertNotIn("符合入场条件", self.send.call_args.args[0])
+        self.assertIn("预览看涨", self.send.call_args.args[0])
 
     def test_deduplication_and_disabled_state_survive_restart(self):
         self.reminders.tick(S - 60, snapshot, self.send)
@@ -53,18 +54,12 @@ class ReminderTests(TestCase):
 
     def test_stale_or_wrong_slot_never_alerts(self):
         t = S - 60
-        for key, value in (("next_at",S+210),("entry_interval",210),("current_at",t-6)):
+        for key, value in (("next_at",S+210),("entry_interval",210),("current_at",t-6),("notice_at",None),("notice_at",t-1),("notice_at",t+1)):
             state = snapshot(t)
             state["current" if key == "current_at" else "sequence"][key] = value
             self.reminders.tick(t, lambda _: state, self.send)
         self.send.assert_not_called()
         self.assertIsNone(self.reminders.last)
-        state = snapshot(t)
-        state["sequence"]["preview"] = None
-        state["sequence"]["notice_at"] = None
-        self.reminders.tick(t+0.7, lambda _: state, self.send)
-        self.send.assert_called_once()
-        self.assertIn("仅预测", self.send.call_args.args[0])
 
     def test_no_late_catch_up_or_retry_storm(self):
         self.reminders.tick(S - 55, snapshot, self.send)

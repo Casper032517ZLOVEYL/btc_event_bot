@@ -140,7 +140,6 @@ struct WalkState: Decodable {
                 let settle, accuracy: Double?
                 let actual, caution: String?
                 let hit: Int?
-                let kind, entryStatus, predictionSide, predictionMethod: String?
                 var id: Double { start }
             }
             struct Predictions: Decodable {
@@ -152,12 +151,20 @@ struct WalkState: Decodable {
                 let rows: [Call]
                 let accuracy: Double?
                 let hits, samples, skipped, missing: Int
+                let ties: Int?
                 let paired: Paired
                 let nextAt: Double?
             }
+            struct Strategy: Decodable {
+                let regime, side: String?
+                let paused, leftZone: Bool
+                let samples, streak: Int
+                let probability, ev: Double?
+            }
+            let strategy: Strategy?
             let predictions: Predictions?
-            let timeline: [Call]?
             let filtered, legacyUnknown: Int?
+            let entryInterval: Int?
             let dailyEntries, dailyCap: Int?
             let nextAt: Double
             let preview: String?
@@ -167,6 +174,7 @@ struct WalkState: Decodable {
             let groups: [String: Binance.Score]
             let accuracy: Double?
             let hits, samples, skipped, missing: Int
+            let ties: Int?
         }
         let sequence: Series?
         let waveReview: Binance.Score

@@ -151,7 +151,7 @@ def reversal_blocked(db, side, start):
 
 
 def timeline(entries, predictions):
-    """One timeline for the UI: every prediction, with filtered entries inline."""
+    """Compatibility view for older clients. New clients read both ledgers directly."""
     rows = {}
     for prediction in predictions:
         row = dict(prediction)

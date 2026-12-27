@@ -7,6 +7,8 @@ from unittest.mock import patch
 from . import binance_direction as model
 from . import binance_intervals as intervals
 from .binance_contracts import BinanceContracts
+from .test_binance_reversal import confirmed_bar, PRIOR
+from . import binance_reversal
 from .validate_binance_direction import examples
 
 S = 1800000000
@@ -46,6 +48,9 @@ class DirectionTests(TestCase):
         self.assertEqual(list(examples(data, spot, S, S + 1200)), [])
 
     def setUp(self):
+        fixture = patch.object(binance_reversal, "load_calibration", return_value=PRIOR)
+        fixture.start()
+        self.addCleanup(fixture.stop)
         tmp = TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.path = Path(tmp.name) / "db.sqlite3"
@@ -54,7 +59,7 @@ class DirectionTests(TestCase):
     def prepare(self, t, loc, delay=1, a=0.48, b=0.55):
         now = t - delay
         f = dict(
-            fresh=True,
+            **confirmed_bar(1 if loc <= .1 else -1), fresh=True, asof=now//60*60,
             at=now,
             book_at=now,
             loc=loc,

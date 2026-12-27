@@ -12,7 +12,7 @@ from .binance_intervals import next_entry, NOTICE, ENTRY_INTERVAL
 
 BEIJING = timezone(timedelta(hours=8))
 SCRIPT = """on run argv
-    display notification (item 1 of argv) with title "币安 BTC · 1 分钟后入场检查" sound name "Glass"
+    display notification (item 1 of argv) with title "币安 BTC · 模拟入场预览" sound name "Glass"
 end run"""
 
 
@@ -26,10 +26,11 @@ def message(slot, state, now):
     if not fresh:
         return None
     side = {"up": "看涨", "down": "看跌"}.get(series.get("preview"))
+    checked = series.get("notice_at")
+    if not side or checked is None or not slot - NOTICE <= checked < slot - NOTICE + 3 or checked > now:
+        return None
     at = datetime.fromtimestamp(slot, BEIJING).strftime("%H:%M:%S")
-    if side:
-        return f"符合入场条件 · {side} · 北京时间 {at} · 到点复核"
-    return f"仅预测 · 未达入场条件 · 北京时间 {at}"
+    return f"北京时间 {at} · 预览{side} · 到点复核"
 
 
 def notify(body):

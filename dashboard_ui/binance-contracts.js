@@ -161,58 +161,80 @@
   }
 
   const methods = {spot_index:"现货＋指数",wave:"波浪确认",votes:"指标多数",index:"指数模型",momentum:"指数动量"};
-  let expanded=false, entryOnly=false, previousLog, sequence;
-
-  function renderCalls(seq) {
-    sequence=seq;
-    const allRows=seq?.timeline || seq?.rows || [];
-    const rows=entryOnly ? allRows.filter(r=>r.kind==="entry") : allRows;
-    const key=JSON.stringify([expanded, entryOnly, rows, seq?.samples, seq?.missing, seq?.ties]);
-    if (key===previousLog) return;
-    previousLog=key;
-    const table=get("bne-history");
-    table.replaceChildren();
-    for (const r of rows.slice(0,expanded ? 100 : 3)) {
-      const tr=table.insertRow();
-      const result=r.hit===1 ? "命中" : r.hit===0 ? "未命中" : r.actual==="tie" ? "平局" :
-        r.end+1<=Date.now()/1000 ? "缺结算" : "待到期";
-      const entry=r.kind==="entry";
-      const status=entry ? "符合入场" : "仅预测";
-      let directionText=directionLabel(direction(r.side));
-      if (entry && r.prediction_side && r.prediction_side!==r.side) {
-        directionText="预测"+directionLabel(direction(r.prediction_side))+" / 入场"+directionLabel(direction(r.side));
-      } else directionText=(entry ? "入场 " : "预测 ")+directionText;
-      const reasonsText=[methods[r.method] || "—", r.caution ? (reasons[r.caution] || r.caution) : "",
-        entry && r.prediction_side && r.prediction_side!==r.side ? "预测 "+(methods[r.prediction_method] || "—") : ""].filter(Boolean).join(" · ");
-      const cells=[stamp(r.start)+":"+local(r.start).slice(-2),status,directionText,price(r.entry),
-        local(r.end),price(r.settle),result,r.samples ? score(r) : "—",reasonsText];
-      for(const v of cells) tr.insertCell().textContent=v;
-      tr.cells[1].dataset.tone=entry ? "up" : "";
-      tr.cells[2].dataset.tone=r.side;
-      tr.cells[6].dataset.tone=r.hit===1 ? "up" : r.hit===0 ? "down" : "";
+  function ledger(prefix, entry) {
+    const table=get(prefix+"-history"), button=get(prefix+"-more");
+    let expanded=false, previous, latest;
+    function render(stats) {
+      latest=stats;
+      const rows=stats?.rows ?? [];
+      const visible=rows.slice(0,expanded ? rows.length : 3);
+      const now=Date.now()/1000;
+      const key=JSON.stringify([expanded,visible,rows.length,stats?.samples,stats?.hits,stats?.ties,
+        stats?.missing,visible.filter(r=>r.settle==null && r.end+1<=now).length]);
+      if (key===previous) return;
+      previous=key;
+      table.replaceChildren();
+      for (const r of visible) {
+        const tr=table.insertRow();
+        const result=r.hit===1 ? "命中" : r.hit===0 ? "未命中" : r.actual==="tie" ? "平局" :
+          r.end+1<=now ? "缺结算" : "待到期";
+        const method=[methods[r.method] || "—",r.caution ? (reasons[r.caution] || r.caution) : ""].filter(Boolean).join(" · ");
+        const cells=[stamp(r.start)+":"+local(r.start).slice(-2),directionLabel(direction(r.side)),
+          price(r.entry),local(r.end),price(r.settle),result,r.samples ? pct(r.accuracy) : "—",method];
+        for (const v of cells) tr.insertCell().textContent=v;
+        if (r.samples) {
+          const count=document.createElement("span");
+          count.textContent=" · "+r.hits+"/"+r.samples;
+          tr.cells[6].append(count);
+        }
+        tr.cells[1].dataset.tone=r.side;
+        tr.cells[5].dataset.tone=r.hit===1 ? "up" : r.hit===0 ? "down" : "";
+      }
+      if(!rows.length) {
+        const cell=table.insertRow().insertCell();
+        cell.colSpan=8;
+        cell.textContent=stats ? (entry ? "暂无符合条件的入场" : "暂无预测数据") : "正在连接本地服务";
+      }
+      button.hidden=rows.length<=3;
+      button.setAttribute("aria-expanded",String(expanded));
+      display(prefix+"-more",expanded ? "收起记录 ↑" : "展开最近 "+rows.length+" 笔 ↓");
+      display(prefix+"-total",stats ? "命中率 "+score(stats) : "—");
+      display(prefix+"-quality",stats ? "平局 "+stats.ties+" · 缺结算 "+stats.missing+
+        (entry ? " · 含历史规则" : " · 含未入场预测") : "等待同步");
     }
-    if(!rows.length){
-      const cell=table.insertRow().insertCell();
-      cell.colSpan=9;
-      cell.textContent=seq ? (entryOnly ? "暂无符合条件的入场" : "暂无预测数据") : "正在连接本地服务";
-    }
-    get("bne-more").hidden=rows.length<=3;
-    get("bne-more").setAttribute("aria-expanded",String(expanded));
-    put("more",expanded ? "收起记录 ↑" : "展开最近 "+rows.length+" 笔 ↓");
-    put("total",seq ? (entryOnly ? "筛选入场 "+score(seq) : "预测 "+score(seq.predictions)+" · 入场 "+score(seq)) : "—");
-    put("quality",seq ? (entryOnly ? "仅显示符合入场条件的记录" : "平局 "+seq.ties+" · 缺结算 "+seq.missing+" · 每 3.5 分钟预测，7.5 分钟入场检查，仅模拟") : "等待同步");
+    button.onclick=()=>{expanded=!expanded;render(latest);};
+    return render;
   }
-  get("bne-more").onclick=()=>{expanded=!expanded;renderCalls(sequence);};
+  const entries=ledger("bne-entry",true), forecasts=ledger("bne",false);
+  function renderCalls(seq) {
+    entries(seq);
+    forecasts(seq?.predictions);
+    const info=seq?.strategy, status=get("bne-strategy");
+    status.hidden=!info;
+    if (info) {
+      const regimes={uptrend:"单边上涨",downtrend:"单边下跌",wide:"宽幅震荡",narrow:"窄幅横盘"};
+      const pause=info.paused ? (info.left_zone ? "三连错已暂停，等待新极值" : "三连错已暂停，等待离开原极值区") : "连续失误 "+info.streak+" / 3";
+      const why={price:"价格未确认反转",flow:"成交量或订单流未确认",momentum:"动量未确认",
+        narrow:"窄幅暂停",book:"盘口未确认",samples:"校准样本不足",ev:"模拟净期望未达标",eligibility:"初筛未通过"};
+      display("bne-strategy",[regimes[info.regime] || "等待行情",pause,info.paused ? "" : why[info.reason],
+        info.probability==null ? "" : sideName(info.side)+"历史校准 "+pct(info.probability)+" · "+info.samples+" 笔 · 模拟净期望 "+pct(info.ev)].filter(Boolean).join(" · "));
+    }
+  }
 
   const dock=get("bne-dock");
   const dockButtons=[...dock.querySelectorAll("[data-bne-dock]")];
-  function setDockFilter(name) {
+  function setDockTarget(name) {
     dockButtons.forEach(button => {
       if (["forecast","entry"].includes(button.dataset.bneDock)) {
         button.setAttribute("aria-pressed", String(button.dataset.bneDock===name));
       }
     });
   }
+  function syncDock() {
+    setDockTarget(location.hash==="#bne-entries" ? "entry" : "forecast");
+  }
+  syncDock();
+  window.addEventListener("hashchange",syncDock);
   function scrollToBne(id, block="start") {
     const node=get(id);
     if (node) node.scrollIntoView({behavior:"smooth", block});
@@ -220,11 +242,10 @@
   dockButtons.forEach(button => button.addEventListener("click", () => {
     const action=button.dataset.bneDock;
     if (action==="forecast" || action==="entry") {
-      entryOnly=action==="entry";
-      expanded=true;
-      setDockFilter(action);
-      renderCalls(sequence);
-      scrollToBne("bne-log");
+      const target=action==="entry" ? "bne-entries" : "bne-log";
+      history.replaceState(null,"","#"+target);
+      setDockTarget(action);
+      scrollToBne(target);
     } else if (action==="wave") {
       scrollToBne("binance-event");
     } else if (action==="rules") {
@@ -288,12 +309,11 @@
     if (!alertButton.disabled) renderAlert(state.reminders);
     const seconds=seq ? Math.ceil(seq.next_at-now) : 0;
     const noticeWindow=live && f && seq?.entry_interval===450 && seconds>0 && seconds<=60;
-    const upcoming=noticeWindow && seq.notice_at ? direction(seq.preview) : 0;
+    const upcoming=noticeWindow && seq.notice_at>=seq.next_at-60 && seq.notice_at<seq.next_at-57 && seq.notice_at<=now ? direction(seq.preview) : 0;
     const reminder=get("bne-reminder");
-    reminder.hidden=!noticeWindow;
-    put("reminder",noticeWindow ? (upcoming
-        ? "符合入场条件 · "+directionLabel(upcoming)+" · "+local(seq.next_at)+" 复核 · "+seconds+" 秒"
-        : "仅预测 · 未达入场条件 · "+local(seq.next_at)+" 复核 · "+seconds+" 秒") : "",upcoming);
+    reminder.hidden=!upcoming;
+    put("reminder",upcoming ? "模拟入场预览 "+local(seq.next_at)+" · "+directionLabel(upcoming)+
+        " · "+seconds+" 秒后复核" : "",upcoming);
     const locked=direction(call?.side);
     renderCalls(seq);
     const bias = live && f ? f.raw_bias : 0;
@@ -331,8 +351,9 @@
     get("bne-verdict").title = detail;
     display("bne-explain",detail || "等待同步");
     const stats = seq;
-    const ev = stats?.samples >= 40 ? "历史期望 "+pct(stats.accuracy*1.8-1) : "模拟样本不足 40 笔，暂不估算期望";
-    put("policy","筛选模拟 · 近 30 分钟最高/最低 10% 区 · 每日最多 25 次 · 假设净支付 80% · 保本命中率 55.56% · "+ev);
+    const payout=seq?.strategy?.payout ?? .8, cost=seq?.strategy?.cost ?? .01;
+    const ev = stats?.samples >= 40 ? "历史等额模拟（含旧规则） "+pct(stats.accuracy*(1+payout)-1-cost) : "模拟样本不足 40 笔，暂不估算期望";
+    put("policy","筛选模拟 · 近 30 分钟最高/最低 10% 区 · 每日最多 25 次 · 假设净支付 "+pct(payout)+" · 成本预留 "+pct(cost)+" · 保本命中率 "+((1+cost)/(1+payout)*100).toFixed(2)+"% · "+ev);
     flow(f);
     entryIndex = live ? base.entry : null;
     bars = f?.bars || [];

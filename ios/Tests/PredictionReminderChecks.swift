@@ -12,6 +12,8 @@ enum PredictionReminderChecks {
         }
         precondition(PredictionReminder.legacy("btc-prediction-minute-210"))
         precondition(PredictionReminder.legacy("btc-wave-entry-1min"))
+        precondition(PredictionReminder.legacy("btc-entry-preview-hourly-2"))
+        precondition(!PredictionReminder.legacy("btc-entry-preview-1800000000"))
         precondition(!PredictionReminder.legacy("unrelated"))
         precondition(preview("up") == "up")
         precondition(preview("down", 10) == "down")

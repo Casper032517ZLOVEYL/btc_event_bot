@@ -178,7 +178,9 @@ def indicators(rows):
         raise ValueError("Missing completed minutes")
     xs = [r[4] for r in rows]
     diff = [a - b for a, b in zip(ema(xs, 12), ema(xs, 26))]
-    hist = diff[-1] - ema(diff, 9)[-1]
+    from .binance_reversal import features
+    history = [a - b for a, b in zip(diff, ema(diff, 9))]
+    hist = history[-1]
     short, long = rsi(xs, 6), rsi(xs, 14)
     tr = [max(a[4], b[2]) - min(a[4], b[3]) for a, b in zip(rows, rows[1:])]
     atr = sum(tr[-14:]) / 14
@@ -199,6 +201,7 @@ def indicators(rows):
     return dict(
         wave=wave,
         direction_inputs=spot_features(rows),
+        reversal=features(rows, xs, history, atr),
         ema=ema(xs, 7)[-1] - ema(xs, 25)[-1],
         ewo=osc,
         rsi6=short,

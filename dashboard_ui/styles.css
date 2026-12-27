@@ -412,17 +412,48 @@ body[data-page=signals] main { width:calc(100% - 30px); max-width:1850px; paddin
 #binance-event .pulse-direction b[data-tone=down] {background:#ff586c1a}
 #bne-conflict {color:var(--gold);font-size:12px}
 #binance-event .pulse-index {justify-content:space-between}
-#binance-event #bne-log {gap:5px}
-#bne-log table {font-variant-numeric:tabular-nums}
-#bne-log th,#bne-log td {padding:5px 12px 5px 0}
-#bne-log .validation-table {max-height:355px}
-#bne-log th {position:sticky;top:0;background:#0d141e}
-#bne-more {border:0;background:none;font-size:12px;color:var(--cyan)}
+#binance-event .bne-ledger {gap:5px}
+.bne-ledger .ledger-more[hidden],#bne-strategy[hidden] {display:none}
+#binance-event #bne-entries .ledger-score {color:var(--gold)}
+.bne-ledger table {font-variant-numeric:tabular-nums}
+.bne-ledger th,.bne-ledger td {padding:5px 12px 5px 0}
+.bne-ledger .validation-table {max-height:355px}
+.bne-ledger th {position:sticky;top:0;background:#0d141e}
+.bne-ledger .ledger-more {border:0;background:none;font-size:12px;color:var(--cyan)}
 #binance-event #bne-locked {color:var(--text);background:var(--soft)}
 #binance-event #bne-next {color:var(--gold)}
 #binance-event .pulse-wave {justify-content:space-between}
 #binance-event #bne-steps {margin-top:0}
 
+
+/* Keep the outcome visible alongside time and direction on narrow screens. */
+@media (max-width: 760px) {
+  #binance-event .bne-ledger {padding:12px}
+  .bne-ledger table,.bne-ledger tbody,.bne-ledger thead {display:block}
+  .bne-ledger table {white-space:normal}
+  .bne-ledger thead {position:sticky;top:0;background:#0d141e;z-index:1}
+  .bne-ledger tr {
+    display:grid;grid-template-columns:1.5fr .96fr .8fr 1fr;
+    grid-template-areas:"time side outcome rate" "entry entry expiry expiry" "method method end end";
+    align-items:baseline;row-gap:3px;padding:7px 0;border-bottom:1px solid var(--line)
+  }
+  .bne-ledger td,.bne-ledger th {border:0;padding:0;position:static;font-size:12px}
+  .bne-ledger th {font-size:11px}
+  .bne-ledger tr > :first-child {grid-area:time}
+  .bne-ledger tr > :nth-child(2) {grid-area:side}
+  .bne-ledger tr > :nth-child(6) {grid-area:outcome}
+  .bne-ledger tr > :nth-child(7) {grid-area:rate;text-align:right}
+  .bne-ledger td:nth-child(7) span,.bne-ledger th:is(:nth-child(3),:nth-child(4),:nth-child(5),:nth-child(8)) {display:none}
+  .bne-ledger td:is(:nth-child(3),:nth-child(4),:nth-child(5),:nth-child(8)) {font-size:11px;color:var(--muted)}
+  .bne-ledger td:nth-child(3) {grid-area:entry}
+  .bne-ledger td:nth-child(3)::before {content:"锁定指数 "}
+  .bne-ledger td:nth-child(4) {grid-area:end;text-align:right}
+  .bne-ledger td:nth-child(4)::before {content:"到期 "}
+  .bne-ledger td:nth-child(5) {grid-area:expiry;text-align:right}
+  .bne-ledger td:nth-child(5)::before {content:"到期指数 "}
+  .bne-ledger td:nth-child(8) {grid-area:method}
+  .bne-ledger td:only-child {grid-column:1 / -1}
+}
 
 /* Event-contract-only shell: brand, ribbon, navigation */
 .heading { align-items: flex-end; }
@@ -557,7 +588,7 @@ body[data-page=signals] main { width:calc(100% - 30px); max-width:1850px; paddin
 @media (prefers-reduced-motion: reduce) {
   .event-ribbon-kicker i { animation: none; }
 }
-#bne-total {font-size:13px;color:var(--cyan)}
+#binance-event .bne-ledger .ledger-score {font-size:13px;color:var(--cyan)}
 #bne-alert {font-size:12px;border:1px solid #314357;border-radius:6px;padding:4px 8px;background:#111d2b;color:var(--muted);cursor:pointer}
 #bne-alert[aria-pressed=true] {color:var(--cyan);background:#103339;border-color:#245155}
 #bne-reminder {background:#111d2b;padding:10px 16px;border:1px solid #314357;border-radius:9px;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
@@ -582,7 +613,7 @@ body[data-page="signals"] main { padding-bottom: 96px; }
 .module-dock button:hover { color: #dcecfb; background: #132235; }
 .module-dock button[aria-pressed="true"] { color: var(--cyan); background: #11303b; box-shadow: inset 0 0 0 1px #245a64; }
 body:not([data-page="signals"]) .module-dock { display: none; }
-#bne-log, #binance-event, #bne-policy { scroll-margin-top: 18px; }
+.bne-ledger, #binance-event, #bne-policy { scroll-margin-top: 18px; }
 @media (max-width: 660px) {
   .module-dock { width: calc(100% - 20px); max-width: none; justify-content: space-between; gap: 0; bottom: 10px; border-radius: 18px; }
   .module-dock button { flex: 1; min-width: 0; min-height: 50px; padding: 7px 4px 6px; }

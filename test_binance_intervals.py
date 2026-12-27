@@ -5,12 +5,17 @@ from unittest.mock import patch
 
 from . import binance_intervals as bi
 from .binance_contracts import BinanceContracts
+from .test_binance_reversal import confirmed_bar, PRIOR
+from . import binance_reversal
 
 S = 1800000000
 
 
 class IntervalTests(TestCase):
     def setUp(self):
+        fixture = patch.object(binance_reversal, "load_calibration", return_value=PRIOR)
+        fixture.start()
+        self.addCleanup(fixture.stop)
         tmp = TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.path = Path(tmp.name) / "index.sqlite3"
@@ -18,7 +23,7 @@ class IntervalTests(TestCase):
 
     def snapshot(self, t, price, bias, reason="mixed", fresh=True):
         f = dict(
-            fresh=fresh, at=t-1, book_at=t, reason=reason,
+            **confirmed_bar(bias), asof=t//60*60, fresh=fresh, at=t-1, book_at=t, reason=reason,
             bias=bias,
             side=None,
             count=5,
@@ -168,7 +173,7 @@ class IntervalTests(TestCase):
 
     def test_location_gate_clears_wave_only_caution_on_extreme_vote(self):
         f = dict(
-            fresh=True, at=S - 2, book_at=S - 1, reason="location",
+            **confirmed_bar(-1), asof=S-60, fresh=True, at=S - 2, book_at=S - 1, reason="location",
             bias=-1, side=None, count=7, loc=0.9, wave={"stage": "4"},
         )
         self.snapshot(S-60,101,-1)
