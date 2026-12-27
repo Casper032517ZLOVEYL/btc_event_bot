@@ -23,6 +23,7 @@ from . import binance_direction as direction
 from . import binance_reversal as reversal
 from . import binance_v21 as trial
 from . import binance_v22 as v22
+from . import binance_v23 as v23
 from .binance_wave import Spot, MAX_AGE, us_open
 from .signals import DIRECTIONS, MIN_SAMPLES, TARGET, accuracy
 
@@ -94,12 +95,14 @@ class BinanceContracts:
         self._load_model()
         self.calibration = reversal.load_calibration()
         self.v22_meta = None
+        self.research_prior, self.recent_audit = v23.load_files()
+        self.research_error = None
         self.trial_groups = trial.load_prior(self.now)
         self.history_ok = trial.history_passed() and bool(self.trial_groups)
         self.trial_final = None
         self.trial_error = None
         with closing(self.connect()) as db, db:
-            db.executescript(SCHEMA + intervals.SCHEMA + reversal.SCHEMA + trial.SCHEMA)
+            db.executescript(SCHEMA + intervals.SCHEMA + reversal.SCHEMA + trial.SCHEMA + v23.SCHEMA)
             self.trial_risk = reversal.update_risk(db, self.now, trial=True)
             self.trial_setup = trial.get_preview(db, intervals.next_entry(self.now))
             self.trial_state = trial.report(db, self.now, self.history_ok)
@@ -266,6 +269,13 @@ class BinanceContracts:
     def capture(self, now):
         # Depth and candles arrive independently of the index. Keep the newest
         # synchronized snapshot without depending on a browser or a final tick.
+        # The matching closed candle or depth can arrive after the index.
+        # Retry only inside the original 3-second window, with a tick from it.
+        notice = intervals.next_entry(now) - intervals.NOTICE
+        if notice <= now < notice + 3:
+            with self.lock:
+                if self.tick and self.tick[0] >= notice:
+                    self._check_preview(now)
         end = intervals.next_capture(now)
         if end - now <= MAX_AGE:
             with self.lock:
@@ -285,7 +295,13 @@ class BinanceContracts:
         key = int(now-1)//30
         if not self.interval_cache or self.interval_cache[0] != key:
             with closing(self.connect()) as db:
-                self.interval_cache = key, intervals.review(db, now)
+                results = intervals.review(db, now)
+                try:
+                    results["monitor"] = v23.diagnostics(db, now)
+                    results["scores"] = v23.scores(db, now)
+                except sqlite3.Error as exc:
+                    self.research_error = str(exc)
+                self.interval_cache = key, results
         return self.interval_cache[1]
 
     def research_snapshot(self, now):
@@ -308,16 +324,22 @@ class BinanceContracts:
                                     version=direction.VERSION))
 
     @contextmanager
-    def _trial_writes(self, db):
+    def _trial_writes(self, db, *, research=False):
         """Roll back failed shadow writes without losing a live simulation record."""
         db.execute("SAVEPOINT trial_writes")
         try:
             yield
         except (sqlite3.Error, ValueError, TypeError, KeyError, ArithmeticError) as exc:
             db.execute("ROLLBACK TO trial_writes")
-            self.trial_error = f"V21 验证异常（{exc}）"
+            if research:
+                self.research_error = str(exc)
+            else:
+                self.trial_error = f"V21 验证异常（{exc}）"
         else:
-            self.trial_error = None
+            if research:
+                self.research_error = None
+            else:
+                self.trial_error = None
         finally:
             db.execute("RELEASE trial_writes")
 
@@ -388,8 +410,12 @@ class BinanceContracts:
                     side = method = None
                 preview = intervals.freeze_preview(db,start,now,side,method)
                 reversal.remember(db, start, now, snap, decision, preview[2])
+                if preview[1] == now:
+                    with self._trial_writes(db, research=True):
+                        v23.observe(db, start, now, snap, decision, self.research_prior)
                 setup = db.execute("SELECT * FROM interval_reversals WHERE start=?", (start,)).fetchone()
                 self.v22_meta = v22.calibration_meta(db, self.calibration)
+            self.interval_cache = None
             self.entry_preview, self.setup = preview, setup
             self.trial_setup, self.trial_state = trial_setup, stats
         except sqlite3.Error as exc:
@@ -555,6 +581,9 @@ class BinanceContracts:
                 k: setup[k]
                 for k in ("start", "checked", "side", "cohort", "probability", "samples", "reason")
             }
+        elif notice:
+            latest = dict(start=next_at, checked=notice[1], samples=0, side=None,
+                          cohort=None, probability=None, reason="location")
         meta = dict(self.v22_meta or {})
         meta.update(v22.quarter_window(next_at))
         calibration_ok = bool(meta.get("rows"))
@@ -590,7 +619,9 @@ class BinanceContracts:
                 with closing(self.connect()) as db:
                     self._review_cache = bucket, self._review(db, now)
             review = self._review_cache[1]
-            sequence = self._intervals(now)
+            sequence = self._intervals(now).copy()
+            monitor, scores = sequence.pop("monitor", None), sequence.pop("scores", None)
+            research_error = self.research_error
             risk, groups, setup = self.risk, self.groups, self.setup
             active, other = self.use_trial, self.trial_risk
             if active:
@@ -640,6 +671,8 @@ class BinanceContracts:
         if notice and setup and setup["start"] == next_at:
             # The preview and final check must quote the same frozen estimate.
             strategy.update({k: setup[k] for k in ("probability", "ev", "samples", "side", "cohort", "reason")})
+        elif notice:
+            strategy.update(probability=None, ev=None, samples=0, side=None, cohort=None, reason="location")
         if current and current.get("fresh"):
             if notice and notice[2] and wave.get("fresh"):
                 side, method = intervals.eligible(wave, self._side(baseline), tick[1], ref,
@@ -654,6 +687,10 @@ class BinanceContracts:
             predictions["preview"], predictions["method"] = intervals.research(
                 wave, baseline, candidate, tick[1], ref)
         schedule["v22"] = self._v22_state(strategy, setup, next_at, notice)
+        schedule["v22"].update(monitor=monitor, recent=self.recent_audit, research=scores,
+                               research_error=research_error,
+                               prior_current=bool(self.research_prior and
+                                   self.research_prior["quarter"] == v22.quarter_start(next_at)))
         if compact:
             return dict(current=current, wave=wave, wave_review=stats, sequence=schedule)
         next_start = int(now) // ROUND * ROUND + ROUND

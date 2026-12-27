@@ -169,6 +169,26 @@ struct WalkState: Decodable {
                     let accuracy: Double?
                     let net, loss, drawdown, stress: Double
                 }
+                struct Monitor: Decodable {
+                    let first, last: Double
+                    let expected, observed, missed, entered, outside, confirmation: Int
+                    let calibration, other, unfilled: Int
+                    let results: Result
+                }
+                struct Recent: Decodable {
+                    let baseline, candidate: Result
+                    let confirmed: Int
+                    let passed: Bool
+                }
+                struct Research: Decodable {
+                    let seen, confirmed, paired: Int
+                    let brier: [Double]?
+                }
+                let monitor: Monitor?
+                let recent: Recent?
+                let research: Research?
+                let researchError: String?
+                let priorCurrent: Bool?
                 struct Arms: Decodable {
                     let original, v21, v22Primary: Result
                 }

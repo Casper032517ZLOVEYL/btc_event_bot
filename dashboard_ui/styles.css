@@ -680,6 +680,12 @@ body:not([data-page="signals"]) .module-dock { display: none; }
 #v20-shadow .validation-foot { margin: 0; }
 
 #binance-event #bne-validation {padding:8px 12px;margin:4px 0;background:#101d2b}
+#bne-coverage:not([hidden]) {display:flex;align-items:center;justify-content:space-between;gap:4px 16px;flex-wrap:wrap;font-size:13px;font-variant-numeric:tabular-nums}
+#bne-window {color:var(--text);font-weight:600}
+#bne-gaps,#bne-v22-path {color:var(--muted);font-size:12.5px}
+#bne-recent:not([hidden]) {margin-top:9px;border-left:3px solid var(--amber,#f3bb52);gap:5px}
+#bne-recent[hidden] {display:none}
+#bne-recent-score {color:var(--amber,#f3bb52)}
 #bne-validation summary {color:var(--cyan);font-weight:600;font-variant-numeric:tabular-nums}
 #bne-mode {color:var(--gold);font-weight:500;margin:0 8px}
 #bne-validation progress {margin:10px 0;--fill:var(--cyan)}

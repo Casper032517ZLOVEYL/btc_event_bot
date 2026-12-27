@@ -371,3 +371,16 @@
 "本季训练窗 {} 至 {}" = "This quarter's training window {} to {}";
 "第 {} / {} 页" = "Page {} / {}";
 "每页 {} 笔 · 共 {} 笔" = "{} per page · {} total";
+"{} 起 · 模拟入场 {}" = "Since {} · Simulated entries {}";
+"预检 {}/{} · 漏采 {}" = "Prechecks {}/{} · Missing {}";
+"未到极值 {} · 反转未确认 {} · 概率或样本不足 {}" = "Outside extremes {} · Unconfirmed {} · Probability or sample size too low {}";
+"其他限制 {} · 预检通过但未入场 {}" = "Other limits {} · Passed but no entry {}";
+"分钟线回放 · 每笔 1 模拟单位" = "Minute replay · 1 simulated unit per trade";
+"双倍成本净 {}" = "Net at double costs {}";
+"{} 次技术确认，0 笔入场" = "{} technical confirmations, no entries";
+"历史验证未通过，仅做研究" = "Historical checks failed · Research only";
+"V23 诊断记录异常" = "V23 logging error";
+"V23 当季校准不可用" = "V23 quarterly calibration unavailable";
+"V23 新预检 {} · 技术确认 {} · 概率配对 {}" = "V23 prechecks {} · Confirmed {} · Paired scores {}";
+"同轮 Brier（越低越好）" = "Paired Brier (lower is better)";
+"历史归档 {} 条 · 已判定实时极值（含未入场）{} 条" = "{} archived · {} live outcomes at extremes, including skips";

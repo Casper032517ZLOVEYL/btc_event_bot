@@ -1,0 +1,31 @@
+{
+  "cutoff": 1790811000,
+  "groups": {
+    "downtrend:up:3:turn": [
+      4,
+      6
+    ],
+    "uptrend:down:3:turn": [
+      2,
+      7
+    ],
+    "wide:down:3:turn": [
+      301,
+      578
+    ],
+    "wide:down:wick": [
+      12,
+      24
+    ],
+    "wide:up:3:turn": [
+      301,
+      561
+    ],
+    "wide:up:wick": [
+      14,
+      23
+    ]
+  },
+  "quarter": 1790812800,
+  "version": "v23-recovery-1"
+}

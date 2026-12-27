@@ -213,6 +213,8 @@ def indicators(rows):
         fib=fib,
         loc=loc,
         bar=xs[-1] - rows[-1][1],
+        bar_position=(xs[-1] - rows[-1][3]) / (rows[-1][2] - rows[-1][3])
+        if rows[-1][2] > rows[-1][3] else None,
         asof=rows[-1][0] + 60,
     )
 

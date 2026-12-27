@@ -342,7 +342,30 @@
   const armLine = r => r && r.samples
     ? r.hits+"/"+r.samples+" · "+pct(r.accuracy)+" · 净 "+signed.format(r.net)+" · 回撤 "+r.drawdown.toFixed(2)
     : "暂无样本";
+  function renderMonitor(v) {
+    const m=v?.monitor, a=v?.recent, r=v?.research;
+    get("bne-coverage").hidden=!m?.expected;
+    if (m?.expected) {
+      const outcome=m.results.samples ? " · "+armLine(m.results) : "";
+      display("bne-window",stamp(m.first)+" 起 · 模拟入场 "+m.entered+outcome);
+      display("bne-gaps","预检 "+m.observed+"/"+m.expected+" · 漏采 "+m.missed);
+      display("bne-v22-path",[
+        "未到极值 "+m.outside, "反转未确认 "+m.confirmation, "概率或样本不足 "+m.calibration,
+        "其他限制 "+m.other, "预检通过但未入场 "+m.unfilled
+      ].join(" · "));
+    } else display("bne-v22-path","");
+    get("bne-recent").hidden=!a;
+    if (a) {
+      display("bne-recent-score","V22 "+armLine(a.baseline)+" · 双倍成本净 "+signed.format(a.baseline.stress));
+      const result=a.candidate.samples ? armLine(a.candidate) : a.confirmed+" 次技术确认，0 笔入场";
+      display("bne-recent-trial","V23 "+result+(a.passed ? "" : " · 历史验证未通过，仅做研究"));
+      const detail = r?.brier ? " · 同轮 Brier（越低越好）V22 "+r.brier[0].toFixed(4)+" / V23 "+r.brier[1].toFixed(4) : "";
+      display("bne-research",v.research_error ? "V23 诊断记录异常" : !v.prior_current ? "V23 当季校准不可用" :
+        r ? "V23 新预检 "+r.seen+" · 技术确认 "+r.confirmed+" · 概率配对 "+r.paired+detail : "");
+    }
+  }
   function renderV22(v) {
+    renderMonitor(v);
     const box=get("bne-validation");
     box.hidden=!v;
     if (!v) return;
@@ -365,7 +388,7 @@
     });
     hist.replaceChildren(...nodes);
     const c=v.current || {};
-    const parts=[];
+    const parts=[v.latest ? local(v.latest.start)+" 入场预检已锁定" : "当前行情"];
     if (c.cohort) parts.push(c.cohort);
     if (c.probability != null) parts.push("先验 "+pct(c.probability)+" · "+c.samples+" 笔");
     if (c.reason) parts.push(v22Reasons[c.reason] || c.reason);
@@ -374,9 +397,9 @@
     const window = meta.left && meta.quarter_start
       ? " · 本季训练窗 "+utcDate(meta.left)+" 至 "+utcDate(meta.quarter_start)+"（UTC）"
       : "";
-    display("bne-trial-summary", "先验来源：归档 "+(meta.rows ?? "—")+" 条 · 已结算实盘标签 "+(meta.live_rows ?? "—")+
-      " 条 · 档案末条 "+(meta.last_label || (meta.until ? local(meta.until) : "—"))+window+
-      (v.passed ? " · 预注册验证通过" : ""));
+    display("bne-trial-summary", "历史归档 "+(meta.rows ?? "—")+" 条 · 已判定实时极值（含未入场） "+(meta.live_rows ?? "—")+
+      " 条 · 归档截至 "+(meta.last_label || (meta.until ? local(meta.until) : "—"))+window+
+      (v.passed ? " · 原三段验证通过" : ""));
     const limits=get("bne-v22-limits");
     limits.replaceChildren(...((v.validation?.limits || []).map(text => {
       const li=document.createElement("li"); li.textContent=text; return li;

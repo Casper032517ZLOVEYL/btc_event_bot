@@ -95,14 +95,25 @@
           <small>仅模拟入场 · 每 7 分 30 秒复核</small>
         </div>
         <small id="bne-strategy" hidden></small>
+        <div id="bne-coverage" hidden>
+          <strong id="bne-window"></strong>
+          <span id="bne-gaps"></span>
+        </div>
         <details id="bne-validation" hidden>
           <summary><span>V22 概率筛选</span> <span id="bne-mode"></span> <b id="bne-progress-label"></b></summary>
           <div id="bne-v22-rule"></div>
+          <div id="bne-v22-path"></div>
+          <div class="v22-period" id="bne-recent" hidden>
+            <span>2025-01-01 至 2026-12-25 UTC · 分钟线回放 · 每笔 1 模拟单位</span>
+            <b id="bne-recent-score"></b>
+            <span id="bne-recent-trial"></span>
+            <span id="bne-research"></span>
+          </div>
           <div class="trial-compare v22-history" id="bne-v22-history"></div>
           <div id="bne-trial-latest"></div>
           <div id="bne-trial-summary"></div>
           <ul id="bne-v22-limits" class="v22-limits"></ul>
-          <small>历史为预注册验证：2023–2024 主检、2021 复核、2019 未见（现货开盘近似）。保留现有 7.5 分钟节奏、每日 25 笔、连错暂停、反向限制、T−6 深度与指数复核、新闻/美股避让。历史模拟不构成收益承诺。</small>
+          <small>原预注册验证包含 2023–2024 主检、2021 复核、2019 未见（现货开盘近似）。保留现有 7.5 分钟节奏、每日 25 笔、连错暂停、反向限制、T−6 盘口与行情时效复核、新闻/美股避让。历史模拟不构成收益承诺。</small>
         </details>
         <div class="validation-table"><table aria-label="符合入场条件"><thead><tr><th scope="col">时间 · 北京</th><th scope="col">方向</th><th scope="col">锁定指数</th><th scope="col">到期时间</th><th scope="col">到期指数</th><th scope="col">结果</th><th scope="col">累计命中率</th><th scope="col">依据</th></tr></thead><tbody id="bne-entry-history"></tbody></table></div>
         <div class="pulse-line"><small id="bne-entry-quality"></small><nav class="ledger-pages" id="bne-entry-pages" aria-label="符合入场条件分页"></nav></div>

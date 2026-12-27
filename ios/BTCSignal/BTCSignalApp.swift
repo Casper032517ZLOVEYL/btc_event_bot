@@ -516,6 +516,13 @@ struct DashboardView: View {
                 }
             }
             if let v = s.v22, market.error == nil {
+                if let m = v.monitor, m.expected > 0 {
+                    Text(l("{} 起 · 模拟入场 {}", ledgerTime(m.first), m.entered))
+                        .fontWeight(.semibold)
+                    Text(l("预检 {}/{} · 漏采 {}", m.observed, m.expected, m.missed))
+                        .foregroundStyle(Palette.detail)
+                    if m.results.samples > 0 { Text(v22Score(m.results)) }
+                }
                 v22View(v)
             }
             Text(l("仅模拟入场 · 含历史规则"))
@@ -545,9 +552,39 @@ struct DashboardView: View {
         return l(labels[code ?? ""] ?? (code ?? "—"))
     }
 
+    @ViewBuilder
+    private func samplingDetail(_ v: WalkState.WavePanel.Series.V22) -> some View {
+        if let m = v.monitor, m.expected > 0 {
+            Text(l("未到极值 {} · 反转未确认 {} · 概率或样本不足 {}", m.outside, m.confirmation, m.calibration))
+            Text(l("其他限制 {} · 预检通过但未入场 {}", m.other, m.unfilled))
+        }
+        if let a = v.recent {
+            VStack(alignment: .leading, spacing: 5) {
+                Text("2025-01-01 – 2026-12-25 UTC · " + l("分钟线回放 · 每笔 1 模拟单位"))
+                Text("V22  " + v22Score(a.baseline) + " · " + l("双倍成本净 {}", money(a.baseline.stress)))
+                    .fontWeight(.semibold).foregroundStyle(Palette.amber)
+                Text("V23  " + (a.candidate.samples > 0 ? v22Score(a.candidate)
+                               : l("{} 次技术确认，0 笔入场", a.confirmed)))
+                if !a.passed { Text(l("历史验证未通过，仅做研究")) }
+                if v.researchError != nil {
+                    Text(l("V23 诊断记录异常")).foregroundStyle(Palette.rose)
+                } else if v.priorCurrent == false {
+                    Text(l("V23 当季校准不可用"))
+                } else if let r = v.research {
+                    Text(l("V23 新预检 {} · 技术确认 {} · 概率配对 {}", r.seen, r.confirmed, r.paired))
+                    if let b = r.brier, b.count == 2 {
+                        Text(l("同轮 Brier（越低越好）") + String(format: "  V22 %.4f / V23 %.4f", b[0], b[1]))
+                    }
+                }
+            }.frame(maxWidth: .infinity, alignment: .leading).padding(8)
+                .background(Palette.amber.opacity(0.07), in: RoundedRectangle(cornerRadius: 8))
+        }
+    }
+
     private func v22View(_ v: WalkState.WavePanel.Series.V22) -> some View {
         return DisclosureGroup {
             VStack(alignment: .leading, spacing: 6) {
+                samplingDetail(v)
                 Text(v.method).foregroundStyle(Palette.detail)
                 ForEach(v.validation?.periods ?? [], id: \.key) { p in
                     VStack(alignment: .leading, spacing: 2) {
@@ -563,7 +600,7 @@ struct DashboardView: View {
                         + ((c.cohort ?? "").isEmpty ? "" : " · " + (c.cohort ?? "")))
                 }
                 if let cal = v.calibration {
-                    Text(l("先验来源：归档 {} 条 · 已结算实盘标签 {} 条", cal.rows, cal.liveRows))
+                    Text(l("历史归档 {} 条 · 已判定实时极值（含未入场）{} 条", cal.rows, cal.liveRows))
                     if let left = cal.left, let quarter = cal.quarterStart {
                         Text(l("本季训练窗 {} 至 {}", utcDate(left), utcDate(quarter)))
                             .foregroundStyle(Palette.detail)
