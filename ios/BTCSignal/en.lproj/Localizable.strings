@@ -356,3 +356,13 @@
 "候选已记录" = "Trial entry recorded";
 "等待复核" = "Awaiting final check";
 "等待首次预检" = "Awaiting first preview";
+"V22 概率筛选" = "V22 probability filter";
+"已启用" = "Active";
+"未启用" = "Inactive";
+"原版" = "Original";
+"先验 {} · {} 笔" = "Prior {} · {} labels";
+"阈值" = "Threshold";
+"天滚动" = "day rolling";
+"保留现有风控" = "Existing risk controls kept";
+"滚动先验：归档 {} 条 + 实盘新增 {} 条" = "Rolling prior: {} archived + {} live labels";
+"概率低于 56% 阈值" = "Probability below the 56% threshold";

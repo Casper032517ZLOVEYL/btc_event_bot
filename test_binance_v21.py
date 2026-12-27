@@ -30,6 +30,9 @@ class V21(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.path = Path(folder.name) / "test.sqlite3"
         self.c = BinanceContracts(self.path, now=S - 100)
+        # Keep these tests focused on the isolated V21 shadow ledger: the live V22
+        # prior is exercised in test_binance_v22 and must not open live entries here.
+        self.c.calibration = {"until": 0, "groups": {}}
         self.c.trial_groups = {"wide:up:3": [80, 100], "wide:down:3": [80, 100]}
         self.c.groups = {}
         self.db = self.c.connect()
@@ -97,6 +100,7 @@ class V21(unittest.TestCase):
             json.dumps(q, allow_nan=False)
 
     def test_shadow_write_error_cannot_erase_forecasts_entries_or_settlements(self):
+        self.c.calibration = {"until": S - 86400, "groups": {"wide:up:3": [80, 100]}}
         self.c.groups = {"wide:up:3": [80, 100]}
         with patch.object(b, "eligible", return_value=("up", "votes")):
             with patch.object(v, "report", side_effect=sqlite3.OperationalError("trial write failed")):

@@ -300,32 +300,51 @@
     samples:"分组样本不足",ev:"模拟净期望未达标",risk:"持仓或日限额限制",
     recheck:"到点复核未通过",depth:"盘口持续性不足",fallback:"指数逆向",missing:"缺有效快照"
   };
-  function renderValidation(v) {
+  const v22Reasons = Object.assign({}, trialReasons, {
+    probability:"概率低于 56% 阈值", book:"盘口方向不符", samples:"分组样本不足",
+  });
+  const armLine = r => r && r.samples
+    ? r.hits+"/"+r.samples+" · "+pct(r.accuracy)+" · 净 "+signed.format(r.net)+" · 回撤 "+r.drawdown.toFixed(2)
+    : "暂无样本";
+  function renderV22(v) {
     const box=get("bne-validation");
     box.hidden=!v;
     if (!v) return;
-    const mode=v.active ? "已切换模拟策略" : !v.history_passed ? "历史未通过 · 沿用原策略" :
-      v.completed ? "前瞻未通过 · 沿用原策略" : "前瞻验证中";
-    display("bne-mode",v.error ? "V21 记录异常 · " + mode : mode);
-    display("bne-progress-label",v.candidate.samples+" / "+v.required);
-    const progress=get("bne-trial-bar");
-    progress.max=v.required;
-    progress.value=v.candidate.samples;
-    const result=r=>r.samples ? (r.hits+"/"+r.samples+" · "+pct(r.accuracy)+" · 净收益 "+
-      signed.format(r.net)+" · 回撤 "+r.drawdown.toFixed(2)) : "暂无已判定入场";
-    display("bne-old-performance",result(v.base));
-    display("bne-new-performance",result(v.candidate));
-    const r=v.latest;
-    const reason=r?.final_reason || r?.reason;
-    display("bne-trial-latest", r ? ["目标 "+local(r.start),"预检 "+local(r.checked),
-      r.final_book ? "最新盘口提前 "+(r.start-r.final_book).toFixed(2)+" 秒 · "+r.books+" 份" :
-        r.start>Date.now()/1000 ? "等待复核" : "缺到点快照",
-      trialReasons[reason] || (r.entered ? "候选已记录" : "")].filter(Boolean).join(" · ") : "等待首次预检");
-    display("bne-trial-summary","已复核 "+v.aligned+"/"+v.total+" 轮 · 待到期 "+v.pending+
-      " · 缺记录 "+v.missing+" · 95% 下限 "+pct(v.candidate.lower));
+    display("bne-mode", v.error ? "记录异常" : v.active ? "已启用" : "未启用");
+    display("bne-progress-label","p≥"+pct(v.threshold)+" · "+v.window_days+" 天滚动");
+    display("bne-v22-rule", v.method || "");
+    const hist=get("bne-v22-history");
+    const periods=(v.validation?.periods || []);
+    const nodes=periods.map(p => {
+      const div=document.createElement("div");
+      div.className="v22-period";
+      const title=document.createElement("span");
+      title.textContent=p.label+(p.settlement==="现货开盘近似" ? "（现货近似）" : "");
+      const base=document.createElement("b");
+      base.textContent="原版 "+armLine(p.arms.original);
+      const cand=document.createElement("b");
+      cand.textContent="V22 "+armLine(p.arms.v22_primary);
+      div.append(title,base,cand);
+      return div;
+    });
+    hist.replaceChildren(...nodes);
+    const c=v.current || {};
+    const parts=[];
+    if (c.cohort) parts.push(c.cohort);
+    if (c.probability != null) parts.push("先验 "+pct(c.probability)+" · "+c.samples+" 笔");
+    if (c.reason) parts.push(v22Reasons[c.reason] || c.reason);
+    display("bne-trial-latest", parts.join(" · ") || "等待当前极值");
+    const meta=v.calibration || {};
+    display("bne-trial-summary", "滚动先验：归档 "+(meta.rows ?? "—")+" 条 + 实盘新增 "+(meta.live_rows ?? "—")+
+      " 条 · 覆盖至 "+(meta.last_label || (meta.until ? local(meta.until) : "—"))+
+      (v.passed ? " · 预注册验证通过" : ""));
+    const limits=get("bne-v22-limits");
+    limits.replaceChildren(...((v.validation?.limits || []).map(text => {
+      const li=document.createElement("li"); li.textContent=text; return li;
+    })));
   }
   function renderCalls(seq) {
-    renderValidation(seq?.validation);
+    renderV22(seq?.v22);
     entries(seq);
     forecasts(seq?.predictions);
     const info=seq?.strategy, status=get("bne-strategy");
@@ -334,9 +353,15 @@
       const regimes={uptrend:"单边上涨",downtrend:"单边下跌",wide:"宽幅震荡",narrow:"窄幅横盘"};
       const pause=info.paused ? (info.left_zone ? "三连错已暂停，等待新极值" : "三连错已暂停，等待离开原极值区") : "连续失误 "+info.streak+" / 3";
       const why={price:"价格未确认反转",flow:"成交量或订单流未确认",momentum:"动量未确认",
-        narrow:"窄幅暂停",book:"盘口未确认",samples:"校准样本不足",ev:"模拟净期望未达标",eligibility:"初筛未通过"};
+        narrow:"窄幅暂停",book:"盘口未确认",samples:"校准样本不足",ev:"模拟净期望未达标",
+        probability:"概率低于 56% 阈值",eligibility:"初筛未通过"};
+      const prior = info.threshold != null
+        ? "先验 "+(info.probability == null ? "—" : pct(info.probability))+" · "+info.samples+
+          " 笔 · "+info.window_days+" 天滚动 · 阈值 "+pct(info.threshold)
+        : (info.probability==null ? "" : sideName(info.side)+"历史校准 "+pct(info.probability)+" · "+
+          info.samples+" 笔 · 模拟净期望 "+pct(info.ev));
       display("bne-strategy",[regimes[info.regime] || "等待行情",pause,info.paused ? "" : why[info.reason],
-        info.probability==null ? "" : sideName(info.side)+"历史校准 "+pct(info.probability)+" · "+info.samples+" 笔 · 模拟净期望 "+pct(info.ev)].filter(Boolean).join(" · "));
+        prior].filter(Boolean).join(" · "));
     }
   }
 

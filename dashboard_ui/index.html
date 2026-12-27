@@ -96,15 +96,13 @@
         </div>
         <small id="bne-strategy" hidden></small>
         <details id="bne-validation" hidden>
-          <summary><span>V21 反转验证</span> <span id="bne-mode"></span> <b id="bne-progress-label"></b></summary>
-          <progress id="bne-trial-bar" max="200" value="0" aria-label="V21 已判定模拟入场"></progress>
-          <div class="trial-compare">
-            <div><span>原策略 · 同期</span><b id="bne-old-performance">—</b></div>
-            <div><span>V21 · 同期</span><b id="bne-new-performance">—</b></div>
-          </div>
+          <summary><span>V22 概率筛选</span> <span id="bne-mode"></span> <b id="bne-progress-label"></b></summary>
+          <div id="bne-v22-rule"></div>
+          <div class="trial-compare v22-history" id="bne-v22-history"></div>
           <div id="bne-trial-latest"></div>
           <div id="bne-trial-summary"></div>
-          <small>按每笔 1 单位模拟。只统计有首秒指数的已判定入场。历史与前瞻均须通过，95% 命中率下限须达 60%，亏损和最大回撤均不能增加。</small>
+          <ul id="bne-v22-limits" class="v22-limits"></ul>
+          <small>历史为预注册验证：2023–2024 主检、2021 复核、2019 未见（现货开盘近似）。保留现有 7.5 分钟节奏、每日 25 笔、连错暂停、反向限制、T−6 深度与指数复核、新闻/美股避让。历史模拟不构成收益承诺。</small>
         </details>
         <div class="validation-table"><table aria-label="符合入场条件"><thead><tr><th scope="col">时间 · 北京</th><th scope="col">方向</th><th scope="col">锁定指数</th><th scope="col">到期时间</th><th scope="col">到期指数</th><th scope="col">结果</th><th scope="col">累计命中率</th><th scope="col">依据</th></tr></thead><tbody id="bne-entry-history"></tbody></table></div>
         <div class="pulse-line"><small id="bne-entry-quality"></small><button type="button" class="ledger-more" aria-controls="bne-entry-history" id="bne-entry-more" aria-expanded="false">展开记录 ↓</button></div>

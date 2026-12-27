@@ -91,9 +91,22 @@ def estimate(hits, samples):
 def load_calibration():
     try:
         model = json.loads(MODEL.read_text())
+        rows = model.get("rows")
+        rows_ok = rows is None or (
+            isinstance(rows, list)
+            and all(
+                isinstance(row, list)
+                and len(row) == 3
+                and isinstance(row[0], int)
+                and isinstance(row[1], str)
+                and row[2] in (0, 1)
+                for row in rows
+            )
+        )
         if (
             model["version"] == VERSION
             and isinstance(model["until"], int)
+            and rows_ok
             and all(
                 isinstance(h, int) and isinstance(n, int) and 0 <= h <= n for h, n in model["groups"].values()
             )
@@ -162,16 +175,30 @@ def update_risk(db, now, bar=None, *, trial=False):
     return dict(streak=streak, paused=bool(paused), left_zone=bool(left), asof=last)
 
 
-def history(db, model, now):
-    """Only past outcomes. Unselected extreme previews also contribute labels."""
-    cutoff = model["until"]
+def history(db, model, now, *, left=0, cutoff=None):
+    """Only mature past outcomes. Unselected extreme previews also contribute labels.
+
+    When the prior carries timestamped ``rows`` (the V22 rolling prior), only rows in
+    ``[left, cutoff - 600)`` are counted.  The legacy cumulative ``groups`` format is
+    kept for old snapshots and tests.  Live labels are merged when they start at or
+    after the prior's ``until`` and settled before ``cutoff``.
+    """
+    cutoff = model["until"] if cutoff is None else cutoff
     if not cutoff or cutoff > now:
         return {}
-    groups = dict(model["groups"])
+    rows = model.get("rows")
+    if rows is None:
+        groups = dict(model["groups"])
+    else:
+        groups = {}
+        for t, key, hit in rows:
+            if left <= t and t + 600 < cutoff:
+                h, n = groups.get(key, (0, 0))
+                groups[key] = [h + hit, n + 1]
     for key, hits, n in db.execute(
         """SELECT cohort, sum((settle>entry)=(side='up')),count(*) FROM interval_reversals
-           WHERE version=? AND start>=? AND settle_at<=? AND entry<>settle GROUP BY cohort""",
-        (VERSION, cutoff, now),
+           WHERE version=? AND start>=? AND settle_at<? AND entry<>settle GROUP BY cohort""",
+        (VERSION, max(model["until"], left), now),
     ):
         h, k = groups.get(key, (0, 0))
         groups[key] = (h + hits, k + n)
@@ -183,7 +210,7 @@ def pressure(f, side):
     return share is not None and 0 < share < 1 and (share > 0.5 if side == "up" else share < 0.5)
 
 
-def evaluate(f, risk, groups):
+def evaluate(f, risk, groups, *, threshold=None, window_days=None):
     """Estimate a directional hit probability from *before* the book filter."""
     r = f.get("reversal") or {}
     result = dict(
@@ -194,6 +221,8 @@ def evaluate(f, risk, groups):
         ev=None,
         payout=PAYOUT,
         cost=COST,
+        threshold=threshold,
+        window_days=window_days,
         reason="stale",
         side=None,
     )
@@ -210,6 +239,11 @@ def evaluate(f, risk, groups):
     elif not reason:
         if not pressure(f, side):
             reason = "book"
+        elif threshold is not None:
+            if p is None:
+                reason = "samples"
+            elif p < threshold:
+                reason = "probability"
         elif ev is None:
             reason = "samples"
         elif ev <= 0:
@@ -251,7 +285,7 @@ def mark(db, start, now, price):
         )
 
 
-def confirmed(f, side, risk, setup, *, version=VERSION):
+def confirmed(f, side, risk, setup, *, version=VERSION, threshold=None):
     # The probability is frozen at T-60. Do not demand two consecutive reversals,
     # or reuse a pre-upgrade preview that lacks the supporting observation.
     if (
@@ -262,8 +296,11 @@ def confirmed(f, side, risk, setup, *, version=VERSION):
         or setup["side"] != side
         or setup["version"] != version
         or setup["reason"]
-        or not setup["ev"]
-        or setup["ev"] <= 0
+        or (threshold is None and (not setup["ev"] or setup["ev"] <= 0))
+        or (
+            threshold is not None
+            and (setup["probability"] is None or setup["probability"] < threshold)
+        )
         or not pressure(f, side)
         or extreme(f.get("loc")) != side
     ):

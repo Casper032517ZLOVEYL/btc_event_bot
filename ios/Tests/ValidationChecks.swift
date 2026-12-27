@@ -8,11 +8,17 @@ enum ValidationChecks {
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
         let walk = try decoder.decode(WalkState.self, from: data)
-        guard let s = walk.binanceWave?.sequence, let v = s.validation, let forecasts = s.predictions
-        else { fatalError("Missing validation, entries or forecasts") }
+        guard let s = walk.binanceWave?.sequence, let v = s.validation, let v22 = s.v22,
+              let forecasts = s.predictions
+        else { fatalError("Missing validation, V22, entries or forecasts") }
         precondition(v.candidate.samples <= v.required && v.candidate.hits <= v.candidate.samples)
         precondition(!v.active || (v.historyPassed && v.completed))
         precondition(v.aligned <= v.total)
-        print("entries", s.samples, "forecasts", forecasts.samples, "aligned", v.aligned, "active", v.active)
+        precondition(v22.active && v22.passed)
+        precondition(v22.threshold == 0.56 && v22.windowDays == 365)
+        precondition(v22.validation?.periods.count == 3)
+        precondition(v22.validation?.periods.allSatisfy { $0.arms.v22Primary.samples > 0 } == true)
+        print("entries", s.samples, "forecasts", forecasts.samples, "aligned", v.aligned,
+              "v21active", v.active, "v22active", v22.active, "v22periods", v22.validation?.periods.count ?? 0)
     }
 }

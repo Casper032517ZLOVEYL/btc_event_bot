@@ -1,0 +1,722 @@
+{
+  "version": "v22-reversal-1",
+  "primary": "v22_primary",
+  "passed": true,
+  "periods": {
+    "main": {
+      "first": 2023,
+      "stop": 2025,
+      "settlement": "index_open",
+      "extremes": 20051,
+      "coverage": {
+        "slots": 103652,
+        "missing": 14662,
+        "invalid_spot": 1
+      },
+      "gates": {
+        "original": {
+          "samples": true,
+          "accuracy": true,
+          "net": true,
+          "loss": true,
+          "drawdown": true,
+          "stress": true,
+          "quarters": false
+        },
+        "v21": {
+          "samples": false,
+          "accuracy": false,
+          "net": false,
+          "loss": true,
+          "drawdown": true,
+          "stress": false,
+          "quarters": false
+        },
+        "v22_primary": {
+          "samples": true,
+          "accuracy": true,
+          "net": true,
+          "loss": true,
+          "drawdown": true,
+          "stress": true,
+          "quarters": true
+        },
+        "v22_roll365_p55": {
+          "samples": true,
+          "accuracy": true,
+          "net": true,
+          "loss": true,
+          "drawdown": true,
+          "stress": true,
+          "quarters": true
+        },
+        "v22_expand_p55": {
+          "samples": true,
+          "accuracy": true,
+          "net": true,
+          "loss": false,
+          "drawdown": true,
+          "stress": true,
+          "quarters": true
+        },
+        "v22_accel_legacy": {
+          "samples": true,
+          "accuracy": true,
+          "net": true,
+          "loss": true,
+          "drawdown": true,
+          "stress": true,
+          "quarters": false
+        },
+        "v22_eb16_p57": {
+          "samples": true,
+          "accuracy": true,
+          "net": true,
+          "loss": false,
+          "drawdown": true,
+          "stress": true,
+          "quarters": true
+        },
+        "v22_confirmed": {
+          "samples": true,
+          "accuracy": false,
+          "net": false,
+          "loss": false,
+          "drawdown": false,
+          "stress": false,
+          "quarters": true
+        },
+        "v22_logit": {
+          "samples": true,
+          "accuracy": false,
+          "net": false,
+          "loss": false,
+          "drawdown": false,
+          "stress": false,
+          "quarters": true
+        },
+        "v22_hgb": {
+          "samples": true,
+          "accuracy": false,
+          "net": false,
+          "loss": false,
+          "drawdown": false,
+          "stress": false,
+          "quarters": true
+        }
+      },
+      "primary": {
+        "arm": "v22_primary",
+        "passed": true
+      }
+    },
+    "replication": {
+      "first": 2021,
+      "stop": 2022,
+      "settlement": "index_open",
+      "extremes": 10187,
+      "coverage": {
+        "slots": 69130,
+        "missing": 12499,
+        "invalid_spot": 7
+      },
+      "gates": {
+        "original": {
+          "samples": true,
+          "accuracy": true,
+          "net": true,
+          "loss": true,
+          "drawdown": true,
+          "stress": true,
+          "quarters": true
+        },
+        "v21": {
+          "samples": true,
+          "accuracy": false,
+          "net": false,
+          "loss": false,
+          "drawdown": false,
+          "stress": false,
+          "quarters": true
+        },
+        "v22_primary": {
+          "samples": true,
+          "accuracy": true,
+          "net": true,
+          "loss": true,
+          "drawdown": true,
+          "stress": true,
+          "quarters": true
+        },
+        "v22_roll365_p55": {
+          "samples": true,
+          "accuracy": true,
+          "net": true,
+          "loss": false,
+          "drawdown": true,
+          "stress": true,
+          "quarters": true
+        },
+        "v22_expand_p55": {
+          "samples": true,
+          "accuracy": true,
+          "net": true,
+          "loss": false,
+          "drawdown": true,
+          "stress": true,
+          "quarters": true
+        },
+        "v22_accel_legacy": {
+          "samples": true,
+          "accuracy": false,
+          "net": false,
+          "loss": true,
+          "drawdown": false,
+          "stress": true,
+          "quarters": true
+        },
+        "v22_eb16_p57": {
+          "samples": true,
+          "accuracy": true,
+          "net": true,
+          "loss": false,
+          "drawdown": true,
+          "stress": true,
+          "quarters": true
+        },
+        "v22_confirmed": {
+          "samples": true,
+          "accuracy": true,
+          "net": true,
+          "loss": false,
+          "drawdown": false,
+          "stress": true,
+          "quarters": true
+        },
+        "v22_logit": {
+          "samples": true,
+          "accuracy": false,
+          "net": false,
+          "loss": false,
+          "drawdown": false,
+          "stress": true,
+          "quarters": true
+        },
+        "v22_hgb": {
+          "samples": true,
+          "accuracy": true,
+          "net": false,
+          "loss": true,
+          "drawdown": true,
+          "stress": true,
+          "quarters": true
+        }
+      },
+      "primary": {
+        "arm": "v22_primary",
+        "passed": true
+      }
+    },
+    "unseen": {
+      "first": 2019,
+      "stop": 2020,
+      "settlement": "spot_open_proxy_not_index",
+      "extremes": 11005,
+      "coverage": {
+        "invalid_spot": 1206,
+        "slots": 69036,
+        "missing": 709,
+        "ties": 83
+      },
+      "gates": {
+        "original": {
+          "samples": true,
+          "accuracy": true,
+          "net": true,
+          "loss": true,
+          "drawdown": true,
+          "stress": true,
+          "quarters": true
+        },
+        "v21": {
+          "samples": true,
+          "accuracy": true,
+          "net": true,
+          "loss": false,
+          "drawdown": false,
+          "stress": true,
+          "quarters": false
+        },
+        "v22_primary": {
+          "samples": true,
+          "accuracy": true,
+          "net": true,
+          "loss": true,
+          "drawdown": true,
+          "stress": true,
+          "quarters": true
+        },
+        "v22_roll365_p55": {
+          "samples": true,
+          "accuracy": true,
+          "net": true,
+          "loss": false,
+          "drawdown": false,
+          "stress": true,
+          "quarters": true
+        },
+        "v22_expand_p55": {
+          "samples": true,
+          "accuracy": true,
+          "net": true,
+          "loss": false,
+          "drawdown": true,
+          "stress": true,
+          "quarters": true
+        },
+        "v22_accel_legacy": {
+          "samples": true,
+          "accuracy": true,
+          "net": true,
+          "loss": true,
+          "drawdown": true,
+          "stress": true,
+          "quarters": true
+        },
+        "v22_eb16_p57": {
+          "samples": true,
+          "accuracy": true,
+          "net": true,
+          "loss": false,
+          "drawdown": true,
+          "stress": true,
+          "quarters": true
+        },
+        "v22_confirmed": {
+          "samples": true,
+          "accuracy": true,
+          "net": true,
+          "loss": false,
+          "drawdown": false,
+          "stress": true,
+          "quarters": true
+        },
+        "v22_logit": {
+          "samples": true,
+          "accuracy": true,
+          "net": true,
+          "loss": false,
+          "drawdown": true,
+          "stress": true,
+          "quarters": true
+        },
+        "v22_hgb": {
+          "samples": true,
+          "accuracy": true,
+          "net": true,
+          "loss": true,
+          "drawdown": true,
+          "stress": true,
+          "quarters": true
+        }
+      },
+      "primary": {
+        "arm": "v22_primary",
+        "passed": true
+      }
+    }
+  },
+  "arms": {
+    "original": {
+      "per_period": {
+        "main": {
+          "samples": true,
+          "accuracy": true,
+          "net": true,
+          "loss": true,
+          "drawdown": true,
+          "stress": true,
+          "quarters": false,
+          "entries": 43
+        },
+        "replication": {
+          "samples": true,
+          "accuracy": true,
+          "net": true,
+          "loss": true,
+          "drawdown": true,
+          "stress": true,
+          "quarters": true,
+          "entries": 47
+        },
+        "unseen": {
+          "samples": true,
+          "accuracy": true,
+          "net": true,
+          "loss": true,
+          "drawdown": true,
+          "stress": true,
+          "quarters": true,
+          "entries": 32
+        }
+      },
+      "entries": 122,
+      "v21_entries": 105,
+      "opportunities": true,
+      "all_gates": false,
+      "passed": false
+    },
+    "v21": {
+      "per_period": {
+        "main": {
+          "samples": false,
+          "accuracy": false,
+          "net": false,
+          "loss": true,
+          "drawdown": true,
+          "stress": false,
+          "quarters": false,
+          "entries": 0
+        },
+        "replication": {
+          "samples": true,
+          "accuracy": false,
+          "net": false,
+          "loss": false,
+          "drawdown": false,
+          "stress": false,
+          "quarters": true,
+          "entries": 68
+        },
+        "unseen": {
+          "samples": true,
+          "accuracy": true,
+          "net": true,
+          "loss": false,
+          "drawdown": false,
+          "stress": true,
+          "quarters": false,
+          "entries": 37
+        }
+      },
+      "entries": 105,
+      "v21_entries": 105,
+      "opportunities": false,
+      "all_gates": false,
+      "passed": false
+    },
+    "v22_primary": {
+      "per_period": {
+        "main": {
+          "samples": true,
+          "accuracy": true,
+          "net": true,
+          "loss": true,
+          "drawdown": true,
+          "stress": true,
+          "quarters": true,
+          "entries": 42
+        },
+        "replication": {
+          "samples": true,
+          "accuracy": true,
+          "net": true,
+          "loss": true,
+          "drawdown": true,
+          "stress": true,
+          "quarters": true,
+          "entries": 47
+        },
+        "unseen": {
+          "samples": true,
+          "accuracy": true,
+          "net": true,
+          "loss": true,
+          "drawdown": true,
+          "stress": true,
+          "quarters": true,
+          "entries": 28
+        }
+      },
+      "entries": 117,
+      "v21_entries": 105,
+      "opportunities": true,
+      "all_gates": true,
+      "passed": true
+    },
+    "v22_roll365_p55": {
+      "per_period": {
+        "main": {
+          "samples": true,
+          "accuracy": true,
+          "net": true,
+          "loss": true,
+          "drawdown": true,
+          "stress": true,
+          "quarters": true,
+          "entries": 42
+        },
+        "replication": {
+          "samples": true,
+          "accuracy": true,
+          "net": true,
+          "loss": false,
+          "drawdown": true,
+          "stress": true,
+          "quarters": true,
+          "entries": 64
+        },
+        "unseen": {
+          "samples": true,
+          "accuracy": true,
+          "net": true,
+          "loss": false,
+          "drawdown": false,
+          "stress": true,
+          "quarters": true,
+          "entries": 45
+        }
+      },
+      "entries": 151,
+      "v21_entries": 105,
+      "opportunities": true,
+      "all_gates": false,
+      "passed": false
+    },
+    "v22_expand_p55": {
+      "per_period": {
+        "main": {
+          "samples": true,
+          "accuracy": true,
+          "net": true,
+          "loss": false,
+          "drawdown": true,
+          "stress": true,
+          "quarters": true,
+          "entries": 51
+        },
+        "replication": {
+          "samples": true,
+          "accuracy": true,
+          "net": true,
+          "loss": false,
+          "drawdown": true,
+          "stress": true,
+          "quarters": true,
+          "entries": 71
+        },
+        "unseen": {
+          "samples": true,
+          "accuracy": true,
+          "net": true,
+          "loss": false,
+          "drawdown": true,
+          "stress": true,
+          "quarters": true,
+          "entries": 39
+        }
+      },
+      "entries": 161,
+      "v21_entries": 105,
+      "opportunities": true,
+      "all_gates": false,
+      "passed": false
+    },
+    "v22_accel_legacy": {
+      "per_period": {
+        "main": {
+          "samples": true,
+          "accuracy": true,
+          "net": true,
+          "loss": true,
+          "drawdown": true,
+          "stress": true,
+          "quarters": false,
+          "entries": 43
+        },
+        "replication": {
+          "samples": true,
+          "accuracy": false,
+          "net": false,
+          "loss": true,
+          "drawdown": false,
+          "stress": true,
+          "quarters": true,
+          "entries": 44
+        },
+        "unseen": {
+          "samples": true,
+          "accuracy": true,
+          "net": true,
+          "loss": true,
+          "drawdown": true,
+          "stress": true,
+          "quarters": true,
+          "entries": 30
+        }
+      },
+      "entries": 117,
+      "v21_entries": 105,
+      "opportunities": true,
+      "all_gates": false,
+      "passed": false
+    },
+    "v22_eb16_p57": {
+      "per_period": {
+        "main": {
+          "samples": true,
+          "accuracy": true,
+          "net": true,
+          "loss": false,
+          "drawdown": true,
+          "stress": true,
+          "quarters": true,
+          "entries": 53
+        },
+        "replication": {
+          "samples": true,
+          "accuracy": true,
+          "net": true,
+          "loss": false,
+          "drawdown": true,
+          "stress": true,
+          "quarters": true,
+          "entries": 71
+        },
+        "unseen": {
+          "samples": true,
+          "accuracy": true,
+          "net": true,
+          "loss": false,
+          "drawdown": true,
+          "stress": true,
+          "quarters": true,
+          "entries": 39
+        }
+      },
+      "entries": 163,
+      "v21_entries": 105,
+      "opportunities": true,
+      "all_gates": false,
+      "passed": false
+    },
+    "v22_confirmed": {
+      "per_period": {
+        "main": {
+          "samples": true,
+          "accuracy": false,
+          "net": false,
+          "loss": false,
+          "drawdown": false,
+          "stress": false,
+          "quarters": true,
+          "entries": 254
+        },
+        "replication": {
+          "samples": true,
+          "accuracy": true,
+          "net": true,
+          "loss": false,
+          "drawdown": false,
+          "stress": true,
+          "quarters": true,
+          "entries": 103
+        },
+        "unseen": {
+          "samples": true,
+          "accuracy": true,
+          "net": true,
+          "loss": false,
+          "drawdown": false,
+          "stress": true,
+          "quarters": true,
+          "entries": 63
+        }
+      },
+      "entries": 420,
+      "v21_entries": 105,
+      "opportunities": true,
+      "all_gates": false,
+      "passed": false
+    },
+    "v22_logit": {
+      "per_period": {
+        "main": {
+          "samples": true,
+          "accuracy": false,
+          "net": false,
+          "loss": false,
+          "drawdown": false,
+          "stress": false,
+          "quarters": true,
+          "entries": 106
+        },
+        "replication": {
+          "samples": true,
+          "accuracy": false,
+          "net": false,
+          "loss": false,
+          "drawdown": false,
+          "stress": true,
+          "quarters": true,
+          "entries": 72
+        },
+        "unseen": {
+          "samples": true,
+          "accuracy": true,
+          "net": true,
+          "loss": false,
+          "drawdown": true,
+          "stress": true,
+          "quarters": true,
+          "entries": 50
+        }
+      },
+      "entries": 228,
+      "v21_entries": 105,
+      "opportunities": true,
+      "all_gates": false,
+      "passed": false
+    },
+    "v22_hgb": {
+      "per_period": {
+        "main": {
+          "samples": true,
+          "accuracy": false,
+          "net": false,
+          "loss": false,
+          "drawdown": false,
+          "stress": false,
+          "quarters": true,
+          "entries": 108
+        },
+        "replication": {
+          "samples": true,
+          "accuracy": true,
+          "net": false,
+          "loss": true,
+          "drawdown": true,
+          "stress": true,
+          "quarters": true,
+          "entries": 14
+        },
+        "unseen": {
+          "samples": true,
+          "accuracy": true,
+          "net": true,
+          "loss": true,
+          "drawdown": true,
+          "stress": true,
+          "quarters": true,
+          "entries": 26
+        }
+      },
+      "entries": 148,
+      "v21_entries": 105,
+      "opportunities": true,
+      "all_gates": false,
+      "passed": false
+    }
+  },
+  "note": "Per-period gates compare each arm with the original rule on accuracy, net, loss total, max drawdown, positive stress net and >=2 profitable quarters. The opportunity gate requires strictly more entries than V21 over all tested periods."
+}

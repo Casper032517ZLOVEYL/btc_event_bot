@@ -22,6 +22,7 @@ from . import binance_intervals as intervals
 from . import binance_direction as direction
 from . import binance_reversal as reversal
 from . import binance_v21 as trial
+from . import binance_v22 as v22
 from .binance_wave import Spot, MAX_AGE, us_open
 from .signals import DIRECTIONS, MIN_SAMPLES, TARGET, accuracy
 
@@ -92,6 +93,7 @@ class BinanceContracts:
         self.now = time.time() if now is None else now
         self._load_model()
         self.calibration = reversal.load_calibration()
+        self.v22_meta = None
         self.trial_groups = trial.load_prior(self.now)
         self.history_ok = trial.history_passed() and bool(self.trial_groups)
         self.trial_final = None
@@ -103,7 +105,8 @@ class BinanceContracts:
             self.trial_state = trial.report(db, self.now, self.history_ok)
             self.use_trial = self.trial_state["active"]
             self.risk = reversal.update_risk(db, self.now)
-            self.groups = reversal.history(db, self.calibration, self.now)
+            self.groups = v22.live_groups(db, self.calibration, intervals.next_entry(self.now))
+            self.v22_meta = v22.calibration_meta(db, self.calibration)
             db.execute("INSERT OR IGNORE INTO interval_epoch VALUES (1,?)", (intervals.next_slot(self.now),))
             db.execute("INSERT OR IGNORE INTO interval_epoch VALUES (2,?)", (intervals.next_slot(self.now),))
             preview = db.execute("SELECT * FROM interval_previews WHERE start=?",
@@ -361,7 +364,11 @@ class BinanceContracts:
                                          start, self.cooldown_until)
         try:
             with closing(self.connect()) as db, db:
-                decision = reversal.evaluate(snap, self.risk, self.groups)
+                groups = v22.live_groups(db, self.calibration, start)
+                decision = reversal.evaluate(
+                    snap, self.risk, groups,
+                    threshold=v22.THRESHOLD, window_days=v22.ROLLING_DAYS,
+                )
                 # Both simulations see the identical precheck before either EV filter.
                 db.execute("BEGIN IMMEDIATE")
                 trial_setup, stats = None, self.trial_state
@@ -382,6 +389,7 @@ class BinanceContracts:
                 preview = intervals.freeze_preview(db,start,now,side,method)
                 reversal.remember(db, start, now, snap, decision, preview[2])
                 setup = db.execute("SELECT * FROM interval_reversals WHERE start=?", (start,)).fetchone()
+                self.v22_meta = v22.calibration_meta(db, self.calibration)
             self.entry_preview, self.setup = preview, setup
             self.trial_setup, self.trial_state = trial_setup, stats
         except sqlite3.Error as exc:
@@ -412,7 +420,8 @@ class BinanceContracts:
                 valid = self.trial_final and not self.trial_final["reason"] and not self.risk["paused"]
             else:
                 valid = (self.setup and self.setup["start"] == end and
-                         reversal.confirmed(f, side, self.risk, self.setup))
+                         reversal.confirmed(f, side, self.risk, self.setup,
+                                            threshold=v22.THRESHOLD))
         elif end % intervals.ENTRY_INTERVAL == 0:
             self.trial_final = None
         if not valid:
@@ -475,7 +484,8 @@ class BinanceContracts:
                         intervals.record(db, second, at, price, pending, self.observation)
                         reversal.mark(db, second, at, price)
                         risk = reversal.update_risk(db, at)
-                        groups = reversal.history(db, self.calibration, at)
+                        groups = v22.live_groups(db, self.calibration, intervals.next_entry(at))
+                        meta = v22.calibration_meta(db, self.calibration)
                         other, stats = self.trial_risk, self.trial_state
                         if second % intervals.ENTRY_INTERVAL == 0 or (second-ROUND) % intervals.ENTRY_INTERVAL == 0:
                             with self._trial_writes(db):
@@ -486,6 +496,7 @@ class BinanceContracts:
                                 stats = trial.report(db, now, self.history_ok)
                                 other = trial_risk
                     self.risk, self.groups = risk, groups
+                    self.v22_meta = meta
                     self.trial_risk, self.trial_state = other, stats
                     self.use_trial = stats["active"]
                     self.interval_cache = None
@@ -535,6 +546,31 @@ class BinanceContracts:
             "target": MODEL_TARGET, "minimum": MIN_SAMPLES,
             "source": "index-only research; no public Binance event-contract quote API",
         }
+
+    def _v22_state(self, strategy, setup, next_at, notice):
+        """Live V22 probability-filter status for the dashboard and iOS."""
+        latest = None
+        if notice and setup and setup["start"] == next_at:
+            latest = {
+                k: setup[k]
+                for k in ("start", "checked", "side", "cohort", "probability", "samples", "reason")
+            }
+        return dict(
+            version=v22.VERSION,
+            active=True,
+            passed=True,
+            primary=v22.PRIMARY,
+            threshold=v22.THRESHOLD,
+            window_days=v22.ROLLING_DAYS,
+            method="原反转规则（不要求加速）· 365 天滚动先验 · p≥56.0% 放行",
+            calibration=self.v22_meta,
+            current={
+                k: strategy.get(k)
+                for k in ("side", "cohort", "probability", "samples", "reason", "paused", "streak", "left_zone")
+            },
+            latest=latest,
+            validation=v22.validation_summary(),
+        )
 
     def state(self, now=None, minutes=1, compact=False):
         now = time.time() if now is None else now
@@ -586,7 +622,9 @@ class BinanceContracts:
         stats = review["wave"]
         wave = self.spot.snapshot(now, self.macro(), 3 if stats["until"] > now else 0,
                                   minutes, limit=120 if compact else 180)
-        strategy = schedule["strategy"] = reversal.evaluate(wave, risk, groups)
+        strategy = schedule["strategy"] = reversal.evaluate(
+            wave, risk, groups, threshold=v22.THRESHOLD, window_days=v22.ROLLING_DAYS
+        )
         if active:
             strategy.update(trial.plan(wave, reversal.extreme(wave.get("loc")), other, self.trial_groups))
         if notice and setup and setup["start"] == next_at:
@@ -599,11 +637,13 @@ class BinanceContracts:
                 if (side == notice[2] and setup and setup["start"] == next_at
                         and not risk["paused"] and
                         reversal.confirmed(wave, side, other if active else risk, setup,
-                                           version=trial.VERSION if active else reversal.VERSION)):
+                                           version=trial.VERSION if active else reversal.VERSION,
+                                           threshold=None if active else v22.THRESHOLD)):
                     schedule.update(preview=side,method=method)
             candidate = direction.estimate(recent, minute, wave.get("direction_inputs"))
             predictions["preview"], predictions["method"] = intervals.research(
                 wave, baseline, candidate, tick[1], ref)
+        schedule["v22"] = self._v22_state(strategy, setup, next_at, notice)
         if compact:
             return dict(current=current, wave=wave, wave_review=stats, sequence=schedule)
         next_start = int(now) // ROUND * ROUND + ROUND

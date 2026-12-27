@@ -508,12 +508,15 @@ struct DashboardView: View {
                     : l("连续失误") + " \(info.streak) / 3"
                 Text(l(names[info.regime ?? ""] ?? "等待行情") + " · " + risk)
                     .foregroundStyle(info.paused ? Palette.rose : Palette.detail)
-                if let probability = info.probability, let ev = info.ev, let side = info.side {
+                if let threshold = info.threshold, let window = info.windowDays {
+                    Text(l("先验 {} · {} 笔", info.probability == nil ? "—" : rate(info.probability), "\(info.samples)")
+                        + " · " + l("阈值") + " " + rate(threshold) + " · \(window) " + l("天滚动"))
+                } else if let probability = info.probability, let ev = info.ev, let side = info.side {
                     Text(waveLabel(side, nil) + " · " + l("历史校准") + " " + rate(probability) + " (\(info.samples)) · " + l("模拟净期望") + " " + rate(ev))
                 }
             }
-            if let v = s.validation, market.error == nil {
-                validationView(v)
+            if let v = s.v22, market.error == nil {
+                v22View(v)
             }
             Text(l("仅模拟入场 · 含历史规则"))
             Text(l("假设赢时净付 80%，每笔预留 1% 成本。三连错暂停，等待新极值。"))
@@ -528,49 +531,57 @@ struct DashboardView: View {
         }
     }
 
-    private func validationScore(_ r: WalkState.WavePanel.Series.Validation.Result) -> String {
-        guard r.samples > 0 else { return l("暂无已判定入场") }
+    private func v22Score(_ r: WalkState.WavePanel.Series.V22.Result) -> String {
+        guard r.samples > 0 else { return l("暂无样本") }
         return "\(r.hits)/\(r.samples) · " + rate(r.accuracy) + " · " +
             l("净收益 {} · 回撤 {}", money(r.net), money(r.drawdown))
     }
 
-    private func validationReason(_ r: WalkState.WavePanel.Series.Validation.Check) -> String {
+    private func v22Reason(_ code: String?) -> String {
         let labels = ["price":"价格未确认反转", "flow":"量能或主动流不足", "momentum":"动量未转向",
-                      "location":"未到区间极值", "narrow":"窄幅横盘", "acceleration":"反转力度不足",
+                      "location":"未到区间极值", "narrow":"窄幅横盘", "probability":"概率低于 56% 阈值",
                       "paused":"连续失误冷却", "eligibility":"方向或避让条件未通过", "book":"盘口方向不符",
-                      "samples":"分组样本不足", "ev":"模拟净期望未达标", "risk":"持仓或日限额限制",
-                      "recheck":"到点复核未通过", "depth":"盘口持续性不足",
-                      "fallback":"指数逆向", "missing":"缺有效快照"]
-        if let key = labels[r.finalReason ?? r.reason ?? ""] { return l(key) }
-        return l(r.entered == 1 ? "候选已记录" : "等待复核")
+                      "samples":"分组样本不足", "risk":"持仓或日限额限制"]
+        return l(labels[code ?? ""] ?? (code ?? "—"))
     }
 
-    private func validationView(_ v: WalkState.WavePanel.Series.Validation) -> some View {
-        let mode = v.active ? "已切换模拟策略" : !v.historyPassed ? "历史未通过 · 沿用原策略" :
-            v.completed ? "前瞻未通过 · 沿用原策略" : "前瞻验证中"
+    private func v22View(_ v: WalkState.WavePanel.Series.V22) -> some View {
         return DisclosureGroup {
             VStack(alignment: .leading, spacing: 6) {
-                ProgressView(value: Double(v.candidate.samples), total: Double(max(1, v.required)))
-                    .tint(Palette.blue)
-                Text(l("原策略 · 同期") + "  " + validationScore(v.base))
-                Text(l("V21 · 同期") + "  " + validationScore(v.candidate))
-                if let r = v.latest {
-                    Text(l("目标 {} · 预检 {}", beijingClock(r.start), beijingClock(r.checked)))
-                    if let book = r.finalBook, let count = r.books {
-                        Text(l("盘口提前 {} 秒 · {} 份", String(format: "%.2f", r.start - book), count))
+                Text(v.method).foregroundStyle(Palette.detail)
+                ForEach(v.validation?.periods ?? [], id: \.key) { p in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(p.label + (p.settlement == "现货开盘近似" ? "（现货近似）" : ""))
+                            .fontWeight(.semibold)
+                        Text(l("原版") + "  " + v22Score(p.arms.original)).foregroundStyle(Palette.detail)
+                        Text("V22  " + v22Score(p.arms.v22Primary)).foregroundStyle(Palette.blue)
                     }
-                    Text(validationReason(r)).foregroundStyle(Palette.amber)
-                } else {
-                    Text(l("等待首次预检"))
                 }
-                Text(l("已复核 {}/{} 轮 · 待到期 {} · 缺记录 {}", v.aligned, v.total, v.pending, v.missing))
-                Text(l("每笔模拟 1 单位。95% 命中率下限 {}，须达到 60%。", rate(v.candidate.lower)))
+                if let c = v.current {
+                    Text(l("先验 {} · {} 笔", c.probability == nil ? "—" : rate(c.probability), "\(c.samples)")
+                        + (c.reason == nil ? "" : " · " + v22Reason(c.reason))
+                        + ((c.cohort ?? "").isEmpty ? "" : " · " + (c.cohort ?? "")))
+                }
+                if let cal = v.calibration {
+                    Text(l("滚动先验：归档 {} 条 + 实盘新增 {} 条", cal.rows, cal.liveRows))
+                }
+                if let latest = v.latest {
+                    Text(l("目标 {} · 预检 {}", beijingClock(latest.start), beijingClock(latest.checked)))
+                    if let side = latest.side {
+                        Text(waveLabel(side, nil) + " · " + (latest.cohort ?? "") + " · " +
+                             (latest.probability.map { rate($0) } ?? "—") + " · " + v22Reason(latest.reason))
+                    }
+                }
+                ForEach(v.validation?.limits ?? [], id: \.self) { text in
+                    Text("· " + text).font(.caption2).foregroundStyle(Palette.detail)
+                }
             }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 6)
         } label: {
             VStack(alignment: .leading, spacing: 3) {
-                Text(l("V21 反转验证") + "  \(v.candidate.samples) / \(v.required)")
+                Text(l("V22 概率筛选") + "  " + (v.active ? l("已启用") : l("未启用")))
                     .fontWeight(.semibold).foregroundStyle(Palette.blue)
-                Text(l(mode)).foregroundStyle(v.active ? Palette.mint : Palette.amber)
+                Text("p≥" + rate(v.threshold) + " · \(v.windowDays) " + l("天滚动") + " · " + l("保留现有风控"))
+                    .foregroundStyle(Palette.mint)
             }
         }.tint(Palette.blue).padding(10)
             .background(Palette.blue.opacity(0.07), in: RoundedRectangle(cornerRadius: 9))
