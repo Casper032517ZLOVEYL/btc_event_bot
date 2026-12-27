@@ -642,3 +642,31 @@ body:not([data-page="signals"]) .module-dock { display: none; }
   #bne-indicators { gap: 4px; }
   #bne-indicators button { padding: 4px 7px; font-size: 10px; }
 }
+
+/* V20 new-information shadow card */
+#v20-shadow { grid-column: 1 / -1; display: grid; gap: 10px; }
+#v20-shadow .validation-head { margin-bottom: 0; }
+#v20-shadow .validation-head > .muted {
+  padding: 4px 9px; border: 1px solid #2c4658; border-radius: 999px;
+  background: #0b1a2b; font-size: 11.5px; white-space: nowrap;
+}
+.v20-shadow-progress { display: grid; gap: 6px; }
+.v20-shadow-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; color: var(--muted); font-size: 13px; }
+.v20-shadow-row strong { color: var(--text); font: 650 13.5px var(--font); }
+.v20-shadow-row span { color: var(--cyan); font: 650 14px var(--mono); font-variant-numeric: tabular-nums; }
+.v20-shadow-progress progress { display: block; width: 100%; height: 8px; appearance: none; border: 0; border-radius: 5px; background: var(--line); overflow: hidden; }
+.v20-shadow-progress progress::-webkit-progress-bar { background: var(--line); border-radius: 5px; }
+.v20-shadow-progress progress::-webkit-progress-value { background: linear-gradient(90deg, #2aa9b8, #50dfec); border-radius: 5px; }
+.v20-shadow-progress progress::-moz-progress-bar { background: #50dfec; border-radius: 5px; }
+.v20-shadow-facts { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.v20-shadow-coverage { display: flex; flex-wrap: wrap; gap: 6px; }
+.v20-shadow-coverage span {
+  display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 8px; border: 1px solid #26374d;
+  border-radius: 7px; background: #111c2e; color: var(--muted); font-size: 11.5px; white-space: nowrap;
+}
+.v20-shadow-coverage b { color: #cfe0f3; font: 650 11.5px var(--mono); font-variant-numeric: tabular-nums; }
+.v20-shadow-coverage b[data-state="ok"] { color: var(--green); }
+.v20-shadow-coverage b[data-state="partial"] { color: var(--gold); }
+.v20-shadow-coverage b[data-state="missing"], .v20-shadow-coverage b[data-state="unavailable"] { color: var(--red); }
+.v20-shadow-coverage b[data-state="pending"] { color: var(--muted); }
+#v20-shadow .validation-foot { margin: 0; }

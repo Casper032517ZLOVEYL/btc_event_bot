@@ -159,6 +159,32 @@
         </button>
       </nav>
     </section>
+    <section class="panel validation workspace-card v20-shadow" id="v20-shadow" aria-labelledby="v20-shadow-heading">
+      <div class="validation-head">
+        <div>
+          <h2 id="v20-shadow-heading">V20 新信息影子 · 影子中</h2>
+          <p id="v20-shadow-summary" aria-live="polite">等待 V20 影子采集启动</p>
+        </div>
+        <span class="muted" id="v20-shadow-state">仅影子 · 未放行</span>
+      </div>
+      <div class="v20-shadow-progress">
+        <div class="v20-shadow-row"><strong>已判定影子入场</strong><span id="v20-shadow-count">0 / 200</span></div>
+        <progress id="v20-shadow-bar" max="200" value="0" aria-label="V20 影子已判定入场样本进度"></progress>
+      </div>
+      <div class="v20-shadow-facts">
+        <span id="v20-shadow-score">命中率 —</span>
+        <span id="v20-shadow-latest">等待首次入场检查</span>
+      </div>
+      <div class="v20-shadow-coverage" aria-label="V20 新信息覆盖">
+        <span>深度 <b id="v20-cov-depth" data-state="pending">—</b></span>
+        <span>大单 <b id="v20-cov-agg" data-state="pending">—</b></span>
+        <span>ETH <b id="v20-cov-eth" data-state="pending">—</b></span>
+        <span>资金费 <b id="v20-cov-funding" data-state="pending">—</b></span>
+        <span>基差 <b id="v20-cov-basis" data-state="pending">—</b></span>
+        <span>OI <b id="v20-cov-oi" data-state="pending">—</b></span>
+      </div>
+      <p class="validation-foot" id="v20-shadow-note">未达 200 不放行 · 仅记录新信息，不参与入场、提醒、模型训练或旧账本；样本只统计 V20Shadow 启动之后新记录并到期的实际入场，旧账本仅作基线展示。</p>
+    </section>
     <section class="panel validation workspace-card live-card" aria-labelledby="bn-title">
       <div class="validation-head">
         <div>

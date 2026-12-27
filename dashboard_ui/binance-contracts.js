@@ -94,6 +94,92 @@
     renderReview();
   }
 
+  const shadowFeatures = {depth:"深度", agg:"大单", eth:"ETH", funding:"资金费", basis:"基差", oi:"OI"};
+  function coverageText(label, item) {
+    if (!item || typeof item !== "object" || !item.status) return "—";
+    const status = item.status;
+    const total = Number.isFinite(item.total) ? item.total : 0;
+    const covered = Number.isFinite(item.covered) ? item.covered : 0;
+    const count = total ? " " + covered + "/" + total : "";
+    if (status === "unavailable") return "不可得";
+    if (status === "pending") return "等待";
+    if (typeof item.source === "string" && item.source.startsWith("archive")) return "归档" + count;
+    if (item.source === "rest") return "实时" + count;
+    if (status === "stale") return "延迟" + count;
+    if (status === "partial") return covered + "/" + total + " 部分";
+    if (status === "missing") return (total ? covered + "/" + total : "0") + " 缺失";
+    return count.trim() || "✓";
+  }
+  function coverageTitle(label, item) {
+    if (!item || typeof item !== "object") return label + "：暂无覆盖数据";
+    const parts = [label, "状态 " + (item.status || "—"),
+      "覆盖 " + (item.covered ?? 0) + "/" + (item.total ?? 0)];
+    if (item.source) parts.push("来源 " + item.source);
+    if (item.lag_days != null) parts.push("滞后 " + item.lag_days + " 天");
+    if (item.last_at != null) parts.push("数据时间 " + stamp(item.last_at));
+    if (item.error) parts.push("错误 " + item.error);
+    return parts.join(" · ");
+  }
+  function showShadow(shadow) {
+    const s = shadow && typeof shadow === "object" ? shadow : {};
+    const required = Number.isFinite(s.required) && s.required > 0 ? s.required : 200;
+    const samples = Number.isFinite(s.samples) ? Math.max(0, s.samples) : 0;
+    const hits = Number.isFinite(s.hits) ? Math.max(0, s.hits) : 0;
+    const starting = !shadow || typeof shadow !== "object" || s.status == null ||
+      s.status === "starting" || s.started === false;
+    const bar = get("v20-shadow-bar");
+    if (bar) {
+      bar.max = required;
+      bar.value = Math.min(samples, required);
+    }
+    display("v20-shadow-count", samples + " / " + required);
+    const stateNode = get("v20-shadow-state");
+    if (stateNode) {
+      stateNode.textContent = starting ? "启动中 · 0 / " + required :
+        s.ready ? "证据门槛已满足 · 仍仅影子" : "仅影子 · 未放行";
+      stateNode.title = [s.error, s.collectors?.snapshot_error, s.collectors?.calls_error].filter(Boolean).join(" · ");
+    }
+    const legacy = s.legacy && typeof s.legacy === "object" ? s.legacy : null;
+    const summary = [];
+    if (starting) {
+      summary.push("V20 影子采集启动中，样本从 0 开始");
+    } else {
+      summary.push("每 7.5 分钟记录一次入场检查");
+      if (s.started_at != null) summary.push("启动 " + stamp(s.started_at));
+    }
+    if (legacy && legacy.samples) {
+      summary.push("旧账本基线 " + legacy.hits + "/" + legacy.samples + "（" + pct(legacy.accuracy) + "，不计入 200 门）");
+    }
+    display("v20-shadow-summary", summary.join(" · "));
+    if (samples > 0) {
+      const parts = ["命中 " + hits + "/" + samples, pct(s.accuracy)];
+      if (s.lower != null) parts.push("95% 下限 " + pct(s.lower));
+      if (s.target_lower != null) parts.push("门槛 " + pct(s.target_lower));
+      if (s.entries && s.entries.pending) parts.push("待到期 " + s.entries.pending);
+      if (s.entries && s.entries.ties) parts.push("平局 " + s.entries.ties);
+      display("v20-shadow-score", parts.join(" · "));
+    } else {
+      display("v20-shadow-score", "命中率 —（暂无已判定影子样本）");
+    }
+    const latest = s.latest && typeof s.latest === "object" ? s.latest : null;
+    if (latest && latest.start != null) {
+      const entry = latest.is_entry === 1 ? " · 实际入场 " + sideName(latest.side) : " · 无入场";
+      display("v20-shadow-latest", "最新检查 " + stamp(latest.start) + entry +
+        (latest.capture_source === "live" ? "" : " · 仅回补"));
+    } else {
+      display("v20-shadow-latest", "等待首次入场检查");
+    }
+    const cov = s.coverage && typeof s.coverage === "object" ? s.coverage : {};
+    for (const [key, label] of Object.entries(shadowFeatures)) {
+      const node = get("v20-cov-" + key);
+      if (!node) continue;
+      const item = cov[key];
+      node.textContent = coverageText(label, item);
+      node.dataset.state = item && item.status ? item.status : "pending";
+      node.title = coverageTitle(label, item);
+    }
+  }
+
   const reasons = {
     stale: "缺有效快照", news: "重要新闻冷静期", news_unknown: "新闻源未同步",
     us_open: "美股开盘避让时段", cooldown: "连续失误冷却中", invalid: "波浪结构失效",
@@ -571,10 +657,12 @@
       showCurrent(data);
       const key=JSON.stringify([data.review.rows[0],data.review.scored,data.review.missing]);
       if (lastTable!==key) {showReview(data.review);lastTable=key;}
+      showShadow(data.v20_shadow);
     } catch (error) {
       if (request!==token) return;
       showCurrent({});
       display("binance-review-summary","本地服务连接中断，等待重新同步");
+      showShadow(undefined);
       lastTable=null;
       console.warn(error.message);
     } finally {

@@ -12,6 +12,7 @@ from urllib.parse import parse_qs, urlsplit
 from .binance_events import BinanceEvents
 from .binance_contracts import BinanceContracts
 from .binance_reminders import ForecastReminders
+from .binance_v20_shadow import V20Shadow
 from .gate_api import GatePublicIndex
 from .gate_macro import GateMacro
 from . import gate_mt_shadow
@@ -58,6 +59,7 @@ def serve(path: Path, port: int):
     binance = BinanceEvents(path)
     binance_contracts = BinanceContracts(path)
     reminders = ForecastReminders(path)
+    v20_shadow = V20Shadow(path)
 
     def record_preview(db, event_id, quote, payload):
         # Keep observations for independent model evaluation, with no paper order path.
@@ -85,6 +87,7 @@ def serve(path: Path, port: int):
     def walk_state():
         return {"gate_twap": tape.state(), "binance": binance.state(), "macro": macro,
                 "binance_wave": binance_contracts.state(compact=True),
+                "v20_shadow": v20_shadow.state(),
                 "refresh_seconds": 1, "updated_at": int(time.time())}
 
     gate_review = GateReview(gate)
@@ -112,7 +115,8 @@ def serve(path: Path, port: int):
                 if len(periods) != 1 or periods[0] not in ("1", "3", "5", "15"):
                     self.send_error(400)
                     return
-                self.send_json(dict(binance_contracts.state(minutes=int(periods[0])), reminders=reminders.status()))
+                self.send_json(dict(binance_contracts.state(minutes=int(periods[0])), reminders=reminders.status(),
+                                    v20_shadow=v20_shadow.state()))
                 return
             if route == "/api/gate/walk-forward":
                 self.send_json(walk_state())
@@ -216,6 +220,12 @@ def serve(path: Path, port: int):
         threading.Thread(target=binance.run, args=(stop, binance_contracts.observe), name="binance-index", daemon=True).start()
         threading.Thread(target=binance_contracts.spot.run, args=(stop, binance_contracts.capture), name="binance-spot", daemon=True).start()
         threading.Thread(target=binance_contracts.run, args=(stop,), name="binance-event-contracts", daemon=True).start()
+        v20_worker = threading.Thread(
+            target=v20_shadow.run,
+            args=(stop, lambda now: binance_contracts.state(now, compact=True)),
+            name="binance-v20-shadow", daemon=True,
+        )
+        v20_worker.start()
         if reminders.available:
             threading.Thread(target=reminders.run, args=(stop, lambda now: binance_contracts.state(now,compact=True)),
                              name="binance-reminders", daemon=True).start()
@@ -256,6 +266,7 @@ def serve(path: Path, port: int):
             print("\n面板已停止。")
         finally:
             stop.set()
+            v20_worker.join(timeout=4)
             review_worker.join(timeout=2)
             if keep_awake is not None:
                 keep_awake.terminate()

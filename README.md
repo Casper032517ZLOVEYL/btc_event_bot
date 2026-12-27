@@ -110,6 +110,18 @@ API：`GET /api/gate/walk-forward` 的 `binance_wave`；`GET /api/binance/contra
 
 Gate 面板只做事件合约方向研究：Gate 官方结果用于复核，`market_twap` 是影子模型；Gate 相关采集、命中率、影子进度和宏观对照仍在运行，但钱包类模拟已退出当前产品。`walk_state` 仅返回 `gate_twap`、`binance`、`binance_wave`、`macro`、`refresh_seconds` 与 `updated_at`；旧的 `swaps`、`trial`、`hourly` 字段不再提供。
 
+## V20 新信息影子（2026-12-27 启动）
+
+**状态：历史首轮未发现稳定增益；实时严格影子期从 0/200 开始，未改 live 入场。**
+
+- 历史研究（[报告](output/Binance-V20-feature-study.md)）加入：premium 1m 基差、funding proxy、5 分钟 OI/多空比、ETH 1m 跨市场、FRED DXY/SPX/VIX 日线。训练 09-28..11-30，验证 12-01..12-12 与 12-13..12-24；7.5 分钟入场网格只使用可精确对齐的整分钟子集（4/小时），3.5 分钟预测网格用 `{0,420}` 整分钟子集，不取整、不伪造。
+- 结果：7.5m 全网格 holdout，冻结 spot+index 50.87%，HGB 仅价格 51.04%，HGB 加 32 个新特征 49.83%；3.5m 全网格 51.25% → 51.13% → 50.64%。30 分钟 10% 极值子集同样没有稳定提升（7.5m：54.70% → 49.17%；3.5m：53.52% → 51.05%）。新特征没有通过“dev/holdout 一致且区间不含 0”的门槛。历史无盘口深度和逐笔大单，暂不能判断这两类信息。
+- **实时影子**：`binance_v20_shadow.py` 每 450 秒记录一次检查；采集当前 20 档深度/买卖占比、CVD/短长主动流、aggTrade 大单（≥$50k）净额、ETH 1/5/15 分钟收益、spot-index 价差，以及可得的 funding/basis/OI（本机 fapi 451，资金费/OI/基差用 data.binance.vision 归档，滞后如实标记）。数据写入 `~/Library/Application Support/BTCSignal/data/btc-index.v20.sqlite3`。
+- **200 样本门**：只统计 V20Shadow 首次启动后新记录并到期的 actual entries；旧账本 50 笔只显示为基线，不计入。`samples>=200` 且 Wilson 95% 下限 ≥60% 前 `ready=false`，即使达标也 `shadow_only=true`、不自动放行；当前 0/200。
+- 事件信号页在币安模块下方显示“V20 新信息影子 · 影子中”卡片；未改现有入场、提醒、账本、iOS 或其他模块。影子字段与覆盖状态可在 `/api/gate/walk-forward` 的 `v20_shadow` 查看，数据库路径独立，不参与 live 决策。
+
+下一步：让实时影子累计 200 个已判定入场，优先验证盘口深度/大单流增量；若仍无稳定增益，不切换模型。历史研究脚本与数据缓存可复现，缓存位于 `~/Library/Application Support/BTCSignal/data/binance-v20-20261227`。
+
 ## 测试
 
 ```bash
@@ -118,4 +130,4 @@ PYTHONPATH="/Users/mac/Documents/ChatGPT/github/tmp/v7-libs:$HOME/Library/Applic
   python3 -m unittest discover -s btc_event_bot -t .
 ```
 
-全量 Python 测试当前为 497 项。iOS 使用上面的 `xcodebuild` 验证。历史 OKX 研究代码/报告仍在仓库用于审计，但不再由当前信号台启动或由网页/App 展示。
+全量 Python 测试当前为 564 项。iOS 使用上面的 `xcodebuild` 验证。历史 OKX 研究代码/报告仍在仓库用于审计，但不再由当前信号台启动或由网页/App 展示。
