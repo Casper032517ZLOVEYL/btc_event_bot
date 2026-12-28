@@ -1,3 +1,4 @@
+import sqlite3
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
@@ -9,6 +10,69 @@ from .test_binance_reversal import confirmed_bar, PRIOR
 from . import binance_reversal
 
 S = 1800000000
+
+
+class LedgerSplitTests(TestCase):
+    def test_live_entries_are_split_from_pre_v22_legacy_baseline(self):
+        cutoff = bi.V22_LIVE_FROM
+        db = sqlite3.connect(":memory:")
+        db.row_factory = sqlite3.Row
+        self.addCleanup(db.close)
+        db.executescript(bi.SCHEMA)
+        db.executemany("INSERT INTO interval_epoch VALUES (?,?)", [(1, cutoff - 4500), (2, cutoff - 1800)])
+        rows = [
+            # Legacy: win then loss -> net -0.22, drawdown 1.01.
+            (cutoff - 1800, "up", 100.0, 101.0),
+            (cutoff - 1350, "down", 100.0, 102.0),
+            # V22 live: win, loss, loss, win -> net -0.44, drawdown 2.02.
+            (cutoff, "up", 100.0, 101.0),
+            (cutoff + 450, "down", 100.0, 102.0),
+            (cutoff + 900, "down", 100.0, 102.0),
+            (cutoff + 1350, "up", 100.0, 101.0),
+            (cutoff + 1800, "up", 100.0, None),  # pending, excluded from both ledgers
+        ]
+        for start, side, entry, settle in rows:
+            settle_at = None if settle is None else start + 600.5
+            db.execute(
+                "INSERT INTO interval_calls VALUES (?,?,?,?,?,?,?,?,?,?)",
+                (start, start - 1.0, side, "wave", 5, None, entry, start + 0.5, settle, settle_at),
+            )
+        review = bi.review(db, cutoff + 2000)
+        self.assertEqual((review["samples"], review["hits"], review["live_from"]),
+                         (6, 3, cutoff))
+        self.assertEqual(review["live"], {
+            "samples": 4, "hits": 2, "accuracy": 0.5, "lower": bi.accuracy(4, 2).lower,
+            "net": -0.44, "loss": 2.02, "drawdown": 2.02, "stress": -0.48,
+        })
+        self.assertEqual(review["legacy"], {
+            "samples": 2, "hits": 1, "accuracy": 0.5, "lower": bi.accuracy(2, 1).lower,
+            "net": -0.22, "loss": 1.01, "drawdown": 1.01, "stress": -0.24,
+        })
+        # Both ledgers plus the aggregate rows remain available; pending rows are
+        # present in ``rows`` but never counted as samples or net P&L.
+        self.assertEqual(len(review["rows"]), 7)
+        self.assertEqual({r["start"]: r["hit"] for r in review["rows"]}[cutoff + 1800], None)
+
+    def test_boundary_slot_belongs_to_v22_live_and_empty_ledgers_are_json_safe(self):
+        cutoff = bi.V22_LIVE_FROM
+        db = sqlite3.connect(":memory:")
+        db.row_factory = sqlite3.Row
+        self.addCleanup(db.close)
+        db.executescript(bi.SCHEMA)
+        db.executemany("INSERT INTO interval_epoch VALUES (?,?)", [(1, cutoff), (2, cutoff)])
+        empty = bi.review(db, cutoff + 1)
+        self.assertEqual(empty["live"]["samples"], 0)
+        self.assertEqual(empty["legacy"]["samples"], 0)
+        self.assertIsNone(empty["live"]["accuracy"])
+        self.assertEqual((empty["live"]["net"], empty["live"]["stress"]), (0.0, 0.0))
+        db.execute(
+            "INSERT INTO interval_calls VALUES (?,?,?,?,?,?,?,?,?,?)",
+            (cutoff, cutoff - 1.0, "up", "wave", 5, None, 100.0, cutoff + 0.5, 101.0, cutoff + 600.5),
+        )
+        review = bi.review(db, cutoff + 601)
+        self.assertEqual(review["live"]["samples"], 1)
+        self.assertEqual(review["legacy"]["samples"], 0)
+        self.assertEqual(review["live"]["net"], 0.79)
 
 
 class IntervalTests(TestCase):

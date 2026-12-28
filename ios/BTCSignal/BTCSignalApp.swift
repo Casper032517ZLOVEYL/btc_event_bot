@@ -591,6 +591,14 @@ struct DashboardView: View {
 
     @ViewBuilder
     private func samplingDetail(_ v: WalkState.WavePanel.Series.V22) -> some View {
+        if let e = v.entries {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(l("V22 新规则账本（2026-12-27 12:00 上线后）") + "  " + v22Score(e.live))
+                    .foregroundStyle(Palette.blue)
+                Text(l("旧账本（上线前，历史基线）") + "  " + v22Score(e.legacy))
+                    .foregroundStyle(Palette.detail)
+            }
+        }
         if let m = v.monitor, m.expected > 0 {
             Text(l("未到极值 {} · 反转未确认 {} · 概率或样本不足 {}", m.outside, m.confirmation, m.calibration))
             Text(l("其他限制 {} · 预检通过但未入场 {}", m.other, m.unfilled))

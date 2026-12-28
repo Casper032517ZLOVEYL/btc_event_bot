@@ -171,6 +171,12 @@
     } else {
       display("v20-shadow-latest", "等待首次入场检查");
     }
+    const checks = s.all_checks && typeof s.all_checks === "object" ? s.all_checks : null;
+    const checksNode = get("v20-shadow-allchecks");
+    if (checksNode) {
+      checksNode.textContent = allChecksText(checks);
+      checksNode.title = allChecksTitle(checks);
+    }
     const cov = s.coverage && typeof s.coverage === "object" ? s.coverage : {};
     for (const [key, label] of Object.entries(shadowFeatures)) {
       const node = get("v20-cov-" + key);
@@ -180,6 +186,48 @@
       node.dataset.state = item && item.status ? item.status : "pending";
       node.title = coverageTitle(label, item);
     }
+  }
+  const allCheckNames = {
+    depth_buy:"盘口深度方向", agg_net_1m:"主动净流 1m", agg_net_5m:"主动净流 5m",
+    agg_large_net_1m:"大单净流 1m", agg_large_net_5m:"大单净流 5m",
+    eth_ret_1m:"ETH 1m", eth_ret_5m:"ETH 5m", spot_index_spread_bps:"现货溢价",
+    cvd:"CVD", flow_fast:"主动流快", flow_slow:"主动流慢",
+  };
+  function allChecksText(checks) {
+    if (!checks || !Number.isFinite(checks.samples)) return "全检查点研究 —";
+    const baseline = checks.baseline && typeof checks.baseline === "object" ? checks.baseline : null;
+    const features = checks.features && typeof checks.features === "object" ? checks.features : {};
+    const parts = ["10m全检查 " + checks.samples + " 已判定"];
+    if (checks.pending) parts.push("待 " + checks.pending);
+    if (checks.ties) parts.push("平局 " + checks.ties);
+    if (checks.samples > 0) {
+      if (baseline && baseline.samples) parts.push("基线 " + baseline.hits + "/" + baseline.samples + " " + pct(baseline.accuracy));
+      for (const [key, label] of [["depth_buy","盘口方向"],["agg_large_net_1m","大单1m"]]) {
+        const item = features[key];
+        if (item && item.samples) parts.push(label + " " + item.hits + "/" + item.samples + " " + pct(item.accuracy));
+      }
+    }
+    return parts.join(" · ");
+  }
+  function allChecksTitle(checks) {
+    if (!checks || !Number.isFinite(checks.samples)) return "10 分钟整点全检查点研究：暂无样本";
+    if (checks.samples <= 0) return "10 分钟整点全检查点研究：已判定 0，待判定 " + (checks.pending || 0);
+    const baseline = checks.baseline && typeof checks.baseline === "object" ? checks.baseline : null;
+    const features = checks.features && typeof checks.features === "object" ? checks.features : {};
+    const parts = ["10 分钟整点全检查点研究：非实际入场，不计入 200 门；方向为单变量诊断，样本少且未做多重比较校正"];
+    if (baseline && baseline.samples) {
+      parts.push("基线 " + baseline.hits + "/" + baseline.samples + " " + pct(baseline.accuracy) +
+        (baseline.lower != null ? "（95% 下限 " + pct(baseline.lower) + "）" : ""));
+      if (baseline.brier_candidate_up != null) parts.push("candidate_up Brier " + Number(baseline.brier_candidate_up).toFixed(4));
+      if (baseline.brier_model_up != null) parts.push("model_up Brier " + Number(baseline.brier_model_up).toFixed(4));
+    }
+    for (const [key, label] of Object.entries(allCheckNames)) {
+      const item = features[key];
+      if (!item || !item.samples) continue;
+      parts.push(label + " " + item.hits + "/" + item.samples + " " + pct(item.accuracy) +
+        (item.lower != null ? "（95% 下限 " + pct(item.lower) + "）" : ""));
+    }
+    return parts.join(" · ");
   }
   function showKronos(shadow) {
     const s = shadow && typeof shadow === "object" ? shadow : {};
@@ -388,6 +436,12 @@
     : "暂无样本";
   function renderMonitor(v) {
     const m=v?.monitor, a=v?.recent, r=v?.research;
+    const e=v?.entries;
+    get("bne-v22-ledger").hidden=!e;
+    if (e) {
+      display("bne-v22-live","V22 新规则 "+armLine(e.live));
+      display("bne-v22-legacy","旧账本 "+armLine(e.legacy));
+    }
     get("bne-coverage").hidden=!m?.expected;
     if (m?.expected) {
       const outcome=m.results.samples ? " · "+armLine(m.results) : "";

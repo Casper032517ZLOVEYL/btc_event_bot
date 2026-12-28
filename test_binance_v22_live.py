@@ -182,6 +182,10 @@ class LiveV22Contract(unittest.TestCase):
         self.assertEqual(seq["v22"]["window_days"], 365)
         self.assertEqual(seq["v22"]["calibration"]["rows"], 30)
         self.assertTrue(seq["v22"]["validation"]["passed"])
+        entries = seq["v22"]["entries"]
+        self.assertEqual((entries["live"]["samples"], entries["live"]["hits"],
+                          entries["legacy"]["samples"]), (1, 1, 0))
+        self.assertEqual(entries["live_from"], slots.V22_LIVE_FROM)
         json.dumps(state, allow_nan=False)
         # Restart: frozen preview/reason and the entry survive.
         c2 = BinanceContracts(self.path, now=self.t + 602)

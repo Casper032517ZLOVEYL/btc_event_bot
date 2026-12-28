@@ -9,6 +9,9 @@ ENTRY_INTERVAL = 450
 NOTICE = 60
 DAILY_ENTRY_CAP = 25
 OFFSETS = (0, 210, 420)
+# First V22 monitor slot (2026-12-27 12:00 Asia/Shanghai). Entries before this
+# belong to the legacy pre-V22 rule and must not be presented as V22 results.
+V22_LIVE_FROM = 1798344000
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS interval_epoch(id INTEGER PRIMARY KEY, first_slot INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS interval_calls(
@@ -263,6 +266,30 @@ def _stats(db, now, *, predictions=False):
     return dict(**stats, groups=groups, rows=rows, ties=ties, missing=missing)
 
 
+def _summary(rows):
+    """Compact simulated ledger for the V22 live/legacy split."""
+    ordered = sorted((r for r in rows if r.get("hit") is not None), key=lambda r: r["start"])
+    n = len(ordered)
+    hits = sum(int(r["hit"]) for r in ordered)
+    equity = peak = drawdown = loss = 0.0
+    for r in ordered:
+        if r["hit"]:
+            equity += 0.80 - 0.01
+        else:
+            equity += -1.0 - 0.01
+            loss += 1.01
+        peak = max(peak, equity)
+        drawdown = max(drawdown, peak - equity)
+    a = vars(accuracy(n, hits))
+    return dict(
+        **a,
+        net=round(equity, 6),
+        loss=round(loss, 6),
+        drawdown=round(drawdown, 6),
+        stress=round(equity - n * 0.01, 6),
+    )
+
+
 def _expected(first, stop):
     # Only count boundaries whose whole first second has elapsed.
     return sum(max(0, (int(stop) - 1 - off) // DURATION - (first - 1 - off) // DURATION) for off in OFFSETS)
@@ -273,6 +300,8 @@ def review(db, now):
         db.execute("SELECT first_slot FROM interval_epoch WHERE id=?", (i,)).fetchone()[0] for i in (1, 2)
     )
     selected = _stats(db, now)
+    live_rows = [r for r in selected["rows"] if r["start"] >= V22_LIVE_FROM]
+    legacy_rows = [r for r in selected["rows"] if r["start"] < V22_LIVE_FROM]
     all_slots = _stats(db, now, predictions=True)
     legacy_end = min(now, since)
     legacy = db.execute(
@@ -326,6 +355,9 @@ def review(db, now):
     return dict(
         **selected,
         unconfirmed=missed_entries,
+        live=_summary(live_rows),
+        legacy=_summary(legacy_rows),
+        live_from=V22_LIVE_FROM,
         entry_interval=ENTRY_INTERVAL,
         daily_entries=daily_entries(db, now),
         daily_cap=DAILY_ENTRY_CAP,

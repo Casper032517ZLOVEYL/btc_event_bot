@@ -392,3 +392,5 @@
 "等待首次预测" = "Awaiting first forecast";
 "Kronos-small 零样本 · 每 10 分钟整点预测 · 仅研究影子，不参与 V22 入场、提醒、暂停或旧账本。" = "Kronos-small zero-shot · forecast at every 10-minute boundary · research shadow only; not used for V22 entries, alerts, pauses or the old ledger.";
 "记录异常" = "Recording error";
+"V22 新规则账本（2026-12-27 12:00 上线后）" = "V22 live ledger (after 2026-12-27 12:00)";
+"旧账本（上线前，历史基线）" = "Legacy ledger (pre-launch baseline)";

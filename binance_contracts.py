@@ -621,6 +621,8 @@ class BinanceContracts:
             review = self._review_cache[1]
             sequence = self._intervals(now).copy()
             monitor, scores = sequence.pop("monitor", None), sequence.pop("scores", None)
+            entries_split = {k: sequence.pop(k, None) for k in ("live", "legacy")}
+            live_from = sequence.pop("live_from", intervals.V22_LIVE_FROM)
             research_error = self.research_error
             risk, groups, setup = self.risk, self.groups, self.setup
             active, other = self.use_trial, self.trial_risk
@@ -687,7 +689,10 @@ class BinanceContracts:
             predictions["preview"], predictions["method"] = intervals.research(
                 wave, baseline, candidate, tick[1], ref)
         schedule["v22"] = self._v22_state(strategy, setup, next_at, notice)
-        schedule["v22"].update(monitor=monitor, recent=self.recent_audit, research=scores,
+        schedule["v22"].update(monitor=monitor, entries=dict(
+                                   live=entries_split["live"], legacy=entries_split["legacy"],
+                                   live_from=live_from),
+                               recent=self.recent_audit, research=scores,
                                research_error=research_error,
                                prior_current=bool(self.research_prior and
                                    self.research_prior["quarter"] == v22.quarter_start(next_at)))

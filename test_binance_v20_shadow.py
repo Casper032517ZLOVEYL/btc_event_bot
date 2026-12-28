@@ -863,8 +863,91 @@ class CoverageAndIntegrationTests(ShadowBase):
         self.assertIn("showShadow(data.v20_shadow)", script)
         self.assertIn("showShadow(undefined)", script)
         self.assertIn("coverageText", script)
+        self.assertIn('id="v20-shadow-allchecks"', html)
+        self.assertIn("all_checks", script)
+        self.assertIn("allChecksText", script)
         self.assertIn("#v20-shadow", styles)
         self.assertIn("grid-column: 1 / -1", styles)
+
+
+class AllChecksResearchTests(ShadowBase):
+    def add_rounds(self, rows):
+        with closing(sqlite3.connect(self.calls)) as db, db:
+            db.execute("CREATE TABLE IF NOT EXISTS rounds(start INTEGER PRIMARY KEY, actual TEXT)")
+            db.executemany("INSERT OR REPLACE INTO rounds VALUES (?,?)", rows)
+
+    def add_check(self, shadow, start, **overrides):
+        values = dict(
+            start=start, captured=start - 4.0, capture_source="live",
+            index_price=100.0, spot_price=100.2, spot_index_spread=0.2,
+            spot_index_spread_bps=20.0, pred_side="up", pred_start=start,
+            candidate_up=0.6, model_up=0.55, model_version="test", loc=0.1,
+            depth_buy=0.61, spread=0.01, depth_levels=20, cvd=1000.0,
+            flow_fast=0.2, flow_slow=0.1, eth_ret_1m=0.001, eth_ret_5m=0.002,
+            agg_net_1m=1000.0, agg_net_5m=2000.0, agg_large_net_1m=800.0,
+            agg_large_net_5m=1200.0, agg_large_share_5m=0.3,
+            book_at=start - 4.5, spot_at=start - 4.5,
+            created_at=start - 4.0, updated_at=start - 4.0,
+        )
+        values.update(overrides)
+        columns = ",".join(values)
+        marks = ",".join("?" for _ in values)
+        with closing(shadow.connect()) as db, db:
+            db.execute(f"INSERT OR REPLACE INTO v20_shadow ({columns}) VALUES ({marks})",
+                       tuple(values.values()))
+
+    def test_all_checks_scores_10m_live_rows_without_touching_entry_gate(self):
+        shadow = V20Shadow(self.path, now=S - 100)
+        self.addCleanup(shadow.started.set)
+        shadow.started.set()
+        self.add_check(shadow, S, pred_side="up", candidate_up=0.8, model_up=0.6,
+                       depth_buy=0.6, agg_net_1m=5.0, agg_large_net_1m=10.0,
+                       eth_ret_1m=-0.001, eth_ret_5m=0.0, cvd=10.0)
+        self.add_check(shadow, S + 600, pred_side="up", candidate_up=0.2, model_up=0.4,
+                       depth_buy=0.4, agg_net_1m=-5.0, agg_large_net_1m=-10.0,
+                       eth_ret_1m=0.001, eth_ret_5m=-0.001, cvd=-10.0)
+        self.add_check(shadow, S + 1200, pred_side="down")       # tie
+        self.add_check(shadow, S + 1800, pred_side="down")       # pending
+        self.add_check(shadow, S + 2400, capture_source="legacy_late")  # not live
+        self.add_check(shadow, S + 450)                          # not a 10m boundary
+        self.add_rounds([
+            (S, "up"), (S + 600, "down"), (S + 1200, "tie"),
+            (S + 1800, None), (S + 2400, "up"), (S + 450, "up"),
+        ])
+        state = shadow.state(now=S + 2500)
+        checks = state["all_checks"]
+        self.assertEqual((checks["grid_seconds"], checks["samples"], checks["pending"],
+                          checks["ties"]), (600, 2, 1, 1))
+        self.assertEqual((checks["baseline"]["samples"], checks["baseline"]["hits"]), (2, 1))
+        self.assertAlmostEqual(checks["baseline"]["accuracy"], 0.5)
+        self.assertLess(checks["baseline"]["lower"], checks["baseline"]["accuracy"])
+        self.assertAlmostEqual(checks["baseline"]["brier_candidate_up"], 0.04)
+        self.assertAlmostEqual(checks["baseline"]["brier_model_up"], 0.16)
+        self.assertEqual((checks["features"]["depth_buy"]["samples"],
+                          checks["features"]["depth_buy"]["hits"]), (2, 2))
+        self.assertLess(checks["features"]["depth_buy"]["lower"], 1.0)
+        self.assertEqual((checks["features"]["agg_large_net_1m"]["samples"],
+                          checks["features"]["agg_large_net_1m"]["hits"]), (2, 2))
+        self.assertEqual((checks["features"]["eth_ret_1m"]["samples"],
+                          checks["features"]["eth_ret_1m"]["hits"]), (2, 0))
+        # A zero return is neutral and excluded rather than treated as bearish.
+        self.assertEqual((checks["features"]["eth_ret_5m"]["samples"],
+                          checks["features"]["eth_ret_5m"]["hits"]), (1, 1))
+        # The 200-entry gate is untouched: these are research rows, not entries.
+        self.assertEqual(state["samples"], 0)
+        self.assertFalse(state["ready"])
+        json.dumps(state, allow_nan=False)
+
+    def test_all_checks_without_label_ledger_are_pending(self):
+        missing = self.tmp / "missing.sqlite3"
+        shadow = V20Shadow(self.path, calls_path=missing, now=S - 100)
+        self.addCleanup(shadow.started.set)
+        shadow.started.set()
+        self.add_check(shadow, S)
+        state = shadow.state(now=S + 5)
+        self.assertEqual((state["all_checks"]["samples"], state["all_checks"]["pending"]), (0, 1))
+        self.assertIsNone(state["all_checks"]["baseline"]["accuracy"])
+        json.dumps(state, allow_nan=False)
 
 
 if __name__ == "__main__":

@@ -1060,6 +1060,83 @@ class V20Shadow:
         out.update({key: value for key, value in extra.items() if value is not None})
         return out
 
+    def _all_checks(self, db, now):
+        """10-minute-boundary feature diagnostics, independent of actual entries.
+
+        These rows are a research sample only.  They do not feed the 200-entry
+        gate, live entries, alerts or risk state.
+        """
+        rows = [dict(r) for r in db.execute(
+            """SELECT start,pred_side,candidate_up,model_up,depth_buy,agg_net_1m,agg_net_5m,
+                      agg_large_net_1m,agg_large_net_5m,eth_ret_1m,eth_ret_5m,
+                      spot_index_spread_bps,cvd,flow_fast,flow_slow
+               FROM v20_shadow WHERE capture_source='live' AND start%600=0 AND depth_buy IS NOT NULL"""
+        )]
+        labels = {}
+        if rows and self.calls_path.is_file():
+            try:
+                with closing(sqlite3.connect(f"file:{self.calls_path.resolve()}?mode=ro", uri=True, timeout=1)) as src:
+                    marks = ",".join("?" for _ in rows)
+                    labels = {
+                        int(start): actual
+                        for start, actual in src.execute(
+                            f"SELECT start,actual FROM rounds WHERE start IN ({marks})",
+                            [r["start"] for r in rows],
+                        )
+                    }
+            except sqlite3.Error:
+                labels = {}
+        resolved = []
+        pending = ties = 0
+        for r in rows:
+            actual = labels.get(int(r["start"]))
+            if actual in ("up", "down"):
+                resolved.append((r, 1 if actual == "up" else 0))
+            elif actual == "tie":
+                ties += 1
+            else:
+                pending += 1
+        n = len(resolved)
+        c_hits = sum(int(r.get("pred_side") in ("up", "down") and
+                         (r["pred_side"] == ("up" if y else "down"))) for r, y in resolved)
+        baseline = dict(**vars(accuracy(n, c_hits)))
+        # Baseline uses the existing research prediction side; Brier uses the two
+        # frozen probabilities when present.
+        briers = {"candidate_up": [], "model_up": []}
+        for r, y in resolved:
+            for name in briers:
+                p = _num(r.get(name))
+                if p is not None and 0 <= p <= 1:
+                    briers[name].append((p - y) ** 2)
+        feature_names = (
+            "depth_buy", "agg_net_1m", "agg_net_5m", "agg_large_net_1m", "agg_large_net_5m",
+            "eth_ret_1m", "eth_ret_5m", "spot_index_spread_bps",
+            "cvd", "flow_fast", "flow_slow",
+        )
+        features = {}
+        for name in feature_names:
+            vals = []
+            for r, y in resolved:
+                v = _num(r.get(name))
+                if v is None or v == 0:
+                    continue
+                side = "up" if (v > 0.5 if name == "depth_buy" else v > 0) else "down"
+                vals.append(int(side == ("up" if y else "down")))
+            features[name] = dict(**vars(accuracy(len(vals), sum(vals))))
+        # ``agg_large_share_5m`` is a magnitude (0..1), not a direction, so it is
+        # intentionally not given a signed single-feature hit rate.
+        return {
+            "grid_seconds": 600,
+            "samples": n, "pending": pending, "ties": ties,
+            "baseline": {**baseline,
+                         "brier_candidate_up": (sum(briers["candidate_up"]) / len(briers["candidate_up"])
+                                                if briers["candidate_up"] else None),
+                         "brier_model_up": (sum(briers["model_up"]) / len(briers["model_up"])
+                                            if briers["model_up"] else None)},
+            "features": features,
+            "note": "10分钟整点全检查点诊断；不是实际入场，不计入200门，也不影响live。",
+        }
+
     def state(self, now=None):
         now = time.time() if now is None else float(now)
         try:
@@ -1118,6 +1195,7 @@ class V20Shadow:
                 last_entry = db.execute(
                     "SELECT * FROM v20_shadow WHERE is_entry=1 ORDER BY start DESC LIMIT 1"
                 ).fetchone()
+                all_checks = self._all_checks(db, now)
         except Exception as exc:  # noqa: BLE001 - state must stay JSON-safe
             return {
                 "version": VERSION, "required": REQUIRED_SAMPLES, "samples": 0, "hits": 0,
@@ -1210,6 +1288,7 @@ class V20Shadow:
                        "pending": int(legacy_entries["pending"])},
             "entries": {"total": int(entries["total"]), "ties": int(entries["ties"]),
                         "pending": int(entries["pending"])},
+            "all_checks": all_checks,
             "latest": self._public(latest),
             "last_entry": self._public(last_entry),
             "coverage": coverage,

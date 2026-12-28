@@ -184,7 +184,12 @@ struct WalkState: Decodable {
                     let seen, confirmed, paired: Int
                     let brier: [Double]?
                 }
+                struct Entries: Decodable {
+                    let live, legacy: Result
+                    let liveFrom: Double?
+                }
                 let monitor: Monitor?
+                let entries: Entries?
                 let recent: Recent?
                 let research: Research?
                 let researchError: String?

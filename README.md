@@ -138,6 +138,8 @@ Web「币安现货」与 iPhone 波浪卡片的现货图都支持一键切换技
 
 网页与 iPhone 在「符合入场条件」下展示「V22 概率筛选」：规则、三段历史对照、当前分组先验与样本、归档/实盘标签数及上述限制。接口字段为 `sequence.v22`（手机 `binance_wave.sequence.v22`）；`sequence.strategy` 同时给出当前 `threshold` 与 `window_days`。V21 作为已失败的历史实验保留其独立影子记录，不再决定 live，也不再展示。
 
+**V22 新旧账本拆分（2026-12-28）**：网页和 iPhone 把累计「符合入场条件」账本拆成「V22 新规则账本（2026-12-27 12:00 北京上线后）」与「旧账本（上线前，历史基线）」。接口为 `sequence.v22.entries = {live, legacy, live_from}`，每个账本含 `samples/hits/accuracy/lower/net/loss/drawdown/stress`，按每笔 1 单位、赢 +0.80、输 −1、成本 0.01 计算；旧 50 笔仍保留在总账和旧账本中，不再被当作 V22 成绩。最近 24 小时漏斗由 `sequence.v22.monitor` 给出（`observed/expected/missed/entered/outside/confirmation/calibration/...`）。上线后至 2026-12-28 08:20 北京，V22 新规则入场仍为 0 笔，旧账本 25/50，因此当前应只看旧账本作历史基线，不能用它判断 V22 表现。
+
 ### V21 反转验证（历史实验，已被 V22 替换）
 
 [本轮报告](output/Binance-V21-report.md) · [验证约定](output/Binance-V21-protocol.md)。历史主检和独立复核均未通过；2026-12-27 起 live 已由 V22 替换。V21 只保留独立候选记录用于审计，不参与 live 入场或提醒，界面不再展示其卡片。计数只含已到期、非平局的 V21 模拟入场。每轮预测和旧账本单独保留。
@@ -180,8 +182,9 @@ Gate 面板只做事件合约方向研究：Gate 官方结果用于复核，`mar
 - **实时影子**：`binance_v20_shadow.py` 每 450 秒记录一次检查；采集当前 20 档深度/买卖占比、CVD/短长主动流、aggTrade 大单（≥$50k）净额、ETH 1/5/15 分钟收益、spot-index 价差，以及可得的 funding/basis/OI（本机 fapi 451，资金费/OI/基差用 data.binance.vision 归档，滞后如实标记）。数据写入 `~/Library/Application Support/BTCSignal/data/btc-index.v20.sqlite3`。
 - **200 样本门**：只统计 V20Shadow 首次启动后新记录并到期的 actual entries；旧账本 50 笔只显示为基线，不计入。`samples>=200` 且 Wilson 95% 下限 ≥60% 前 `ready=false`，即使达标也 `shadow_only=true`、不自动放行；当前 0/200。
 - 事件信号页在币安模块下方显示“V20 新信息影子 · 影子中”卡片；V20 不修改入场、提醒及原账本。影子字段与覆盖状态可在 `/api/gate/walk-forward` 的 `v20_shadow` 查看，数据库路径独立，不参与 live 决策。
+- **全检查点研究（2026-12-28）**：200 门只统计新入场，而 V22 上线后入场很少；为尽快判断盘口深度、大单流等新信息是否有用，V20 额外对每 10 分钟整点、有盘口深度且 `capture_source=live` 的**所有检查点**做研究性诊断（不要求是实际入场），用 `rounds` 的指数方向作标签。`v20_shadow.all_checks` 报告已判定/待判定/平局、`pred_side` 基线、`candidate_up`/`model_up` 的 Brier，以及盘口深度（>0.5）、主动净流、大单净流、ETH 收益、CVD、主动流等单变量方向（>0/低于 0.5 看跌）的命中率与 Wilson 95% 下限；零值作为中性剔除，`agg_large_share_5m` 是幅度不是方向，不进入方向诊断。网页 V20 卡片显示已判定/待判定、基线、盘口方向与大单 1m。该口径**不计入 200 门、不进入 live、不改变提醒或风控**；样本少、未做多重比较校正，只用于决定是否值得另立预注册模型，不能据此上线。截至 2026-12-28 08:20 北京约 40 个已判定、3 个待判定；`pred_side` 基线 22/40（55.0%），盘口方向 24/40（60.0%），大单 1m 净流 13/22（59.1%）。
 
-下一步：让实时影子累计 200 个已判定入场，优先验证盘口深度/大单流增量；若仍无稳定增益，不切换模型。历史研究脚本与数据缓存可复现，缓存位于 `~/Library/Application Support/BTCSignal/data/binance-v20-20261227`。
+下一步：保留 200 个已判定入场的独立门，同时用全检查点研究积累更快的探索样本；优先验证盘口深度/大单流增量，若仍无稳定增益，不切换模型。历史研究脚本与数据缓存可复现，缓存位于 `~/Library/Application Support/BTCSignal/data/binance-v20-20261227`。
 
 ## 测试
 
@@ -191,4 +194,4 @@ PYTHONPATH="/Users/mac/Documents/ChatGPT/github/tmp/v7-libs:$HOME/Library/Applic
   python3 -m unittest discover -s btc_event_bot -t .
 ```
 
-本轮通过 631 项 Python 测试。iOS 使用上面的 `xcodebuild` 验证。历史 OKX 研究代码/报告仍在仓库用于审计，但不再由当前信号台启动或由网页/App 展示。
+本轮通过 635 项 Python 测试。iOS 使用上面的 `xcodebuild` 验证。历史 OKX 研究代码/报告仍在仓库用于审计，但不再由当前信号台启动或由网页/App 展示。

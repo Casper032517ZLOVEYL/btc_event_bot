@@ -103,6 +103,12 @@
           <summary><span>V22 概率筛选</span> <span id="bne-mode"></span> <b id="bne-progress-label"></b></summary>
           <div id="bne-v22-rule"></div>
           <div id="bne-v22-path"></div>
+          <div class="v22-period" id="bne-v22-ledger" hidden>
+            <span>V22 新规则账本（2026-12-27 12:00 上线后）</span>
+            <b id="bne-v22-live">—</b>
+            <span>旧账本（上线前，历史基线）</span>
+            <b id="bne-v22-legacy">—</b>
+          </div>
           <div class="v22-period" id="bne-recent" hidden>
             <span>2025-01-01 至 2026-12-25 UTC · 分钟线回放 · 每笔 1 模拟单位</span>
             <b id="bne-recent-score"></b>
@@ -194,6 +200,7 @@
       <div class="v20-shadow-facts">
         <span id="v20-shadow-score">命中率 —</span>
         <span id="v20-shadow-latest">等待首次入场检查</span>
+        <span id="v20-shadow-allchecks">全检查点研究 —</span>
       </div>
       <div class="v20-shadow-coverage" aria-label="V20 新信息覆盖">
         <span>深度 <b id="v20-cov-depth" data-state="pending">—</b></span>
